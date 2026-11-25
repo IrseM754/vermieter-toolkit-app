@@ -12,7 +12,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-03 Verify headless run works: one tiny task completed by `scripts/run-night.ps1`
 
 ## Phase 1 — Core domain model & arithmetic (pure TS, heavy testing)
-- [ ] T-10 Money type (`Cents`), parsing/formatting German format ("1.234,56 €"), tests
+- [x] T-10 Money type (`Cents`), parsing/formatting German format ("1.234,56 €"), tests
 - [ ] T-11 Date utilities: ISO dates, inclusive day counting, overlap of intervals, leap years; tests
 - [ ] T-12 Largest-remainder allocation: split a cent amount by integer/fraction weights; property
       tests: sum invariant, non-negativity, proportionality within 1 cent, determinism
