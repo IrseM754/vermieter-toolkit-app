@@ -129,16 +129,26 @@ function collectRules(
   segments: readonly OccupancySegment[],
   items: readonly ItemSummary[],
 ): RuleId[] {
-  const rules = new Set<RuleId>(['LR-01', 'LR-02', 'LR-03', 'LR-04', 'LR-14', 'LR-15']);
+  // LR-13: the tenant's objection period is shown with every result (T-22.18).
+  const rules = new Set<RuleId>(['LR-01', 'LR-02', 'LR-03', 'LR-04', 'LR-13', 'LR-14', 'LR-15']);
   if (segments.some((s) => s.party.kind === 'landlord')) rules.add('LR-11');
+  // LR-12 only when a unit really changes tenant: at least two different tenancies in the period.
+  // A vacancy gap or own use alone is LR-11, not a tenant change.
   for (const unit of input.property.units) {
-    if (segments.filter((s) => s.unitId === unit.id).length > 1) rules.add('LR-12');
+    const tenancyIds = new Set(
+      segments
+        .filter((s) => s.unitId === unit.id && s.party.kind === 'tenancy')
+        .map((s) => partyKey(s.party)),
+    );
+    if (tenancyIds.size > 1) rules.add('LR-12');
   }
   for (const summary of items) {
     if (summary.exclusionReason === 'nonAllocatable') rules.add('LR-05');
     if (!summary.included) continue;
     const { key, category, householdServicesLabour } = summary.item;
-    if (key.type === 'area') rules.add('LR-06');
+    // LR-06 (§ 556a Abs. 1 BGB) covers both the area default and consumption-based keys.
+    if (key.type === 'area' || key.type === 'consumption' || key.type === 'heatingSplit')
+      rules.add('LR-06');
     if (key.type === 'persons') rules.add('LR-11');
     if (['heizung', 'warmwasser', 'heizung_warmwasser_verbunden'].includes(category))
       rules.add('LR-07');

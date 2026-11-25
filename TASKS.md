@@ -61,7 +61,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,
       consumptionSharePercent on non-heating, YoY per category sum incl. drops
 - [x] T-22.17 [low] Bound years (1900–2200) and amounts in schemas so validation never throws
-- [ ] T-22.18 [low] Refine collectRules (consumption → LR-06, LR-13, LR-12 only on tenant change)
+- [x] T-22.18 [low] Refine collectRules (consumption → LR-06, LR-13, LR-12 only on tenant change)
 
 ## Phase 2 — Storage
 - [x] T-30 Dexie schema + repository layer for all domain entities; versioned migrations

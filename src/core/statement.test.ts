@@ -137,10 +137,12 @@ describe('computeStatement hand-calculated scenario', () => {
         'LR-06',
         'LR-07',
         'LR-11',
-        'LR-12',
+        'LR-13',
         'LR-15',
       ]),
     );
+    // B moves out into vacancy, nobody moves in: vacancy (LR-11), not a tenant change (T-22.18)
+    expect(result.rulesUsed).not.toContain('LR-12');
     expect(result.unverifiedRules).toEqual(result.rulesUsed); // all rules are VERIFY today
   });
 });
@@ -381,5 +383,51 @@ describe('Eigennutzung / own use (review finding 5, T-22.5)', () => {
       ],
     });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('rulesUsed refinements (T-22.18)', () => {
+  const property = makeProperty([{ id: 'u1' }, { id: 'u2' }]);
+  const rulesFor = (
+    tenancies: ReturnType<typeof makeTenancy>[],
+    key: Parameters<typeof makeCostItem>[0]['key'] = { type: 'units' },
+  ) => {
+    const result = computeStatement({
+      property,
+      period: year(2025),
+      tenancies,
+      costItems: [makeCostItem({ id: 'c', amount: 10000, key })],
+    });
+    if (!result.ok) throw new Error('unexpected problems');
+    return result.rulesUsed;
+  };
+  const full = (id: string, unitId: string) =>
+    makeTenancy({ id, unitId, start: '2020-01-01', advances: 0 });
+
+  it('always lists the objection period (LR-13)', () => {
+    expect(rulesFor([full('A', 'u1'), full('B', 'u2')])).toContain('LR-13');
+  });
+
+  it('LR-12 only on a real tenant change, not on vacancy alone', () => {
+    const vacancyOnly = [
+      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', end: '2025-06-30', advances: 0 }),
+      full('B', 'u2'),
+    ];
+    expect(rulesFor(vacancyOnly)).not.toContain('LR-12');
+    expect(rulesFor(vacancyOnly)).toContain('LR-11');
+    const change = [
+      ...vacancyOnly,
+      makeTenancy({ id: 'C', unitId: 'u1', start: '2025-08-01', advances: 0 }),
+    ];
+    expect(rulesFor(change)).toContain('LR-12');
+  });
+
+  it('consumption and heatingSplit keys use LR-06; units key does not', () => {
+    const t = [full('A', 'u1'), full('B', 'u2')];
+    expect(rulesFor(t)).not.toContain('LR-06');
+    expect(rulesFor(t, { type: 'consumption', byUnit: { u1: 1, u2: 2 } })).toContain('LR-06');
+    expect(
+      rulesFor(t, { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 1, u2: 2 } }),
+    ).toContain('LR-06');
   });
 });
