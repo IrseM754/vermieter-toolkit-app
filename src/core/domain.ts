@@ -16,14 +16,29 @@ import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from './legal/constants
 
 export const idSchema = z.string().min(1).max(100);
 
+/**
+ * Plausibility bounds (not legal values). They keep every downstream calculation far away from
+ * calendar edges (year 9999 + 12 months) and from Number.MAX_SAFE_INTEGER when summing amounts.
+ */
+export const MIN_SUPPORTED_DATE = '1900-01-01';
+export const MAX_SUPPORTED_DATE = '2200-12-31';
+/** 1 billion euro per single amount. */
+export const MAX_ABS_AMOUNT_CENTS = 100_000_000_000;
+
 export const isoDateSchema = z
   .string()
   .refine(isIsoDate, { message: 'Ungültiges Datum (erwartet JJJJ-MM-TT)' })
+  .refine((value) => value >= MIN_SUPPORTED_DATE && value <= MAX_SUPPORTED_DATE, {
+    message: 'Datum muss zwischen 1900 und 2200 liegen',
+  })
   .transform((value) => value as IsoDate);
 
 export const centsSchema = z
   .number()
   .refine(Number.isSafeInteger, { message: 'Betrag muss ganze Cent sein' })
+  .refine((value) => Math.abs(value) <= MAX_ABS_AMOUNT_CENTS, {
+    message: 'Betrag ist unplausibel hoch',
+  })
   .transform((value) => cents(value));
 
 export const nonNegativeCentsSchema = centsSchema.refine((value: Cents) => value >= 0, {

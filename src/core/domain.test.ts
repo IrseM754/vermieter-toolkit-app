@@ -215,3 +215,27 @@ describe('unique ids (review finding 2, T-22.2)', () => {
     ).toBe(true);
   });
 });
+
+describe('plausibility bounds (review finding 17, T-22.17)', () => {
+  it('rejects dates outside 1900–2200 and absurd amounts', () => {
+    expect(tenancySchema.safeParse({ ...validTenancy, start: '1899-12-31' }).success).toBe(false);
+    expect(
+      statementInputSchema.safeParse({
+        property: validProperty,
+        period: { start: '9999-01-01', end: '9999-12-31' },
+        tenancies: [],
+        costItems: [],
+      }).success,
+    ).toBe(false);
+    const item = {
+      id: 'c',
+      category: 'grundsteuer',
+      label: 'G',
+      key: { type: 'area' },
+      agreedInLease: true,
+    };
+    expect(costItemSchema.safeParse({ ...item, amount: 100_000_000_000 }).success).toBe(true);
+    expect(costItemSchema.safeParse({ ...item, amount: 100_000_000_001 }).success).toBe(false);
+    expect(costItemSchema.safeParse({ ...item, amount: -100_000_000_001 }).success).toBe(false);
+  });
+});
