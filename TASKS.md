@@ -74,7 +74,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-32 Sample-data generator (fake "Musterstraße" building, 3 units, realistic costs)
 
 ## Phase 3 — UI (German)
-- [ ] T-40 App shell, routing, layout, design tokens; Playwright set up with one smoke test
+- [x] T-40 App shell, routing, layout, design tokens; Playwright set up with one smoke test
 - [ ] T-41 Objekt & Einheiten screens (CRUD)
 - [ ] T-42 Mietverhältnisse screens incl. person counts, advance-payment history
 - [ ] T-43 Kosten erfassen: category picker with German help texts, umlagefähig check, key picker

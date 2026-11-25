@@ -5,3 +5,5 @@ logs
 STOP
 *.local
 .claude/settings.local.json
+test-results
+playwright-report
