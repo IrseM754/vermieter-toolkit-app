@@ -33,7 +33,33 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       covering: single unit, 3 units by area, tenant change mid-year, vacancy month, person key with
       change in persons, MEA key, direct assignment, heating amounts from provider, advance change
       mid-year, leap year
-- [ ] T-22 Phase 1 review subagent → turn findings into tasks
+- [x] T-22 Phase 1 review subagent → turn findings into tasks (20 findings, 2026-11-25 → T-22.x)
+- [ ] T-22.1 [high] Money conservation: reject fixedAmounts for tenancies outside the period;
+      assert tenants + landlord = included items in computeStatement; same fix in the reference
+- [ ] T-22.2 [high] Unique ids for units, tenancies and cost items in statementInputSchema
+- [ ] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
+      for heating; tie consumptionSharePercent to the key
+- [ ] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
+- [ ] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
+- [ ] T-22.6 [med, LR-03/14] Use the earlier (conservative) deadline until LR-14 is confirmed
+- [ ] T-22.7 [med, LR-01] Nr. 15 cut-off dates as constants; antenna warning depends on period;
+      Glasfaser-Bereitstellungsentgelt note
+- [ ] T-22.8 [med] Advances received per statement/period (not on the tenancy master record)
+- [ ] T-22.9 [med] Validate fixedAmounts: signs, parts within item total, vacant unit hint, rule refs
+- [ ] T-22.10 [med, LR-09] householdServicesLabour <= |amount|; LR-09 in reference + golden
+- [ ] T-22.11 [med] Hand-computed golden cases (>= 3, worked arithmetic) incl. non-calendar period
+      across Feb-29 with mid-month advance change; widen statement property generators;
+      property tests for weights and validation
+- [ ] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and
+      recipient address fields + statement date
+- [ ] T-22.13 [med] Cost invoice period with day-based pro-rata; consumption per tenancy
+- [ ] T-22.14 [med] Deadline passed: cap/flag Nachzahlung per tenancy; error for periods not yet ended
+- [ ] T-22.15 [low-med, UX] Rewrite validation messages (names instead of ids, grammar, key-specific
+      texts); revisit MEA-sum and not-agreed severities
+- [ ] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,
+      consumptionSharePercent on non-heating, YoY per category sum incl. drops
+- [ ] T-22.17 [low] Bound years (1900–2200) and amounts in schemas so validation never throws
+- [ ] T-22.18 [low] Refine collectRules (consumption → LR-06, LR-13, LR-12 only on tenant change)
 
 ## Phase 2 — Storage
 - [x] T-30 Dexie schema + repository layer for all domain entities; versioned migrations
