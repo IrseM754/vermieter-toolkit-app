@@ -1,0 +1,140 @@
+/**
+ * Readable distribution basis per statement line (T-22.12, LR-04 b/c): which key was used, the
+ * tenancy's quantity and days, the building total, and how the share follows from them. Used by the
+ * PDF and the "Rechenweg" view. Pure formatting, German text, no rounding of money (the share comes
+ * from the statement and is only displayed).
+ */
+import type { CostItem } from './domain';
+import { formatEuro } from './money';
+import type { StatementLine } from './statement';
+
+export interface LineBasis {
+  /** Short German name of the key, e.g. "Wohnfläche". */
+  readonly keyLabel: string;
+  /** The tenancy's part of the basis, e.g. "60,00 m² × 365 Tage = 21.900,00 m²-Tage". */
+  readonly tenancyPart: string;
+  /** The building total of the basis, e.g. "36.500,00 m²-Tage"; empty when there is none. */
+  readonly total: string;
+  /** How the share follows, e.g. "1.000,00 € × 21.900,00 / 36.500,00 = 600,00 €". */
+  readonly calculation: string;
+}
+
+/** German number with thousands dots; `scale` decimal places are taken from the integer. */
+export function formatScaled(value: bigint, scale = 0): string {
+  const negative = value < 0n;
+  const digits = (negative ? -value : value).toString().padStart(scale + 1, '0');
+  const intPart = digits.slice(0, digits.length - scale);
+  const fraction = scale > 0 ? `,${digits.slice(digits.length - scale)}` : '';
+  let grouped = '';
+  for (let i = 0; i < intPart.length; i++) {
+    if (i > 0 && (intPart.length - i) % 3 === 0) grouped += '.';
+    grouped += intPart[i];
+  }
+  return `${negative ? '-' : ''}${grouped}${fraction}`;
+}
+
+const days = (n: number) => `${String(n)} ${n === 1 ? 'Tag' : 'Tage'}`;
+
+interface KeyUnits {
+  readonly scale: number;
+  readonly quantity: (q: bigint) => string;
+  readonly product: string;
+}
+
+/** Per weighted key: how to print one quantity and the name of "quantity × days". */
+function unitsFor(type: CostItem['key']['type']): KeyUnits | undefined {
+  switch (type) {
+    case 'area':
+      return { scale: 2, quantity: (q) => `${formatScaled(q, 2)} m²`, product: 'm²-Tage' };
+    case 'persons':
+      return {
+        scale: 0,
+        quantity: (q) => `${formatScaled(q)} ${q === 1n ? 'Person' : 'Personen'}`,
+        product: 'Personentage',
+      };
+    case 'units':
+      return { scale: 0, quantity: () => '1 Einheit', product: 'Einheitentage' };
+    case 'mea':
+      return { scale: 0, quantity: (q) => `${formatScaled(q)} MEA`, product: 'MEA-Tage' };
+    case 'consumption':
+      return {
+        scale: 0,
+        quantity: (q) => `Verbrauch ${formatScaled(q)}`,
+        product: 'Verbrauchstage',
+      };
+    case 'customRatio':
+      return { scale: 0, quantity: (q) => `${formatScaled(q)} Anteile`, product: 'Anteilstage' };
+    case 'direct':
+      return { scale: 0, quantity: () => 'direkt zugeordnet', product: 'Tage' };
+    default:
+      return undefined;
+  }
+}
+
+const KEY_LABELS: Record<CostItem['key']['type'], string> = {
+  area: 'Wohnfläche',
+  persons: 'Personen',
+  units: 'Wohneinheiten',
+  mea: 'Miteigentumsanteile',
+  consumption: 'Verbrauch',
+  direct: 'Direkte Zuordnung',
+  customRatio: 'Vereinbarter Schlüssel',
+  heatingSplit: 'Verbrauch und Wohnfläche',
+  consumptionByParty: 'Zählerwert je Mieter',
+  fixedAmounts: 'Einzelbetrag laut Abrechnung',
+};
+
+export function describeLineBasis(line: StatementLine, item: CostItem): LineBasis {
+  const keyLabel =
+    item.key.type === 'heatingSplit'
+      ? `${String(item.key.consumptionPercent)} % Verbrauch, ${String(100 - item.key.consumptionPercent)} % Wohnfläche`
+      : KEY_LABELS[item.key.type];
+  const share = formatEuro(line.share);
+  const units = unitsFor(item.key.type);
+
+  if (units) {
+    // Adjacent segments with the same quantity (e.g. split only by a person-count change while the
+    // key is area) are shown as one part.
+    const merged: { quantity: bigint; days: number }[] = [];
+    for (const c of line.components) {
+      const last = merged.at(-1);
+      if (last?.quantity === c.quantity) last.days += c.segment.days;
+      else merged.push({ quantity: c.quantity, days: c.segment.days });
+    }
+    const parts = merged.map((m) =>
+      item.key.type === 'direct' ? days(m.days) : `${units.quantity(m.quantity)} × ${days(m.days)}`,
+    );
+    const ownWeight = formatScaled(line.tenancyWeight, units.scale);
+    const totalWeight = formatScaled(line.totalWeight, units.scale);
+    return {
+      keyLabel,
+      tenancyPart: `${parts.join(' + ')} = ${ownWeight} ${units.product}`,
+      total: `${totalWeight} ${units.product}`,
+      calculation: `${formatEuro(line.itemTotal)} × ${ownWeight} / ${totalWeight} = ${share}`,
+    };
+  }
+  if (item.key.type === 'consumptionByParty') {
+    const own = formatScaled(line.tenancyWeight);
+    const total = formatScaled(line.totalWeight);
+    return {
+      keyLabel,
+      tenancyPart: `Zählerwert ${own}`,
+      total: `Zählerwerte gesamt ${total}`,
+      calculation: `${formatEuro(line.itemTotal)} × ${own} / ${total} = ${share}`,
+    };
+  }
+  if (item.key.type === 'heatingSplit') {
+    return {
+      keyLabel,
+      tenancyPart: 'Anteil nach Verbrauch und nach Wohnfläche, jeweils nach Tagen',
+      total: '',
+      calculation: `Gesamtkosten ${formatEuro(line.itemTotal)}, Ihr Anteil ${share}`,
+    };
+  }
+  return {
+    keyLabel,
+    tenancyPart: 'Betrag laut Abrechnung des Dienstleisters',
+    total: '',
+    calculation: `Ihr Anteil ${share} von ${formatEuro(line.itemTotal)}`,
+  };
+}
