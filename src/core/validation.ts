@@ -29,6 +29,8 @@ import {
   HEATING_CONSUMPTION_SHARE_MIN_PERCENT,
   HEATING_NON_CONSUMPTION_REDUCTION_PERCENT,
   MAX_BILLING_PERIOD_MONTHS,
+  NR15_AB_NOT_FOR_INSTALLATIONS_FROM,
+  NR15_CABLE_FEES_ALLOCATABLE_UNTIL,
   STATEMENT_DEADLINE_MONTHS,
   type RuleId,
 } from './legal/constants';
@@ -145,7 +147,34 @@ function checkDeadline(period: DateInterval, today: IsoDate): ValidationIssue[] 
   ];
 }
 
-function checkCostItem(item: CostItem, options: ValidationOptions): ValidationIssue[] {
+/** LR-01, § 2 Nr. 15 BetrKV: the message depends on whether the period lies before/after the cut-off. */
+function antennaWarning(name: string, period: DateInterval): { code: string; message: string } {
+  const cutoff = formatGermanDate(NR15_CABLE_FEES_ALLOCATABLE_UNTIL as IsoDate);
+  const newInstallations = formatGermanDate(NR15_AB_NOT_FOR_INSTALLATIONS_FROM as IsoDate);
+  const always = `Umlagefähig sind nur die Kosten, die im Mietvertrag vereinbart sind. Für Anlagen, die ab dem ${newInstallations} errichtet wurden, gelten Buchstabe a und b nicht; für Glasfaser-Verteilanlagen gelten Sonderregeln (Bereitstellungsentgelt).`;
+  if (period.start > NR15_CABLE_FEES_ALLOCATABLE_UNTIL) {
+    return {
+      code: 'cost.antennaBroadband',
+      message: `${name}: Seit dem ${formatGermanDate(addDays(NR15_CABLE_FEES_ALLOCATABLE_UNTIL as IsoDate, 1))} dürfen Kabel-TV-Nutzungsentgelte, Urheberrechtsgebühren und Breitband-Grundgebühren nicht mehr umgelegt werden; umlagefähig sind im Wesentlichen nur Betriebsstrom und Wartung. ${always}`,
+    };
+  }
+  if (period.end > NR15_CABLE_FEES_ALLOCATABLE_UNTIL) {
+    return {
+      code: 'cost.antennaBroadbandSplit',
+      message: `${name}: Der Zeitraum reicht über den ${cutoff} hinaus. Kabel-TV-Nutzungsentgelte und Breitband-Grundgebühren dürfen nur bis zu diesem Tag umgelegt werden; danach nur noch Betriebsstrom und Wartung. Bitte die Kosten entsprechend aufteilen. ${always}`,
+    };
+  }
+  return {
+    code: 'cost.antennaBroadbandOld',
+    message: `${name}: Für diesen Zeitraum (bis zum ${cutoff}) durften Kabel-TV-Entgelte und Breitband-Grundgebühren noch umgelegt werden, wenn vereinbart. ${always}`,
+  };
+}
+
+function checkCostItem(
+  item: CostItem,
+  period: DateInterval,
+  options: ValidationOptions,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const ref = { costItemId: item.id };
   const name = `„${item.label}“`;
@@ -180,15 +209,14 @@ function checkCostItem(item: CostItem, options: ValidationOptions): ValidationIs
     }
   }
 
-  if ((CATEGORIES_REQUIRING_CONFIRMATION as readonly string[]).includes(item.category)) {
-    const cable = item.category === 'antenne_breitband';
+  if (item.category === 'antenne_breitband') {
+    issues.push({ ...ref, ...antennaWarning(name, period), severity: 'warn', rules: ['LR-01'] });
+  } else if ((CATEGORIES_REQUIRING_CONFIRMATION as readonly string[]).includes(item.category)) {
     issues.push({
       ...ref,
       severity: 'warn',
-      code: cable ? 'cost.antennaBroadband' : 'cost.otherCosts',
-      message: cable
-        ? `${name}: Seit 01.07.2024 dürfen Kabel-TV-Entgelte und Breitband-Grundgebühren nicht mehr umgelegt werden; umlagefähig sind im Wesentlichen nur Betriebsstrom und Wartung. Bitte genau prüfen.`
-        : `${name}: Sonstige Betriebskosten sind nur umlagefähig, wenn sie im Mietvertrag ausdrücklich genannt sind.`,
+      code: 'cost.otherCosts',
+      message: `${name}: Sonstige Betriebskosten sind nur umlagefähig, wenn sie im Mietvertrag ausdrücklich genannt sind.`,
       rules: ['LR-01'],
     });
   }
@@ -463,7 +491,7 @@ export function validateStatement(
     ...checkPeriod(input.period),
     ...checkDeadline(input.period, options.today),
     ...checkStructure(input),
-    ...input.costItems.flatMap((item) => checkCostItem(item, options)),
+    ...input.costItems.flatMap((item) => checkCostItem(item, input.period, options)),
     ...checkFixedAmountsVacancy(input),
   ];
   const result = computeStatement(input);

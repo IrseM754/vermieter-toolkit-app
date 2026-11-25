@@ -122,3 +122,12 @@ export const HEATING_NON_CONSUMPTION_REDUCTION_PERCENT = 15;
 /** LR-10 (Phase 5): deposit at most this many monthly rents excl. operating costs (§ 551 BGB). */
 export const DEPOSIT_MAX_MONTHLY_RENTS = 3;
 export const DEPOSIT_INSTALMENTS = 3;
+
+/**
+ * LR-01, § 2 Nr. 15 a/b BetrKV: cable-TV usage fees, copyright fees for Kabelweitersendung and
+ * Breitband-Grundgebühren were allocatable only "bis zum 30. Juni 2024".
+ */
+export const NR15_CABLE_FEES_ALLOCATABLE_UNTIL = '2024-06-30';
+
+/** LR-01, last sentence of § 2 BetrKV: Nr. 15 a and b do not apply to installations built from this date. */
+export const NR15_AB_NOT_FOR_INSTALLATIONS_FROM = '2021-12-01';

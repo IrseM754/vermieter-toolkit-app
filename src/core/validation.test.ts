@@ -395,3 +395,34 @@ describe('review findings 9 and 10 (T-22.9, T-22.10)', () => {
     expect(issues.find((i) => i.code === 'cost.labourExceedsAmount')?.rules).toEqual(['LR-09']);
   });
 });
+
+describe('Nr. 15 warning depends on the period (review finding 7, T-22.7)', () => {
+  const tv = makeCostItem({
+    id: 'tv',
+    amount: 100,
+    category: 'antenne_breitband',
+    label: 'Kabel-TV',
+  });
+  const run = (start: string, end: string) =>
+    validateStatement(
+      { ...base(), period: interval(d(start), d(end)), costItems: [tv] },
+      { today: d('2024-03-01') },
+    );
+
+  it('after the cut-off', () => {
+    const issue = run('2025-01-01', '2025-12-31').find((i) => i.code === 'cost.antennaBroadband');
+    expect(issue?.message).toContain('Seit dem 01.07.2024');
+  });
+
+  it('spanning the cut-off', () => {
+    expect(codes(run('2024-01-01', '2024-12-31'))).toContain('cost.antennaBroadbandSplit');
+  });
+
+  it('before the cut-off does not claim the fees are forbidden', () => {
+    const issue = run('2023-01-01', '2023-12-31').find(
+      (i) => i.code === 'cost.antennaBroadbandOld',
+    );
+    expect(issue?.message).toContain('durften');
+    expect(issue?.message).toContain('01.12.2021');
+  });
+});
