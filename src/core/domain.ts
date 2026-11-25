@@ -196,11 +196,28 @@ export const costItemSchema = z.object({
 
 // ---------- the statement input ----------
 
+/** Array whose elements must have unique `id`s (duplicates would merge parties or lines). */
+export function withUniqueIds<T extends z.ZodType<{ id: string }>>(element: T, what: string) {
+  return z.array(element).superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      if (seen.has(item.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Doppelte ${what}-ID ${item.id}`,
+          path: [index, 'id'],
+        });
+      }
+      seen.add(item.id);
+    });
+  });
+}
+
 export const statementInputSchema = z.object({
   property: propertySchema,
   period: dateIntervalSchema,
-  tenancies: z.array(tenancySchema),
-  costItems: z.array(costItemSchema),
+  tenancies: withUniqueIds(tenancySchema, 'Mietverhältnis'),
+  costItems: withUniqueIds(costItemSchema, 'Kostenposition'),
 });
 
 export type Unit = z.output<typeof unitSchema>;

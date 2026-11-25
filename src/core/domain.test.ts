@@ -179,3 +179,39 @@ describe('partyKey', () => {
     expect(partyKey({ kind: 'tenancy', tenancyId: 't1' })).toBe('tenancy:t1');
   });
 });
+
+describe('unique ids (review finding 2, T-22.2)', () => {
+  const input = (tenancies: unknown[], costItems: unknown[]) => ({
+    property: validProperty,
+    period: { start: '2024-01-01', end: '2024-12-31' },
+    tenancies,
+    costItems,
+  });
+  const item = {
+    id: 'c1',
+    category: 'grundsteuer',
+    label: 'G',
+    amount: 1,
+    key: { type: 'area' },
+    agreedInLease: true,
+  };
+
+  it('rejects duplicate tenancy ids', () => {
+    const r = statementInputSchema.safeParse(
+      input([validTenancy, { ...validTenancy, unitId: 'u2' }], []),
+    );
+    expect(r.success).toBe(false);
+    expect(!r.success && r.error.issues[0]?.message).toContain('Doppelte Mietverhältnis-ID t1');
+  });
+
+  it('rejects duplicate cost item ids', () => {
+    const r = statementInputSchema.safeParse(input([], [item, item]));
+    expect(!r.success && r.error.issues[0]?.path).toEqual(['costItems', 1, 'id']);
+  });
+
+  it('accepts distinct ids', () => {
+    expect(
+      statementInputSchema.safeParse(input([validTenancy], [item, { ...item, id: 'c2' }])).success,
+    ).toBe(true);
+  });
+});
