@@ -1,0 +1,424 @@
+/**
+ * Validation engine (T-20). Pure function of the statement input and "today" (passed in; core has no
+ * clock). Produces issues with a severity:
+ *   error → the statement cannot be finalised
+ *   warn  → finalising needs explicit confirmation
+ *   info  → shown for information
+ * Messages are German (UI language). Each issue lists the legal rules it relies on.
+ */
+import {
+  addMonthsClamped,
+  daysInclusive,
+  endOfMonth,
+  formatGermanDate,
+  isLongerThanMonths,
+  lastDayOfMonthPeriod,
+  type DateInterval,
+  type IsoDate,
+} from './dates';
+import {
+  isNonAllocatableCategory,
+  type CostCategory,
+  type CostItem,
+  type StatementInput,
+} from './domain';
+import {
+  CATEGORIES_REQUIRING_CONFIRMATION,
+  DEADLINE_WARNING_MONTHS_BEFORE,
+  HEATING_CONSUMPTION_SHARE_MAX_PERCENT,
+  HEATING_CONSUMPTION_SHARE_MIN_PERCENT,
+  HEATING_NON_CONSUMPTION_REDUCTION_PERCENT,
+  MAX_BILLING_PERIOD_MONTHS,
+  STATEMENT_DEADLINE_MONTHS,
+  type RuleId,
+} from './legal/constants';
+import { formatEuro, type Cents } from './money';
+import { buildOccupancy, findOccupancyProblems } from './occupancy';
+import { computeStatement, type StatementProblem } from './statement';
+
+export type Severity = 'error' | 'warn' | 'info';
+
+export interface ValidationIssue {
+  readonly severity: Severity;
+  /** Stable machine-readable code, e.g. "period.tooLong". */
+  readonly code: string;
+  readonly message: string;
+  readonly rules: readonly RuleId[];
+  readonly costItemId?: string;
+  readonly tenancyId?: string;
+  readonly unitId?: string;
+}
+
+export interface ValidationOptions {
+  /** Today's date, used for the deadline check (LR-03). */
+  readonly today: IsoDate;
+  /** Previous period's amount per cost category, for the year-over-year check. */
+  readonly previousAmountsByCategory?: Readonly<Partial<Record<CostCategory, Cents>>>;
+}
+
+const HEATING_CATEGORIES: readonly CostCategory[] = [
+  'heizung',
+  'warmwasser',
+  'heizung_warmwasser_verbunden',
+];
+
+/** Labels that suggest a non-allocatable cost booked under an allocatable category (LR-05). */
+const NON_ALLOCATABLE_HINTS = [
+  'verwalt',
+  'reparatur',
+  'instandhalt',
+  'instandsetz',
+  'rücklage',
+  'ruecklage',
+  'kontoführ',
+  'kontofuehr',
+  'bankgebühr',
+  'bankgebuehr',
+  'porto',
+];
+
+/** End of the 12th month after the month in which the period ends (LR-03, LR-14). */
+export function statementDeadline(period: DateInterval): IsoDate {
+  return endOfMonth(addMonthsClamped(period.end, STATEMENT_DEADLINE_MONTHS));
+}
+
+function checkPeriod(period: DateInterval): ValidationIssue[] {
+  if (isLongerThanMonths(period, MAX_BILLING_PERIOD_MONTHS)) {
+    return [
+      {
+        severity: 'error',
+        code: 'period.tooLong',
+        message: `Der Abrechnungszeitraum (${formatGermanDate(period.start)}–${formatGermanDate(period.end)}) ist länger als 12 Monate. Über Betriebskosten ist jährlich abzurechnen.`,
+        rules: ['LR-02', 'LR-14'],
+      },
+    ];
+  }
+  if (period.end < lastDayOfMonthPeriod(period.start, MAX_BILLING_PERIOD_MONTHS)) {
+    return [
+      {
+        severity: 'info',
+        code: 'period.shorterThanYear',
+        message: `Der Abrechnungszeitraum umfasst nur ${String(daysInclusive(period))} Tage (kürzer als 12 Monate). Das ist z. B. im ersten Jahr oder bei einer Umstellung möglich.`,
+        rules: ['LR-02', 'LR-14'],
+      },
+    ];
+  }
+  return [];
+}
+
+function checkDeadline(period: DateInterval, today: IsoDate): ValidationIssue[] {
+  const deadline = statementDeadline(period);
+  const warnFrom = addMonthsClamped(deadline, -DEADLINE_WARNING_MONTHS_BEFORE);
+  const date = formatGermanDate(deadline);
+  if (today > deadline) {
+    return [
+      {
+        severity: 'warn',
+        code: 'deadline.passed',
+        message: `Die Abrechnungsfrist ist am ${date} abgelaufen. Eine Nachzahlung kann in der Regel nicht mehr verlangt werden; ein Guthaben muss trotzdem ausgezahlt werden.`,
+        rules: ['LR-03', 'LR-14'],
+      },
+    ];
+  }
+  if (today >= warnFrom) {
+    return [
+      {
+        severity: 'warn',
+        code: 'deadline.soon',
+        message: `Die Abrechnung muss den Mietern bis spätestens ${date} zugegangen sein.`,
+        rules: ['LR-03', 'LR-14'],
+      },
+    ];
+  }
+  return [
+    {
+      severity: 'info',
+      code: 'deadline.info',
+      message: `Frist: Die Abrechnung muss den Mietern bis spätestens ${date} zugegangen sein.`,
+      rules: ['LR-03', 'LR-14'],
+    },
+  ];
+}
+
+function checkCostItem(item: CostItem, options: ValidationOptions): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const ref = { costItemId: item.id };
+  const name = `„${item.label}“`;
+
+  if (isNonAllocatableCategory(item.category)) {
+    issues.push({
+      ...ref,
+      severity: 'info',
+      code: 'cost.nonAllocatable',
+      message: `${name} sind keine Betriebskosten (Verwaltung oder Instandhaltung) und werden nicht auf die Mieter umgelegt.`,
+      rules: ['LR-05'],
+    });
+  } else {
+    const lower = item.label.toLowerCase();
+    if (NON_ALLOCATABLE_HINTS.some((hint) => lower.includes(hint))) {
+      issues.push({
+        ...ref,
+        severity: 'warn',
+        code: 'cost.looksNonAllocatable',
+        message: `${name} klingt nach Verwaltungs- oder Instandhaltungskosten. Diese dürfen nicht umgelegt werden. Bitte Kategorie prüfen.`,
+        rules: ['LR-05'],
+      });
+    }
+    if (!item.agreedInLease) {
+      issues.push({
+        ...ref,
+        severity: 'info',
+        code: 'cost.notAgreedInLease',
+        message: `${name} ist nicht als im Mietvertrag vereinbart markiert und wird daher nicht umgelegt.`,
+        rules: ['LR-01'],
+      });
+    }
+  }
+
+  if ((CATEGORIES_REQUIRING_CONFIRMATION as readonly string[]).includes(item.category)) {
+    const cable = item.category === 'antenne_breitband';
+    issues.push({
+      ...ref,
+      severity: 'warn',
+      code: cable ? 'cost.antennaBroadband' : 'cost.otherCosts',
+      message: cable
+        ? `${name}: Seit 01.07.2024 dürfen Kabel-TV-Entgelte und Breitband-Grundgebühren nicht mehr umgelegt werden; umlagefähig sind im Wesentlichen nur Betriebsstrom und Wartung. Bitte genau prüfen.`
+        : `${name}: Sonstige Betriebskosten sind nur umlagefähig, wenn sie im Mietvertrag ausdrücklich genannt sind.`,
+      rules: ['LR-01'],
+    });
+  }
+
+  if (item.amount === 0) {
+    issues.push({
+      ...ref,
+      severity: 'info',
+      code: 'cost.zero',
+      message: `${name} hat den Betrag 0,00 €.`,
+      rules: [],
+    });
+  } else if (item.amount < 0) {
+    issues.push({
+      ...ref,
+      severity: 'warn',
+      code: 'cost.negative',
+      message: `${name} ist negativ (${formatEuro(item.amount)}). Gutschriften bitte prüfen.`,
+      rules: [],
+    });
+  }
+
+  if (
+    HEATING_CATEGORIES.includes(item.category) &&
+    item.key.type !== 'fixedAmounts' &&
+    item.key.type !== 'consumption'
+  ) {
+    issues.push({
+      ...ref,
+      severity: 'warn',
+      code: 'cost.heatingNotByConsumption',
+      message: `${name} wird nicht nach Verbrauch verteilt. Heiz- und Warmwasserkosten müssen zu ${String(HEATING_CONSUMPTION_SHARE_MIN_PERCENT)}–${String(HEATING_CONSUMPTION_SHARE_MAX_PERCENT)} % nach Verbrauch abgerechnet werden; sonst dürfen Mieter ihren Anteil um ${String(HEATING_NON_CONSUMPTION_REDUCTION_PERCENT)} % kürzen.`,
+      rules: ['LR-07'],
+    });
+  }
+  const share = item.consumptionSharePercent;
+  if (share !== undefined && HEATING_CATEGORIES.includes(item.category)) {
+    if (
+      share < HEATING_CONSUMPTION_SHARE_MIN_PERCENT ||
+      share > HEATING_CONSUMPTION_SHARE_MAX_PERCENT
+    ) {
+      issues.push({
+        ...ref,
+        severity: 'warn',
+        code: 'cost.heatingShareOutOfRange',
+        message: `${name}: Verbrauchsanteil ${String(share)} % liegt außerhalb von ${String(HEATING_CONSUMPTION_SHARE_MIN_PERCENT)}–${String(HEATING_CONSUMPTION_SHARE_MAX_PERCENT)} %.`,
+        rules: ['LR-07'],
+      });
+    }
+  }
+
+  const previous = options.previousAmountsByCategory?.[item.category];
+  if (previous !== undefined && previous > 0 && item.amount > 2 * previous) {
+    issues.push({
+      ...ref,
+      severity: 'warn',
+      code: 'cost.yearOverYearJump',
+      message: `${name} hat sich gegenüber dem Vorjahr mehr als verdoppelt (${formatEuro(previous)} → ${formatEuro(item.amount)}). Bitte Betrag prüfen.`,
+      rules: [],
+    });
+  }
+
+  return issues;
+}
+
+function problemToIssue(problem: StatementProblem, input: StatementInput): ValidationIssue {
+  if (problem.kind === 'occupancy') {
+    const p = problem.problem;
+    if (p.kind === 'unknownUnit') {
+      return {
+        severity: 'error',
+        code: 'tenancy.unknownUnit',
+        message: `Ein Mietverhältnis verweist auf eine unbekannte Einheit (${p.unitId}).`,
+        rules: [],
+        tenancyId: p.tenancyId,
+      };
+    }
+    return {
+      severity: 'error',
+      code: 'tenancy.overlap',
+      message: `Zwei Mietverhältnisse überschneiden sich in derselben Einheit (${formatGermanDate(p.from)}–${formatGermanDate(p.to)}).`,
+      rules: [],
+      unitId: p.unitId,
+    };
+  }
+  const item = input.costItems.find((c) => c.id === problem.costItemId);
+  const name = `„${item?.label ?? problem.costItemId}“`;
+  const p = problem.problem;
+  const ref = { costItemId: problem.costItemId };
+  switch (p.kind) {
+    case 'missingMea':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.missingMea',
+        message: `${name}: Für eine Einheit fehlen die Miteigentumsanteile (MEA).`,
+        rules: [],
+        unitId: p.unitId,
+      };
+    case 'missingUnitValue':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.missingUnitValue',
+        message: `${name}: Für eine Einheit fehlt der Wert im Verteilerschlüssel.`,
+        rules: [],
+        unitId: p.unitId,
+      };
+    case 'unknownUnitInKey':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.unknownUnit',
+        message: `${name}: Der Verteilerschlüssel verweist auf eine unbekannte Einheit.`,
+        rules: [],
+        unitId: p.unitId,
+      };
+    case 'allWeightsZero':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.allZero',
+        message: `${name}: Nach diesem Schlüssel hat niemand einen Anteil (z. B. Personenschlüssel, aber keine Personen erfasst).`,
+        rules: ['LR-11'],
+      };
+    case 'fixedAmountsMismatch':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.fixedAmountsMismatch',
+        message: `${name}: Die Einzelbeträge ergeben ${formatEuro(p.actual)}, der Gesamtbetrag ist aber ${formatEuro(p.expected)}.`,
+        rules: ['LR-07'],
+      };
+    case 'fixedAmountsUnknownTenancy':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.fixedAmountsUnknownTenancy',
+        message: `${name}: Ein Einzelbetrag verweist auf ein unbekanntes Mietverhältnis.`,
+        rules: [],
+        tenancyId: p.tenancyId,
+      };
+  }
+}
+
+function checkStructure(input: StatementInput): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const { property, period, tenancies, costItems } = input;
+
+  if (costItems.length === 0) {
+    issues.push({
+      severity: 'error',
+      code: 'cost.none',
+      message: 'Es sind noch keine Kosten erfasst.',
+      rules: [],
+    });
+  }
+
+  const units = property.units;
+  const meaValues = units.map((u) => u.mea);
+  const usesMea = costItems.some((c) => c.key.type === 'mea');
+  if (usesMea && property.meaTotal !== undefined && meaValues.every((m) => m !== undefined)) {
+    const sum = meaValues.reduce<number>((s, m) => s + (m ?? 0), 0);
+    if (sum !== property.meaTotal) {
+      issues.push({
+        severity: 'warn',
+        code: 'property.meaSumMismatch',
+        message: `Die MEA der erfassten Einheiten ergeben ${String(sum)}, insgesamt sind ${String(property.meaTotal)} angegeben. Werden nicht alle Einheiten erfasst, werden Kosten anderer Einheiten auf Ihre Mieter verteilt.`,
+        rules: [],
+      });
+    }
+  }
+
+  if (findOccupancyProblems(property, tenancies, period).length === 0) {
+    const segments = buildOccupancy(property, tenancies, period);
+    const hasTenant = segments.some((s) => s.party.kind === 'tenancy');
+    if (!hasTenant) {
+      issues.push({
+        severity: 'warn',
+        code: 'tenancy.none',
+        message: 'Im Abrechnungszeitraum gibt es kein Mietverhältnis.',
+        rules: [],
+      });
+    }
+    const hasVacancy = segments.some((s) => s.party.kind === 'landlord');
+    if (hasVacancy && costItems.some((c) => c.key.type === 'persons')) {
+      issues.push({
+        severity: 'info',
+        code: 'key.personsWithVacancy',
+        message:
+          'Beim Personenschlüssel zählt eine leerstehende Einheit mit 0 Personen. Dadurch tragen die übrigen Mieter diese Kosten mit. Bitte prüfen, ob das so gewollt und vereinbart ist.',
+        rules: ['LR-11'],
+      });
+    }
+    for (const t of tenancies) {
+      const inPeriod = segments.some(
+        (s) => s.party.kind === 'tenancy' && s.party.tenancyId === t.id,
+      );
+      if (inPeriod && t.advancePayments.length === 0 && t.advancesReceivedOverride === undefined) {
+        issues.push({
+          severity: 'info',
+          code: 'tenancy.noAdvances',
+          message: `Für ${t.tenantNames.join(', ')} sind keine Vorauszahlungen erfasst.`,
+          rules: ['LR-15'],
+          tenancyId: t.id,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
+
+export function validateStatement(
+  input: StatementInput,
+  options: ValidationOptions,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [
+    ...checkPeriod(input.period),
+    ...checkDeadline(input.period, options.today),
+    ...checkStructure(input),
+    ...input.costItems.flatMap((item) => checkCostItem(item, options)),
+  ];
+  const result = computeStatement(input);
+  if (!result.ok) issues.push(...result.problems.map((p) => problemToIssue(p, input)));
+  return issues
+    .map((issue, index) => ({ issue, index }))
+    .sort(
+      (a, b) =>
+        SEVERITY_ORDER[a.issue.severity] - SEVERITY_ORDER[b.issue.severity] || a.index - b.index,
+    )
+    .map((x) => x.issue);
+}
+
+export function canFinalize(issues: readonly ValidationIssue[]): boolean {
+  return !issues.some((i) => i.severity === 'error');
+}

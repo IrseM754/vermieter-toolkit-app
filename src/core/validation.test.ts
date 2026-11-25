@@ -1,0 +1,322 @@
+import { describe, expect, it } from 'vitest';
+import { interval, isoDate } from './dates';
+import type { StatementInput } from './domain';
+import { cents } from './money';
+import {
+  canFinalize,
+  statementDeadline,
+  validateStatement,
+  type ValidationIssue,
+} from './validation';
+import { makeCostItem, makeProperty, makeTenancy, year } from '../../tests/builders';
+
+const d = isoDate;
+const today = d('2026-03-01');
+
+function base(): StatementInput {
+  return {
+    property: makeProperty([
+      { id: 'u1', areaCentiM2: 6000 },
+      { id: 'u2', areaCentiM2: 4000 },
+    ]),
+    period: year(2025),
+    tenancies: [
+      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 10000 }),
+      makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01', advances: 10000 }),
+    ],
+    costItems: [makeCostItem({ id: 'gs', amount: 50000, label: 'Grundsteuer' })],
+  };
+}
+
+const codes = (issues: readonly ValidationIssue[]) => issues.map((i) => i.code);
+
+describe('a clean statement', () => {
+  it('only has the deadline info and can be finalised', () => {
+    const issues = validateStatement(base(), { today });
+    expect(codes(issues)).toEqual(['deadline.info']);
+    expect(issues[0]?.message).toContain('31.12.2026');
+    expect(canFinalize(issues)).toBe(true);
+  });
+});
+
+describe('period (LR-02)', () => {
+  it('error if longer than 12 months', () => {
+    const issues = validateStatement(
+      { ...base(), period: interval(d('2025-01-01'), d('2026-01-01')) },
+      { today },
+    );
+    expect(codes(issues)).toContain('period.tooLong');
+    expect(canFinalize(issues)).toBe(false);
+  });
+
+  it('info if shorter than 12 months; a Feb-29 year is not too long', () => {
+    expect(
+      codes(
+        validateStatement(
+          { ...base(), period: interval(d('2025-03-01'), d('2025-12-31')) },
+          { today },
+        ),
+      ),
+    ).toContain('period.shorterThanYear');
+    const leap = validateStatement(
+      { ...base(), period: interval(d('2024-02-29'), d('2025-02-28')) },
+      { today },
+    );
+    expect(codes(leap)).not.toContain('period.tooLong');
+    expect(codes(leap)).not.toContain('period.shorterThanYear');
+  });
+});
+
+describe('deadline (LR-03)', () => {
+  it('computes the end of the 12th month after the period end', () => {
+    expect(statementDeadline(year(2025))).toBe('2026-12-31');
+    expect(statementDeadline(interval(d('2024-07-16'), d('2025-07-15')))).toBe('2026-07-31');
+    expect(statementDeadline(interval(d('2023-03-01'), d('2024-02-29')))).toBe('2025-02-28');
+  });
+
+  it('warns from two months before the deadline and after it', () => {
+    expect(codes(validateStatement(base(), { today: d('2026-10-30') }))).toContain('deadline.info');
+    expect(codes(validateStatement(base(), { today: d('2026-10-31') }))).toContain('deadline.soon');
+    expect(codes(validateStatement(base(), { today: d('2026-12-31') }))).toContain('deadline.soon');
+    const passed = validateStatement(base(), { today: d('2027-01-01') });
+    expect(codes(passed)).toContain('deadline.passed');
+    expect(canFinalize(passed)).toBe(true); // a credit must still be paid out
+  });
+});
+
+describe('cost items', () => {
+  const withItems = (...items: ReturnType<typeof makeCostItem>[]) => ({
+    ...base(),
+    costItems: items,
+  });
+
+  it('non-allocatable category → info (LR-05)', () => {
+    const issues = validateStatement(
+      withItems(
+        makeCostItem({ id: 'v', amount: 1, category: 'verwaltung', label: 'Verwaltergebühr' }),
+      ),
+      { today },
+    );
+    expect(codes(issues)).toContain('cost.nonAllocatable');
+    expect(codes(issues)).not.toContain('cost.looksNonAllocatable');
+  });
+
+  it.each([
+    'Reparatur Heizung',
+    'Instandhaltungsrücklage',
+    'Kontoführungsgebühr',
+    'WEG-Verwaltung',
+  ])('label %j in an allocatable category → warn (LR-05)', (label) => {
+    expect(
+      codes(validateStatement(withItems(makeCostItem({ id: 'x', amount: 1, label })), { today })),
+    ).toContain('cost.looksNonAllocatable');
+  });
+
+  it('not agreed in lease → info', () => {
+    expect(
+      codes(
+        validateStatement(withItems(makeCostItem({ id: 'x', amount: 1, agreedInLease: false })), {
+          today,
+        }),
+      ),
+    ).toContain('cost.notAgreedInLease');
+  });
+
+  it('Nr. 15 and Nr. 17 need confirmation (LR-01)', () => {
+    const issues = validateStatement(
+      withItems(
+        makeCostItem({ id: 'tv', amount: 1, category: 'antenne_breitband', label: 'Kabel' }),
+        makeCostItem({ id: 'so', amount: 1, category: 'sonstige', label: 'Dachrinnenreinigung' }),
+      ),
+      { today },
+    );
+    expect(codes(issues)).toEqual(
+      expect.arrayContaining(['cost.antennaBroadband', 'cost.otherCosts']),
+    );
+  });
+
+  it('zero and negative amounts', () => {
+    const issues = validateStatement(
+      withItems(makeCostItem({ id: 'z', amount: 0 }), makeCostItem({ id: 'n', amount: -500 })),
+      { today },
+    );
+    expect(codes(issues)).toEqual(expect.arrayContaining(['cost.zero', 'cost.negative']));
+  });
+
+  it('heating not by consumption → warn; share outside 50–70 % → warn (LR-07)', () => {
+    const issues = validateStatement(
+      withItems(
+        makeCostItem({
+          id: 'h1',
+          amount: 100,
+          category: 'heizung',
+          label: 'Heizung',
+          key: { type: 'area' },
+        }),
+        makeCostItem({
+          id: 'h2',
+          amount: 100,
+          category: 'warmwasser',
+          label: 'Warmwasser',
+          key: { type: 'consumption', byUnit: { u1: 1, u2: 1 } },
+          consumptionSharePercent: 80,
+        }),
+        makeCostItem({
+          id: 'h3',
+          amount: 100,
+          category: 'heizung',
+          label: 'Heizung 2',
+          key: { type: 'consumption', byUnit: { u1: 1, u2: 1 } },
+          consumptionSharePercent: 70,
+        }),
+      ),
+      { today },
+    );
+    expect(
+      issues.filter((i) => i.code === 'cost.heatingNotByConsumption').map((i) => i.costItemId),
+    ).toEqual(['h1']);
+    expect(
+      issues.filter((i) => i.code === 'cost.heatingShareOutOfRange').map((i) => i.costItemId),
+    ).toEqual(['h2']);
+  });
+
+  it('year-over-year: more than doubled → warn', () => {
+    const input = withItems(makeCostItem({ id: 'g', amount: 20001, category: 'grundsteuer' }));
+    expect(
+      codes(
+        validateStatement(input, {
+          today,
+          previousAmountsByCategory: { grundsteuer: cents(10000) },
+        }),
+      ),
+    ).toContain('cost.yearOverYearJump');
+    expect(
+      codes(
+        validateStatement(input, {
+          today,
+          previousAmountsByCategory: { grundsteuer: cents(10001) },
+        }),
+      ),
+    ).not.toContain('cost.yearOverYearJump');
+  });
+
+  it('no cost items → error', () => {
+    const issues = validateStatement({ ...base(), costItems: [] }, { today });
+    expect(codes(issues)).toContain('cost.none');
+    expect(canFinalize(issues)).toBe(false);
+  });
+});
+
+describe('structure and calculation problems', () => {
+  it('overlapping tenancies → error', () => {
+    const input = base();
+    const issues = validateStatement(
+      {
+        ...input,
+        tenancies: [
+          ...input.tenancies,
+          makeTenancy({ id: 'C', unitId: 'u1', start: '2025-05-01' }),
+        ],
+      },
+      { today },
+    );
+    expect(codes(issues)).toContain('tenancy.overlap');
+    expect(issues[0]?.severity).toBe('error'); // errors are sorted first
+  });
+
+  it('unknown unit → error', () => {
+    const input = base();
+    const issues = validateStatement(
+      { ...input, tenancies: [makeTenancy({ id: 'X', unitId: 'ghost', start: '2025-01-01' })] },
+      { today },
+    );
+    expect(codes(issues)).toContain('tenancy.unknownUnit');
+  });
+
+  it('key problems → errors', () => {
+    const input = base();
+    const issues = validateStatement(
+      {
+        ...input,
+        costItems: [
+          makeCostItem({ id: 'm', amount: 1, key: { type: 'mea' } }),
+          makeCostItem({
+            id: 'c',
+            amount: 1,
+            key: { type: 'consumption', byUnit: { u1: 1, ghost: 2 } },
+          }),
+          makeCostItem({
+            id: 'f',
+            amount: 100,
+            key: {
+              type: 'fixedAmounts',
+              amounts: [{ party: { kind: 'tenancy', tenancyId: 'nobody' }, amount: 99 }],
+            },
+          }),
+        ],
+      },
+      { today },
+    );
+    expect(codes(issues)).toEqual(
+      expect.arrayContaining([
+        'key.missingMea',
+        'key.unknownUnit',
+        'key.missingUnitValue',
+        'key.fixedAmountsUnknownTenancy',
+        'key.fixedAmountsMismatch',
+      ]),
+    );
+  });
+
+  it('persons key in an empty building → error; with vacancy → info (LR-11)', () => {
+    const input = base();
+    const empty = validateStatement(
+      {
+        ...input,
+        tenancies: [],
+        costItems: [makeCostItem({ id: 'p', amount: 1, key: { type: 'persons' } })],
+      },
+      { today },
+    );
+    expect(codes(empty)).toEqual(expect.arrayContaining(['key.allZero', 'tenancy.none']));
+
+    const vacancy = validateStatement(
+      {
+        ...input,
+        tenancies: [makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 1 })],
+        costItems: [makeCostItem({ id: 'p', amount: 1, key: { type: 'persons' } })],
+      },
+      { today },
+    );
+    expect(codes(vacancy)).toContain('key.personsWithVacancy');
+  });
+
+  it('tenancy without advances → info', () => {
+    const input = base();
+    const t = makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01' });
+    const issues = validateStatement(
+      { ...input, tenancies: [{ ...t, advancePayments: [] }] },
+      { today },
+    );
+    expect(codes(issues)).toContain('tenancy.noAdvances');
+  });
+
+  it('MEA sum different from the declared total → warn', () => {
+    const property = makeProperty(
+      [
+        { id: 'u1', mea: 300 },
+        { id: 'u2', mea: 200 },
+      ],
+      1000,
+    );
+    const issues = validateStatement(
+      {
+        ...base(),
+        property,
+        costItems: [makeCostItem({ id: 'm', amount: 1, key: { type: 'mea' } })],
+      },
+      { today },
+    );
+    expect(codes(issues)).toContain('property.meaSumMismatch');
+  });
+});

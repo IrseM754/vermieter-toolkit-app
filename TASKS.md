@@ -27,7 +27,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-18 Advance payments: sum per tenancy for the period, handling mid-period changes
 - [x] T-19 Statement result per tenancy: lines, total share, advances, Nachzahlung/Guthaben;
       "Rechenweg" data structure explaining each line
-- [ ] T-20 Validation engine: period length (LR-02), deadline (LR-03), non-allocatable (LR-05),
+- [x] T-20 Validation engine: period length (LR-02), deadline (LR-03), non-allocatable (LR-05),
       key plausibility, missing data, year-over-year jumps; severity levels error/warn/info
 - [ ] T-21 Reference implementation in tests/reference (independent, naive) + 10 golden cases
       covering: single unit, 3 units by area, tenant change mid-year, vacancy month, person key with

@@ -186,6 +186,11 @@ export const costItemSchema = z.object({
   agreedInLease: z.boolean(),
   /** Optional: labour/travel part for § 35a EStG (LR-09), cents, building total. */
   householdServicesLabour: nonNegativeCentsSchema.optional(),
+  /**
+   * Heating / hot water only: consumption-based share in percent used by the provider, if the user
+   * enters it from the provider statement (LR-07 validation).
+   */
+  consumptionSharePercent: z.number().int().min(0).max(100).optional(),
   note: z.string().max(2000).optional(),
 });
 
