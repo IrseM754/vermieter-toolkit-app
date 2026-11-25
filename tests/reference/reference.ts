@@ -171,6 +171,14 @@ export function referenceStatement(input: RefInput): RefResult {
     if (item.key.type === 'fixedAmounts') {
       for (const { party, amount } of item.key.amounts) {
         const id = party.kind === 'landlord' ? 'landlord' : `tenancy:${party.tenancyId}`;
+        if (party.kind === 'tenancy') {
+          const t = input.tenancies.find((x) => x.id === party.tenancyId);
+          const active =
+            t !== undefined &&
+            days.some((day) => t.start <= day && (t.end === null || day <= t.end));
+          if (!active)
+            throw new Error('reference: fixed amount for a tenancy without days in the period');
+        }
         if (id === 'landlord') landlordTotal += amount;
         else add(id, item.id, amount);
       }

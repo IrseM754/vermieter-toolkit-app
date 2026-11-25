@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { computeStatement, exclusionReason } from './statement';
+import { computeStatement, exclusionReason, StatementInvariantError } from './statement';
 import type { CostItem, StatementInput } from './domain';
 import {
   arbUnitTenancies,
@@ -276,5 +276,55 @@ describe('computeStatement properties', () => {
         }
       }),
     );
+  });
+});
+
+describe('money conservation (review finding 1, T-22.1)', () => {
+  it('rejects a fixed amount for a tenancy that ended before the period', () => {
+    const property = makeProperty([{ id: 'u1' }]);
+    const result = computeStatement({
+      property,
+      period: year(2025),
+      tenancies: [
+        makeTenancy({ id: 'old', unitId: 'u1', start: '2020-01-01', end: '2024-06-30' }),
+        makeTenancy({ id: 'new', unitId: 'u1', start: '2024-07-01' }),
+      ],
+      costItems: [
+        makeCostItem({
+          id: 'h',
+          amount: 100000,
+          category: 'heizung',
+          key: {
+            type: 'fixedAmounts',
+            amounts: [
+              { party: { kind: 'tenancy', tenancyId: 'old' }, amount: 30000 },
+              { party: { kind: 'tenancy', tenancyId: 'new' }, amount: 70000 },
+            ],
+          },
+        }),
+      ],
+    });
+    expect(!result.ok && result.problems).toEqual([
+      {
+        kind: 'costItem',
+        costItemId: 'h',
+        problem: { kind: 'fixedAmountsUnknownTenancy', tenancyId: 'old' },
+      },
+    ]);
+  });
+
+  it('throws on unvalidated input that would bill a cost twice (duplicate tenancy ids)', () => {
+    const property = makeProperty([{ id: 'u1' }, { id: 'u2' }]);
+    expect(() =>
+      computeStatement({
+        property,
+        period: year(2025),
+        tenancies: [
+          makeTenancy({ id: 't', unitId: 'u1', start: '2020-01-01' }),
+          makeTenancy({ id: 't', unitId: 'u2', start: '2020-01-01' }),
+        ],
+        costItems: [makeCostItem({ id: 'c', amount: 100000 })],
+      }),
+    ).toThrow(StatementInvariantError);
   });
 });

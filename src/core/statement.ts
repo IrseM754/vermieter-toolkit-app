@@ -147,6 +147,29 @@ function collectRules(
   return [...rules].sort();
 }
 
+export class StatementInvariantError extends Error {
+  override name = 'StatementInvariantError';
+}
+
+/**
+ * Last line of defence: every cent of every cost item must end up on exactly one statement or with
+ * the landlord. A violation is a programming error (or unvalidated input such as duplicate ids), so
+ * it throws instead of producing a document with wrong numbers.
+ */
+function assertMoneyConserved(
+  costItems: readonly CostItem[],
+  statements: readonly TenancyStatement[],
+  landlordTotal: Cents,
+): void {
+  const costs = sumCents(costItems.map((c) => c.amount));
+  const distributed = sumCents([...statements.map((s) => s.totalShare), landlordTotal]);
+  if (costs !== distributed) {
+    throw new StatementInvariantError(
+      `Money not conserved: costs ${String(costs)} cents, distributed ${String(distributed)} cents`,
+    );
+  }
+}
+
 export function computeStatement(input: StatementInput): StatementResult {
   const { property, period, tenancies, costItems } = input;
 
@@ -158,7 +181,10 @@ export function computeStatement(input: StatementInput): StatementResult {
     };
   }
   const segments = buildOccupancy(property, tenancies, period);
-  const tenancyIds = new Set(tenancies.map((t) => t.id));
+  // Only tenancies with days in this period may receive amounts; anything else would be lost money.
+  const tenancyIds = new Set(
+    tenancies.filter((t) => tenancyRangeInPeriod(t, period) !== null).map((t) => t.id),
+  );
 
   const problems: StatementProblem[] = [];
   const linesByParty = new Map<string, StatementLine[]>();
@@ -232,6 +258,9 @@ export function computeStatement(input: StatementInput): StatementResult {
     });
   }
 
+  const landlordTotal = cents(sumCents(items.map((i) => i.landlordShare)));
+  assertMoneyConserved(costItems, statements, landlordTotal);
+
   const rulesUsed = collectRules(input, segments, items);
   return {
     ok: true,
@@ -239,7 +268,7 @@ export function computeStatement(input: StatementInput): StatementResult {
     segments,
     tenancies: statements,
     items,
-    landlordTotal: cents(sumCents(items.map((i) => i.landlordShare))),
+    landlordTotal,
     rulesUsed,
     unverifiedRules: unverifiedRules(rulesUsed),
   };

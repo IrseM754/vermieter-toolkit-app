@@ -34,7 +34,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       change in persons, MEA key, direct assignment, heating amounts from provider, advance change
       mid-year, leap year
 - [x] T-22 Phase 1 review subagent → turn findings into tasks (20 findings, 2026-11-25 → T-22.x)
-- [ ] T-22.1 [high] Money conservation: reject fixedAmounts for tenancies outside the period;
+- [x] T-22.1 [high] Money conservation: reject fixedAmounts for tenancies outside the period;
       assert tenants + landlord = included items in computeStatement; same fix in the reference
 - [ ] T-22.2 [high] Unique ids for units, tenancies and cost items in statementInputSchema
 - [ ] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key

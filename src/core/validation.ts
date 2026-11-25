@@ -322,7 +322,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.fixedAmountsUnknownTenancy',
-        message: `${name}: Ein Einzelbetrag verweist auf ein unbekanntes Mietverhältnis.`,
+        message: `${name}: Ein Einzelbetrag ist einem Mietverhältnis zugeordnet, das es nicht gibt oder das im Abrechnungszeitraum nicht bestand. Dieser Betrag würde sonst auf keiner Abrechnung erscheinen.`,
         rules: [],
         tenancyId: p.tenancyId,
       };
