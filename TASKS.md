@@ -37,7 +37,8 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-22.1 [high] Money conservation: reject fixedAmounts for tenancies outside the period;
       assert tenants + landlord = included items in computeStatement; same fix in the reference
 - [x] T-22.2 [high] Unique ids for units, tenancies and cost items in statementInputSchema
-- [ ] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
+- [x] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
+  - [ ] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
       for heating; tie consumptionSharePercent to the key
 - [ ] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
 - [x] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts

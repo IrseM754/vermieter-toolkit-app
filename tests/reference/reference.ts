@@ -30,6 +30,7 @@ export type RefKey =
   | { type: 'area' | 'persons' | 'units' | 'mea' }
   | { type: 'consumption' | 'customRatio'; byUnit: Record<string, number> }
   | { type: 'direct'; unitId: string }
+  | { type: 'heatingSplit'; consumptionPercent: number; byUnit: Record<string, number> }
   | { type: 'fixedAmounts'; amounts: { party: RefParty; amount: number }[] };
 export interface RefCostItem {
   id: string;
@@ -148,7 +149,8 @@ function quantity(key: RefKey, unit: RefUnit, persons: number): bigint {
     case 'direct':
       return unit.id === key.unitId ? 1n : 0n;
     case 'fixedAmounts':
-      throw new Error('reference: fixedAmounts has no quantity');
+    case 'heatingSplit':
+      throw new Error(`reference: ${key.type} has no single quantity`);
   }
 }
 
@@ -185,25 +187,40 @@ export function referenceStatement(input: RefInput): RefResult {
       }
       continue;
     }
-    // Day by day: accumulate quantity-days per party, in order of first appearance per unit.
-    const weightByParty = new Map<string, bigint>();
-    for (const unit of input.property.units) {
-      for (const day of days) {
-        const occupant = occupantOn(day, unit.id, input.tenancies);
-        const persons = occupant ? (valueOn(occupant.personCounts, day)?.persons ?? 0) : 0;
-        const id = partyId(occupant);
-        weightByParty.set(id, (weightByParty.get(id) ?? 0n) + quantity(item.key, unit, persons));
+    // Manual heating: split into consumption part and area part first, then each part day by day.
+    const jobs: { key: RefKey; amount: number }[] =
+      item.key.type === 'heatingSplit'
+        ? (() => {
+            const pct = item.key.consumptionPercent;
+            const [c = 0, a = 0] = hamilton(item.amount, [BigInt(pct), BigInt(100 - pct)]);
+            return [
+              { key: { type: 'consumption' as const, byUnit: item.key.byUnit }, amount: c },
+              { key: { type: 'area' as const }, amount: a },
+            ];
+          })()
+        : [{ key: item.key, amount: item.amount }];
+
+    for (const job of jobs) {
+      // Day by day: accumulate quantity-days per party, in order of first appearance per unit.
+      const weightByParty = new Map<string, bigint>();
+      for (const unit of input.property.units) {
+        for (const day of days) {
+          const occupant = occupantOn(day, unit.id, input.tenancies);
+          const persons = occupant ? (valueOn(occupant.personCounts, day)?.persons ?? 0) : 0;
+          const id = partyId(occupant);
+          weightByParty.set(id, (weightByParty.get(id) ?? 0n) + quantity(job.key, unit, persons));
+        }
       }
+      const parties = [...weightByParty.keys()];
+      const amounts = hamilton(
+        job.amount,
+        parties.map((p) => weightByParty.get(p) ?? 0n),
+      );
+      parties.forEach((p, i) => {
+        if (p === 'landlord') landlordTotal += amounts[i] ?? 0;
+        else add(p, item.id, amounts[i] ?? 0);
+      });
     }
-    const parties = [...weightByParty.keys()];
-    const amounts = hamilton(
-      item.amount,
-      parties.map((p) => weightByParty.get(p) ?? 0n),
-    );
-    parties.forEach((p, i) => {
-      if (p === 'landlord') landlordTotal += amounts[i] ?? 0;
-      else add(p, item.id, amounts[i] ?? 0);
-    });
   }
 
   const tenancies: RefTenancyResult[] = [];

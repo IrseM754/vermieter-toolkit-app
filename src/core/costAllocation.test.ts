@@ -202,3 +202,33 @@ describe('allocateCostItem properties', () => {
     );
   });
 });
+
+describe('heatingSplit key (review finding 3, T-22.3, LR-07)', () => {
+  it('70 % by consumption, 30 % by area (hand-calculated)', () => {
+    // Parts: 700,00 / 300,00.
+    // Consumption weights (u1 300, u2 100 × days): A 109500, B 18100, L 18400 → W 146000
+    //   A 52500 exactly; B 8678.08; L 8821.92 → leftover cent to L → 8678 / 8822
+    // Area part: A 18000; B 5950.68; L 6049.32 → leftover cent to B → 5951 / 6049
+    // Totals: A 705,00 · B 146,29 · L 148,71
+    expect(
+      sharesOf(
+        { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 300, u2: 100 } },
+        100000,
+      ),
+    ).toEqual({ 'tenancy:A': 70500, 'tenancy:B': 14629, landlord: 14871 });
+  });
+
+  it('reports missing consumption values', () => {
+    const result = allocateCostItem(
+      makeCostItem({
+        id: 'h',
+        amount: 100,
+        key: { type: 'heatingSplit', consumptionPercent: 50, byUnit: { u1: 1 } },
+      }),
+      property,
+      segments,
+      ids,
+    );
+    expect(result.ok).toBe(false);
+  });
+});

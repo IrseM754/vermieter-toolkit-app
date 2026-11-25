@@ -9,7 +9,12 @@ import { allocateByWeights } from './allocation';
 import { partyKey, type CostItem, type PartyRef, type Property } from './domain';
 import { cents, sumCents, type Cents } from './money';
 import type { OccupancySegment } from './occupancy';
-import { computeWeights, type SegmentWeight, type WeightProblem } from './weights';
+import {
+  computeWeights,
+  type SegmentWeight,
+  type WeightedKey,
+  type WeightProblem,
+} from './weights';
 
 export interface PartyShare {
   readonly party: PartyRef;
@@ -84,7 +89,72 @@ export function allocateCostItem(
 ): CostAllocationResult {
   const key = item.key;
   if (key.type === 'fixedAmounts') return allocateFixedAmounts(item, key.amounts, tenancyIds);
+  if (key.type === 'heatingSplit') return allocateHeatingSplit(item, key, property, segments);
+  return allocateWeighted(item, item.amount, key, property, segments);
+}
 
+/**
+ * LR-07 manual heating entry: split the amount into a consumption part and an area part
+ * (largest remainder over [p, 100 − p]), allocate each part with its own weights, then add the
+ * parties' shares. Each part sums exactly, so the item does too.
+ */
+function allocateHeatingSplit(
+  item: CostItem,
+  key: Extract<CostItem['key'], { type: 'heatingSplit' }>,
+  property: Property,
+  segments: readonly OccupancySegment[],
+): CostAllocationResult {
+  const [consumptionPart = cents(0), areaPart = cents(0)] = allocateByWeights(item.amount, [
+    BigInt(key.consumptionPercent),
+    BigInt(100 - key.consumptionPercent),
+  ]);
+  const parts = [
+    allocateWeighted(
+      item,
+      consumptionPart,
+      { type: 'consumption', byUnit: key.byUnit },
+      property,
+      segments,
+    ),
+    allocateWeighted(item, areaPart, { type: 'area' }, property, segments),
+  ];
+  const problems = parts.flatMap((p) => (p.ok ? [] : p.problems));
+  if (problems.length > 0) return { ok: false, item, problems };
+
+  const merged = new Map<
+    string,
+    { party: PartyRef; amount: number; components: SegmentWeight[] }
+  >();
+  for (const part of parts) {
+    if (!part.ok) continue;
+    for (const share of part.shares) {
+      const k = partyKey(share.party);
+      const entry = merged.get(k) ?? { party: share.party, amount: 0, components: [] };
+      entry.amount += share.amount;
+      entry.components.push(...share.components);
+      merged.set(k, entry);
+    }
+  }
+  return {
+    ok: true,
+    item,
+    totalWeight: 0n, // two different weight bases; see components for the Rechenweg
+    shares: [...merged.values()].map((m) => ({
+      party: m.party,
+      amount: cents(m.amount),
+      weight: 0n,
+      components: m.components,
+    })),
+  };
+}
+
+function allocateWeighted(
+  item: CostItem,
+  amount: Cents,
+  key: WeightedKey,
+  property: Property,
+  segments: readonly OccupancySegment[],
+): CostAllocationResult {
   const weights = computeWeights(key, property, segments);
   if (!weights.ok) return { ok: false, item, problems: weights.problems };
 
@@ -102,7 +172,7 @@ export function allocateCostItem(
   }
   const list = [...groups.values()];
   const amounts = allocateByWeights(
-    item.amount,
+    amount,
     list.map((g) => g.weight),
   );
 

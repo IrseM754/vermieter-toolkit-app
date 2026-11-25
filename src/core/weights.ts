@@ -16,7 +16,7 @@
 import type { DistributionKey, Property, Unit } from './domain';
 import type { OccupancySegment } from './occupancy';
 
-export type WeightedKey = Exclude<DistributionKey, { type: 'fixedAmounts' }>;
+export type WeightedKey = Exclude<DistributionKey, { type: 'fixedAmounts' | 'heatingSplit' }>;
 
 export type WeightProblem =
   | { readonly kind: 'missingMea'; readonly unitId: string }

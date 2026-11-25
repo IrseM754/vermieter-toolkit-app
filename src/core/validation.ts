@@ -242,6 +242,7 @@ function checkCostItem(
   if (
     HEATING_CATEGORIES.includes(item.category) &&
     item.key.type !== 'fixedAmounts' &&
+    item.key.type !== 'heatingSplit' &&
     item.key.type !== 'consumption'
   ) {
     issues.push({
@@ -252,7 +253,23 @@ function checkCostItem(
       rules: ['LR-07'],
     });
   }
-  const share = item.consumptionSharePercent;
+  if (HEATING_CATEGORIES.includes(item.category) && item.key.type === 'consumption') {
+    issues.push({
+      ...ref,
+      severity: 'warn',
+      code: 'cost.heatingPureConsumption',
+      message:
+        name +
+        ': Der Verbrauchsschlüssel verteilt 100 % nach Verbrauch. Heiz- und Warmwasserkosten werden zu ' +
+        String(HEATING_CONSUMPTION_SHARE_MIN_PERCENT) +
+        '–' +
+        String(HEATING_CONSUMPTION_SHARE_MAX_PERCENT) +
+        ' % nach Verbrauch und im Übrigen nach Fläche verteilt. Bitte den Schlüssel „Heizkosten (Verbrauch + Fläche)“ verwenden.',
+      rules: ['LR-07'],
+    });
+  }
+  const share =
+    item.key.type === 'heatingSplit' ? item.key.consumptionPercent : item.consumptionSharePercent;
   if (share !== undefined && HEATING_CATEGORIES.includes(item.category)) {
     if (
       share < HEATING_CONSUMPTION_SHARE_MIN_PERCENT ||

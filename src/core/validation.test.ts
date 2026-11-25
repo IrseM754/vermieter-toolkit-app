@@ -180,6 +180,26 @@ describe('cost items', () => {
     expect(
       issues.filter((i) => i.code === 'cost.heatingShareOutOfRange').map((i) => i.costItemId),
     ).toEqual(['h2']);
+    // Pure consumption key on heating: the fixed-cost part is missing (T-22.3)
+    expect(
+      issues.filter((i) => i.code === 'cost.heatingPureConsumption').map((i) => i.costItemId),
+    ).toEqual(['h2', 'h3']);
+  });
+
+  it('heatingSplit key: no pure-consumption warning, share checked against 50–70 (T-22.3)', () => {
+    const split = (id: string, consumptionPercent: number) =>
+      makeCostItem({
+        id,
+        amount: 100,
+        category: 'heizung',
+        label: 'Heizung',
+        key: { type: 'heatingSplit', consumptionPercent, byUnit: { u1: 1, u2: 1 } },
+      });
+    const issues = validateStatement(withItems(split('ok', 70), split('high', 80)), { today });
+    const byCode = (code: string) => issues.filter((i) => i.code === code).map((i) => i.costItemId);
+    expect(byCode('cost.heatingPureConsumption')).toEqual([]);
+    expect(byCode('cost.heatingNotByConsumption')).toEqual([]);
+    expect(byCode('cost.heatingShareOutOfRange')).toEqual(['high']);
   });
 
   it('year-over-year: more than doubled → warn', () => {

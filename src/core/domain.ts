@@ -183,6 +183,13 @@ export const distributionKeySchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('direct'), unitId: idSchema }),
   // Ratio agreed in the lease per unit; × days.
   z.object({ type: z.literal('customRatio'), byUnit: unitWeightsSchema }),
+  // Heating / hot water entered manually (LR-07): consumptionPercent of the amount by recorded
+  // consumption per unit, the rest by Wohnfläche; both × days.
+  z.object({
+    type: z.literal('heatingSplit'),
+    consumptionPercent: z.number().int().min(0).max(100),
+    byUnit: unitWeightsSchema,
+  }),
   // Fixed amounts per party, e.g. heating result from ista/Techem (LR-07, LR-12). Must sum to the item.
   z.object({
     type: z.literal('fixedAmounts'),
