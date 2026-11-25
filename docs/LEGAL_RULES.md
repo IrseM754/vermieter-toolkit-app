@@ -187,3 +187,14 @@ machen, es sei denn, der Mieter hat die verspätete Geltendmachung nicht zu vert
 
 Not checked against statute text tonight: LR-04 (case law, no single statute), LR-09 (§ 35a EStG),
 LR-11 (case law).
+
+### LR-14 — Counting periods of months  [VERIFY]
+Source: §§ 187 Abs. 2, 188 Abs. 2 and 3 BGB (added by Claude, 2026-11-25; statute text not yet
+fetched). A period of months that begins at the start of a day ends at the end of the day before the
+day in the final month that corresponds by number to the start day; if that day does not exist in the
+final month, the period ends on the last day of that month.
+Used for: LR-02 ("billing period must not exceed 12 months"): 2025-01-01 → 2025-12-31,
+2025-07-15 → 2026-07-14, 2024-02-29 → 2025-02-28 count as exactly 12 months.
+LR-03 / LR-13 use "Ablauf des zwölften Monats nach …": implemented as the end of the 12th calendar
+month after the month of the reference date (e.g. period end 31.12.2025 → deadline 31.12.2026;
+period end 15.07.2025 → 31.07.2026). → HUMAN_QUEUE #5.
