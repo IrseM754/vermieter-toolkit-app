@@ -558,4 +558,45 @@ export const GOLDEN_CASES: GoldenCaseInput[] = [
       ],
     },
   },
+  {
+    name: '13-non-calendar-across-feb-29',
+    description:
+      'Period 01.07.2023–30.06.2024 (366 days incl. 29.02.2024). b moves out 29.02. (244 days), ' +
+      'vacancy afterwards; advances of a change on 15.02. By hand: area weights 62,5 / 25 / 12,5 % → ' +
+      'Grundsteuer a 1.143,75 / b 457,50 / landlord 228,75; Hauswart by unit-days 366/244/122 → ' +
+      '366,00 / 244,00 / 122,00. Advances a: 7 × 100 + (14 × 100 + 15 × 120) / 29 = 110,34 + ' +
+      '4 × 120 = 1.290,34; b: 8 × 80 = 640,00. Balances a 219,41, b 61,50; landlord 350,75.',
+    input: {
+      property: property([
+        { id: 'u1', areaCentiM2: 5000 },
+        { id: 'u2', areaCentiM2: 3000 },
+      ]),
+      period: { start: '2023-07-01', end: '2024-06-30' },
+      tenancies: [
+        tenancy(
+          'a',
+          'u1',
+          '2019-01-01',
+          null,
+          [{ from: '2019-01-01', persons: 2 }],
+          [
+            { from: '2019-01-01', monthly: 10000 },
+            { from: '2024-02-15', monthly: 12000 },
+          ],
+        ),
+        tenancy(
+          'b',
+          'u2',
+          '2019-01-01',
+          '2024-02-29',
+          [{ from: '2019-01-01', persons: 1 }],
+          [{ from: '2019-01-01', monthly: 8000 }],
+        ),
+      ],
+      costItems: [
+        item('c1', 'grundsteuer', 'Grundsteuer', 183000, { type: 'area' }),
+        item('c2', 'hauswart', 'Hauswart', 73200, { type: 'units' }),
+      ],
+    },
+  },
 ];

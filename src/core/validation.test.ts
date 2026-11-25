@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { interval, isoDate } from './dates';
+import fc from 'fast-check';
+import { addDays, interval, isoDate } from './dates';
 import type { StatementInput } from './domain';
 import { cents } from './money';
 import {
@@ -8,7 +9,13 @@ import {
   validateStatement,
   type ValidationIssue,
 } from './validation';
-import { makeCostItem, makeProperty, makeTenancy, year } from '../../tests/builders';
+import {
+  arbUnitTenancies,
+  makeCostItem,
+  makeProperty,
+  makeTenancy,
+  year,
+} from '../../tests/builders';
 
 const d = isoDate;
 const today = d('2026-03-01');
@@ -716,5 +723,68 @@ describe('readings per tenancy (T-22.13a)', () => {
         },
       }),
     ).toThrow();
+  });
+});
+
+describe('validateStatement properties (T-22.11)', () => {
+  const period = { start: d('2023-07-01'), end: d('2024-06-30') };
+  const arbKey = fc.constantFrom(
+    { type: 'area' as const },
+    { type: 'persons' as const },
+    { type: 'units' as const },
+    { type: 'consumption' as const, byUnit: { u1: 3, u2: 0 } },
+    { type: 'heatingSplit' as const, consumptionPercent: 80, byUnit: { u1: 0, u2: 0 } },
+  );
+  const arbItem = fc.record({
+    amount: fc.integer({ min: -100_000, max: 1_000_000 }),
+    key: arbKey,
+    category: fc.constantFrom(
+      'grundsteuer',
+      'heizung',
+      'verwaltung',
+      'antenne_breitband',
+      'sonstige',
+    ),
+    agreedInLease: fc.boolean(),
+    labour: fc.option(fc.nat(2_000_000)),
+  });
+
+  it('never throws; finalisable exactly when there is no error; errors come first', () => {
+    fc.assert(
+      fc.property(
+        arbUnitTenancies('u1', period),
+        arbUnitTenancies('u2', period),
+        fc.array(arbItem, { maxLength: 5 }),
+        fc.integer({ min: -400, max: 900 }),
+        (t1, t2, items, offset) => {
+          const input: StatementInput = {
+            property: makeProperty([
+              { id: 'u1', areaCentiM2: 5000 },
+              { id: 'u2', areaCentiM2: 3000 },
+            ]),
+            period,
+            tenancies: [...t1, ...t2],
+            costItems: items.map((it, i) =>
+              makeCostItem({
+                id: `c${String(i)}`,
+                amount: it.amount,
+                key: it.key,
+                category: it.category as never,
+                agreedInLease: it.agreedInLease,
+                ...(it.labour === null ? {} : { householdServicesLabour: it.labour }),
+              }),
+            ),
+          };
+          const issues = validateStatement(input, { today: addDays(period.end, offset) });
+          const hasError = issues.some((i) => i.severity === 'error');
+          expect(canFinalize(issues)).toBe(!hasError);
+          const ranks = issues.map((i) => ({ error: 0, warn: 1, info: 2 })[i.severity]);
+          expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+          for (const issue of issues) expect(issue.message.length).toBeGreaterThan(10);
+          if (offset <= 0) expect(codes(issues)).toContain('period.notEnded');
+        },
+      ),
+      { numRuns: 200 },
+    );
   });
 });

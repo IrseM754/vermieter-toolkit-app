@@ -50,7 +50,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-22.9 [med] Validate fixedAmounts: signs, parts within item total, vacant unit hint, rule refs
 - [x] T-22.10 [med, LR-09] householdServicesLabour <= |amount| (validation error)
 - [x] T-22.10b [med, LR-09] LR-09 labour split in the reference implementation + a golden case
-- [ ] T-22.11 [med] Hand-computed golden cases (>= 3, worked arithmetic) incl. non-calendar period
+- [x] T-22.11 [med] Hand-computed golden cases (>= 3, worked arithmetic) incl. non-calendar period
       across Feb-29 with mid-month advance change; widen statement property generators;
       property tests for weights and validation
 - [x] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { daysInclusive } from './dates';
 import { buildOccupancy } from './occupancy';
 import { computeWeights, type WeightedKey } from './weights';
-import { makeProperty, makeTenancy, year } from '../../tests/builders';
+import { arbUnitTenancies, makeProperty, makeTenancy, year } from '../../tests/builders';
 
 // Two units: u1 60,00 m² (MEA 400), u2 40,00 m² (MEA 600).
 // u1: tenant A all of 2025 (2 persons). u2: tenant B until 30.06. (1 person), vacant afterwards.
@@ -127,5 +129,44 @@ describe('computeWeights problems', () => {
       ok: false,
       problems: [{ kind: 'allWeightsZero', keyType: 'persons' }],
     });
+  });
+});
+
+describe('computeWeights properties (T-22.11)', () => {
+  const period = year(2024); // leap year: 366 days
+  const periodDays = daysInclusive(period);
+  const props = makeProperty([
+    { id: 'u1', areaCentiM2: 5321, mea: 211 },
+    { id: 'u2', areaCentiM2: 7777, mea: 789 },
+  ]);
+  const arbSegments = fc
+    .tuple(arbUnitTenancies('u1', period), arbUnitTenancies('u2', period))
+    .map(([a, b]) => buildOccupancy(props, [...a, ...b], period));
+  const total = (key: WeightedKey, segs: ReturnType<typeof buildOccupancy>) => {
+    const r = computeWeights(key, props, segs);
+    if (!r.ok) throw new Error(JSON.stringify(r.problems));
+    return r;
+  };
+
+  it('every unit contributes quantity × period days, however it is occupied', () => {
+    fc.assert(
+      fc.property(arbSegments, (segs) => {
+        const days = BigInt(periodDays);
+        expect(total({ type: 'area' }, segs).total).toBe((5321n + 7777n) * days);
+        expect(total({ type: 'mea' }, segs).total).toBe((211n + 789n) * days);
+        expect(total({ type: 'units' }, segs).total).toBe(2n * days);
+        expect(total({ type: 'direct', unitId: 'u2' }, segs).total).toBe(days);
+      }),
+    );
+  });
+
+  it('weights are never negative and total is their sum', () => {
+    fc.assert(
+      fc.property(arbSegments, fc.nat(9), fc.nat(9), (segs, c1, c2) => {
+        const r = total({ type: 'customRatio', byUnit: { u1: c1, u2: c2 + 1 } }, segs);
+        for (const w of r.weights) expect(w.weight >= 0n).toBe(true);
+        expect(r.weights.reduce((s, w) => s + w.weight, 0n)).toBe(r.total);
+      }),
+    );
   });
 });

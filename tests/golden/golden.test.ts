@@ -63,7 +63,7 @@ if (process.env.UPDATE_GOLDEN === '1') {
 
 describe('golden cases', () => {
   it('there are exactly the expected golden files', () => {
-    expect(GOLDEN_CASES.length).toBe(12);
+    expect(GOLDEN_CASES.length).toBe(13);
     for (const c of GOLDEN_CASES) expect(existsSync(fileFor(c.name))).toBe(true);
   });
 
@@ -103,6 +103,29 @@ describe('golden cases', () => {
       },
     ]);
     expect(file.expected.landlordTotal).toBe(39197);
+  });
+
+  it('case 13 matches the hand calculation in its description (Feb 29, non-calendar)', () => {
+    const file = JSON.parse(
+      readFileSync(fileFor('13-non-calendar-across-feb-29'), 'utf8'),
+    ) as GoldenFile;
+    expect(file.expected.tenancies).toEqual([
+      {
+        tenancyId: 'a',
+        lines: { c1: 114375, c2: 36600 },
+        totalShare: 150975,
+        advances: 129034,
+        balance: 21941,
+      },
+      {
+        tenancyId: 'b',
+        lines: { c1: 45750, c2: 24400 },
+        totalShare: 70150,
+        advances: 64000,
+        balance: 6150,
+      },
+    ]);
+    expect(file.expected.landlordTotal).toBe(35075);
   });
 
   for (const c of GOLDEN_CASES) {
