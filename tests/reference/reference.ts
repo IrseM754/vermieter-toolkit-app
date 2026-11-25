@@ -32,7 +32,8 @@ export type RefKey =
   | { type: 'consumption' | 'customRatio'; byUnit: Record<string, number> }
   | { type: 'direct'; unitId: string }
   | { type: 'heatingSplit'; consumptionPercent: number; byUnit: Record<string, number> }
-  | { type: 'fixedAmounts'; amounts: { party: RefParty; amount: number }[] };
+  | { type: 'fixedAmounts'; amounts: { party: RefParty; amount: number }[] }
+  | { type: 'consumptionByParty'; readings: { party: RefParty; value: number }[] };
 export interface RefCostItem {
   id: string;
   category: string;
@@ -161,6 +162,7 @@ function quantity(key: RefKey, unit: RefUnit, persons: number): bigint {
       return unit.id === key.unitId ? 1n : 0n;
     case 'fixedAmounts':
     case 'heatingSplit':
+    case 'consumptionByParty':
       throw new Error(`reference: ${key.type} has no single quantity`);
   }
 }
@@ -191,7 +193,30 @@ export function referenceStatement(input: RefInput): RefResult {
     // Weights per party, only for a single weighted key (used again for the LR-09 split).
     let weightsForLabour: Map<string, bigint> | null = null;
 
-    if (item.key.type === 'fixedAmounts') {
+    if (item.key.type === 'consumptionByParty') {
+      // Readings per party are the weights directly (no days). Every billed tenancy needs one.
+      const readings = item.key.readings;
+      for (const t of input.tenancies) {
+        const billed =
+          t.ownUse !== true &&
+          days.some((day) => t.start <= day && (t.end === null || day <= t.end));
+        const hasReading = readings.some(
+          (r) => r.party.kind === 'tenancy' && r.party.tenancyId === t.id,
+        );
+        if (billed !== hasReading) throw new Error('reference: readings do not match tenancies');
+      }
+      const names = readings.map((r) =>
+        r.party.kind === 'landlord' ? 'landlord' : `tenancy:${r.party.tenancyId}`,
+      );
+      const amounts = hamilton(
+        item.amount,
+        readings.map((r) => BigInt(r.value)),
+      );
+      weightsForLabour = new Map(names.map((n, i) => [n, BigInt(readings[i]?.value ?? 0)]));
+      names.forEach((n, i) => {
+        bump(n, amounts[i] ?? 0);
+      });
+    } else if (item.key.type === 'fixedAmounts') {
       for (const { party, amount } of item.key.amounts) {
         if (party.kind === 'tenancy') {
           const t = input.tenancies.find((x) => x.id === party.tenancyId);

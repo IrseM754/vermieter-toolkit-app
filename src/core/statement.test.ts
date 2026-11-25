@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { computeStatement, exclusionReason, StatementInvariantError } from './statement';
-import type { CostItem, StatementInput } from './domain';
+import type { CostItem, PartyRef, StatementInput } from './domain';
 import {
   arbUnitTenancies,
   makeCostItem,
@@ -478,5 +478,92 @@ describe('lease-agreed categories per tenancy (T-22.4)', () => {
     expect(result.tenancies[1]?.totalShare).toBe(60000);
     expect(result.tenancies[1]?.excludedByLease).toEqual([]);
     expect(result.landlordTotal).toBe(0);
+  });
+});
+
+describe('consumption per tenancy (T-22.13a, § 9b HeizkostenV)', () => {
+  // u1: A until 30.06., C from 01.07.; u2: B all year. Interim reading on the change in u1.
+  const input = (readings: { party: PartyRef; value: number }[], amount = 100000) => ({
+    property: makeProperty([
+      { id: 'u1', areaCentiM2: 6000 },
+      { id: 'u2', areaCentiM2: 4000 },
+    ]),
+    period: year(2025),
+    tenancies: [
+      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', end: '2025-06-30' }),
+      makeTenancy({ id: 'C', unitId: 'u1', start: '2025-07-01' }),
+      makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01' }),
+    ],
+    costItems: [
+      makeCostItem({
+        id: 'h',
+        amount,
+        category: 'heizung',
+        key: { type: 'consumptionByParty', readings },
+      }),
+    ],
+  });
+  const t = (tenancyId: string): PartyRef => ({ kind: 'tenancy', tenancyId });
+
+  it('readings are the weights, not multiplied by days (hand-calculated)', () => {
+    // 1.000,00 € over readings 200 / 300 / 500 → 200,00 / 300,00 / 500,00, although A and C each
+    // lived in u1 for only half the year
+    const result = computeStatement(
+      input([
+        { party: t('A'), value: 200 },
+        { party: t('C'), value: 300 },
+        { party: t('B'), value: 500 },
+      ]),
+    );
+    if (!result.ok) throw new Error('unexpected problems');
+    expect(result.tenancies.map((s) => [s.tenancy.id, s.totalShare])).toEqual([
+      ['A', 20000],
+      ['C', 30000],
+      ['B', 50000],
+    ]);
+    expect(result.rulesUsed).toContain('LR-12');
+  });
+
+  it('equal readings: leftover cent goes to the first reading', () => {
+    // 100,00 € / 3 = 33,333… → 33,34 · 33,33 · 33,33
+    const result = computeStatement(
+      input(
+        [
+          { party: t('A'), value: 1 },
+          { party: t('C'), value: 1 },
+          { party: t('B'), value: 1 },
+        ],
+        10000,
+      ),
+    );
+    if (!result.ok) throw new Error('unexpected problems');
+    expect(result.tenancies.map((s) => s.totalShare)).toEqual([3334, 3333, 3333]);
+  });
+
+  it('a billed tenancy without a reading, or a reading for an unknown tenancy, is a problem', () => {
+    const result = computeStatement(
+      input([
+        { party: t('A'), value: 200 },
+        { party: t('B'), value: 500 },
+        { party: t('X'), value: 1 },
+      ]),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.map((p) => p.problem)).toEqual([
+      { kind: 'readingUnknownTenancy', tenancyId: 'X' },
+      { kind: 'readingMissing', tenancyId: 'C' },
+    ]);
+  });
+
+  it('all readings zero is a problem', () => {
+    const result = computeStatement(
+      input([
+        { party: t('A'), value: 0 },
+        { party: t('C'), value: 0 },
+        { party: t('B'), value: 0 },
+      ]),
+    );
+    expect(result.ok).toBe(false);
   });
 });

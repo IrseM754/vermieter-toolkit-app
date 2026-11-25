@@ -16,7 +16,10 @@
 import type { DistributionKey, Property, Unit } from './domain';
 import type { OccupancySegment } from './occupancy';
 
-export type WeightedKey = Exclude<DistributionKey, { type: 'fixedAmounts' | 'heatingSplit' }>;
+export type WeightedKey = Exclude<
+  DistributionKey,
+  { type: 'fixedAmounts' | 'heatingSplit' | 'consumptionByParty' }
+>;
 
 export type WeightProblem =
   | { readonly kind: 'missingMea'; readonly unitId: string }
@@ -26,7 +29,7 @@ export type WeightProblem =
       readonly unitId: string;
     }
   | { readonly kind: 'unknownUnitInKey'; readonly unitId: string }
-  | { readonly kind: 'allWeightsZero'; readonly keyType: WeightedKey['type'] };
+  | { readonly kind: 'allWeightsZero'; readonly keyType: DistributionKey['type'] };
 
 export interface SegmentWeight {
   readonly segment: OccupancySegment;

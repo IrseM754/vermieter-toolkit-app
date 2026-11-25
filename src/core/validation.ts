@@ -255,7 +255,8 @@ function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] 
     HEATING_CATEGORIES.includes(item.category) &&
     item.key.type !== 'fixedAmounts' &&
     item.key.type !== 'heatingSplit' &&
-    item.key.type !== 'consumption'
+    item.key.type !== 'consumption' &&
+    item.key.type !== 'consumptionByParty'
   ) {
     issues.push({
       ...ref,
@@ -265,7 +266,10 @@ function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] 
       rules: ['LR-07'],
     });
   }
-  if (HEATING_CATEGORIES.includes(item.category) && item.key.type === 'consumption') {
+  if (
+    HEATING_CATEGORIES.includes(item.category) &&
+    (item.key.type === 'consumption' || item.key.type === 'consumptionByParty')
+  ) {
     issues.push({
       ...ref,
       severity: 'warn',
@@ -379,6 +383,7 @@ function allZeroReason(item: CostItem | undefined): string {
       return 'Im Abrechnungszeitraum sind für keine Einheit Personen erfasst.';
     case 'consumption':
     case 'heatingSplit':
+    case 'consumptionByParty':
       return 'Alle Verbrauchswerte sind 0. Bitte die Zählerstände bzw. Verbrauchswerte eintragen.';
     case 'customRatio':
       return 'Alle Anteile des eigenen Schlüssels sind 0.';
@@ -456,6 +461,24 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         code: 'key.fixedAmountsMismatch',
         message: `${name}: Die Einzelbeträge ergeben ${formatEuro(p.actual)}, der Gesamtbetrag ist aber ${formatEuro(p.expected)}.`,
         rules: [],
+      };
+    case 'readingUnknownTenancy':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.readingUnknownTenancy',
+        message: `${name}: Ein Zählerwert ist ${tenantName(input, p.tenancyId)} zugeordnet, aber dieses Mietverhältnis bestand im Abrechnungszeitraum nicht (oder ist Eigennutzung).`,
+        rules: ['LR-12'],
+        tenancyId: p.tenancyId,
+      };
+    case 'readingMissing':
+      return {
+        ...ref,
+        severity: 'error',
+        code: 'key.readingMissing',
+        message: `${name}: Für ${tenantName(input, p.tenancyId)} fehlt der Zählerwert. Ohne Wert würde dieser Mieter nichts zahlen und die anderen zu viel.`,
+        rules: ['LR-12'],
+        tenancyId: p.tenancyId,
       };
     case 'fixedAmountsUnknownTenancy':
       return {

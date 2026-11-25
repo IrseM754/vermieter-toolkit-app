@@ -17,6 +17,8 @@ const units = [
 ];
 
 const arbKey = fc.oneof(
+  // Placeholder: turned into readings for the generated tenancies below (T-22.13a)
+  fc.record({ type: fc.constant('readings' as const), seed: fc.nat(1000) }),
   fc.constant({ type: 'area' as const }),
   fc.constant({ type: 'units' as const }),
   fc.constant({ type: 'mea' as const }),
@@ -47,6 +49,32 @@ const arbItems = fc.array(
   }),
   { minLength: 1, maxLength: 6 },
 );
+
+/** A reading for every billed tenancy (and the landlord), values derived from the seed. */
+function readingsKey(
+  seed: number,
+  tenancies: readonly {
+    id: string;
+    start: string;
+    end: string | null;
+    ownUse?: boolean | undefined;
+  }[],
+  period: { start: string; end: string },
+) {
+  const billed = tenancies.filter(
+    (t) => t.ownUse !== true && t.start <= period.end && (t.end === null || t.end >= period.start),
+  );
+  return {
+    type: 'consumptionByParty' as const,
+    readings: [
+      ...billed.map((t, i) => ({
+        party: { kind: 'tenancy' as const, tenancyId: t.id },
+        value: (((seed + 1) * (i + 3)) % 500) + (i === 0 ? 1 : 0),
+      })),
+      { party: { kind: 'landlord' as const }, value: seed % 7 },
+    ],
+  };
+}
 
 describe('core and reference agree on random scenarios', () => {
   for (const period of [year(2024), { start: '2023-07-01', end: '2024-06-30' }] as const) {
@@ -83,6 +111,8 @@ describe('core and reference agree on random scenarios', () => {
                 id: `c${String(i)}`,
                 label: `K${String(i)}`,
                 ...it,
+                key:
+                  it.key.type === 'readings' ? readingsKey(it.key.seed, tenancies, period) : it.key,
                 // LR-09 labour part: a share of the absolute amount, so it never exceeds the item
                 ...(labourPercent === null
                   ? {}

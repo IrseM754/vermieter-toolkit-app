@@ -198,6 +198,18 @@ export const distributionKeySchema = z.discriminatedUnion('type', [
     consumptionPercent: z.number().int().min(0).max(100),
     byUnit: unitWeightsSchema,
   }),
+  // Recorded consumption per PARTY (tenancy or landlord), e.g. after an interim reading on tenant
+  // change (§ 9b HeizkostenV, LR-12). Weight = the reading itself, not × days (T-22.13a).
+  z.object({
+    type: z.literal('consumptionByParty'),
+    readings: z
+      .array(z.object({ party: partyRefSchema, value: nonNegativeInt }))
+      .min(1)
+      .refine(
+        (rs) => new Set(rs.map((r) => partyKey(r.party))).size === rs.length,
+        'Jede Partei darf nur einen Zählerwert haben',
+      ),
+  }),
   // Fixed amounts per party, e.g. heating result from ista/Techem (LR-07, LR-12). Must sum to the item.
   z.object({
     type: z.literal('fixedAmounts'),

@@ -28,7 +28,9 @@ export interface PartyShare {
 export type CostAllocationProblem =
   | WeightProblem
   | { readonly kind: 'fixedAmountsMismatch'; readonly expected: Cents; readonly actual: Cents }
-  | { readonly kind: 'fixedAmountsUnknownTenancy'; readonly tenancyId: string };
+  | { readonly kind: 'fixedAmountsUnknownTenancy'; readonly tenancyId: string }
+  | { readonly kind: 'readingUnknownTenancy'; readonly tenancyId: string }
+  | { readonly kind: 'readingMissing'; readonly tenancyId: string };
 
 export type CostAllocationResult =
   | {
@@ -90,6 +92,7 @@ export function allocateCostItem(
   const key = item.key;
   if (key.type === 'fixedAmounts') return allocateFixedAmounts(item, key.amounts, tenancyIds);
   if (key.type === 'heatingSplit') return allocateHeatingSplit(item, key, property, segments);
+  if (key.type === 'consumptionByParty') return allocateByReadings(item, key.readings, tenancyIds);
   return allocateWeighted(item, item.amount, key, property, segments);
 }
 
@@ -144,6 +147,46 @@ function allocateHeatingSplit(
       amount: cents(m.amount),
       weight: 0n,
       components: m.components,
+    })),
+  };
+}
+
+/**
+ * T-22.13a: consumption recorded per party (interim reading on tenant change, § 9b HeizkostenV).
+ * The reading is the weight; it is not multiplied by days. Every tenancy of the statement needs a
+ * reading (otherwise it would silently pay nothing); the landlord's reading (vacancy) is optional.
+ */
+function allocateByReadings(
+  item: CostItem,
+  readings: readonly { party: PartyRef; value: number }[],
+  tenancyIds: ReadonlySet<string>,
+): CostAllocationResult {
+  const problems: CostAllocationProblem[] = [];
+  const read = new Set<string>();
+  for (const r of readings) {
+    if (r.party.kind !== 'tenancy') continue;
+    read.add(r.party.tenancyId);
+    if (!tenancyIds.has(r.party.tenancyId))
+      problems.push({ kind: 'readingUnknownTenancy', tenancyId: r.party.tenancyId });
+  }
+  for (const id of tenancyIds)
+    if (!read.has(id)) problems.push({ kind: 'readingMissing', tenancyId: id });
+  const weights = readings.map((r) => BigInt(r.value));
+  const totalWeight = weights.reduce((a, b) => a + b, 0n);
+  if (problems.length === 0 && totalWeight === 0n)
+    problems.push({ kind: 'allWeightsZero', keyType: 'consumptionByParty' });
+  if (problems.length > 0) return { ok: false, item, problems };
+
+  const amounts = allocateByWeights(item.amount, weights);
+  return {
+    ok: true,
+    item,
+    totalWeight,
+    shares: readings.map((r, i) => ({
+      party: r.party,
+      amount: amounts[i] ?? cents(0),
+      weight: weights[i] ?? 0n,
+      components: [],
     })),
   };
 }

@@ -158,8 +158,14 @@ function collectRules(
     if (!summary.included) continue;
     const { key, category, householdServicesLabour } = summary.item;
     // LR-06 (§ 556a Abs. 1 BGB) covers both the area default and consumption-based keys.
-    if (key.type === 'area' || key.type === 'consumption' || key.type === 'heatingSplit')
+    if (
+      key.type === 'area' ||
+      key.type === 'consumption' ||
+      key.type === 'heatingSplit' ||
+      key.type === 'consumptionByParty'
+    )
       rules.add('LR-06');
+    if (key.type === 'consumptionByParty') rules.add('LR-12');
     if (key.type === 'persons') rules.add('LR-11');
     if (['heizung', 'warmwasser', 'heizung_warmwasser_verbunden'].includes(category))
       rules.add('LR-07');

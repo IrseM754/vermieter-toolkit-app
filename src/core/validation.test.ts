@@ -677,3 +677,44 @@ describe('readable messages (T-22.15)', () => {
     expect(issue?.message).toContain('123,45 €');
   });
 });
+
+describe('readings per tenancy (T-22.13a)', () => {
+  it('missing reading names the tenant; heating by readings gets the pure-consumption warning', () => {
+    const input = {
+      ...base(),
+      costItems: [
+        makeCostItem({
+          id: 'h',
+          amount: 100000,
+          category: 'heizung',
+          key: {
+            type: 'consumptionByParty',
+            readings: [{ party: { kind: 'tenancy', tenancyId: 'A' }, value: 10 }],
+          },
+        }),
+      ],
+    };
+    const issues = validateStatement(input, { today });
+    const missing = issues.find((i) => i.code === 'key.readingMissing');
+    expect(missing?.message).toContain('Mieter B');
+    expect(missing?.severity).toBe('error');
+    expect(codes(issues)).toContain('cost.heatingPureConsumption');
+    expect(codes(issues)).not.toContain('cost.heatingNotByConsumption');
+  });
+
+  it('two readings for the same party are rejected by the schema', () => {
+    expect(() =>
+      makeCostItem({
+        id: 'h',
+        amount: 100,
+        key: {
+          type: 'consumptionByParty',
+          readings: [
+            { party: { kind: 'landlord' }, value: 1 },
+            { party: { kind: 'landlord' }, value: 2 },
+          ],
+        },
+      }),
+    ).toThrow();
+  });
+});
