@@ -4,12 +4,15 @@
    `docs/`, `scripts/`, `.claude/`).
 2. Open Claude Code in that folder (interactive) and paste the content of `KICKOFF_PROMPT.md`.
    Stay for this session (~30–60 min) and answer its questions.
-3. Test a single headless session:
-   `$env:NTFY_TOPIC="your-topic"; .\scripts\run-night.ps1 -MaxSessions 1`
+3. Set your ntfy topic once as a *user* environment variable (so Task Scheduler sees it too):
+   `[Environment]::SetEnvironmentVariable("NTFY_TOPIC", "your-topic", "User")`
+   (or pass `-NtfyTopic "your-topic"` to the script).
+4. Test a single headless session: `.\scripts\run-night.ps1 -MaxSessions 1`
    (If PowerShell blocks scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.)
-4. Schedule it: Windows Task Scheduler → new task → trigger Sun–Thu 23:35 → action
+5. Schedule it: Windows Task Scheduler → new task → trigger Sun–Thu 23:35 → action
    `powershell.exe -ExecutionPolicy Bypass -File "C:\...\vermieter-toolkit\scripts\run-night.ps1"`
    with "Start in" set to the repo folder. Or add it to your existing night-shift runner.
+   The task must run as your user (so `claude` is on PATH and logged in).
 
 ## Morning routine (~15 min)
 1. Read the ntfy notifications and the newest entry in `NIGHT_LOG.md`.
