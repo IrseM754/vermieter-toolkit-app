@@ -21,7 +21,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-14 legal/constants.ts with LR references; `usesUnverifiedRule` mechanism
 - [x] T-15 Occupancy timeline: for a period, compute per unit the day-segments with
       tenant / vacancy / person count
-- [ ] T-16 Weight calculation per key: area×days, persons×days, units×days, MEA×days, direct,
+- [x] T-16 Weight calculation per key: area×days, persons×days, units×days, MEA×days, direct,
       custom ratio; vacancy segments assigned to landlord (LR-11)
 - [ ] T-17 Per-cost-item allocation to segments → to tenancies (+ landlord share)
 - [ ] T-18 Advance payments: sum per tenancy for the period, handling mid-period changes
