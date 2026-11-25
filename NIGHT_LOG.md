@@ -14,3 +14,11 @@ Notes for Wakom: Project lives in the Claude session folder, not Documents (fold
 All LEGAL_RULES stay VERIFY; golden files stay verifiedByHuman: false (→ #7). Please read #5 (deadline reading) and #6 (Soll vs Ist advances) first — they change money on the statement.
 Late statements only warn, they do not cap the Nachzahlung (→ #8). "Task" vs "Agent" in settings (→ #9).
 Next up: T-22.4 (lease-agreed categories per tenancy), T-22.10b, T-22.11, T-22.12, T-22.13, T-22.15, then Phase 3 UI (T-40)
+
+## 2026-11-25 ~10:10–10:25
+Done: T-22.4 lease-agreed categories per tenancy (non-agreed shares go to the landlord, never to other tenants); golden case 11 with hand-calculated totals
+Done: T-22.15 readable validation messages (names instead of ids, key-specific texts; "not agreed in lease" is now a warning)
+Blocked: none new. Open questions: HUMAN_QUEUE #1–#10 (new: #10 MEA sum severity)
+Tests: 334 passing, coverage of src/core: 98.68 % statements, 94.92 % branches
+Notes for Wakom: Project moved from the session folder to Documents\vermieter-toolkit-app (Documents\vermieter-toolkit is still the untouched starter kit).
+Next up: T-22.10b, T-22.11, T-22.12, T-22.13, then Phase 3 UI (T-40)
