@@ -1,0 +1,175 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { computeStatement } from '../core/statement';
+import { VermieterDb } from './db';
+import { createRepository, RepositoryError, type Repository } from './repository';
+
+const property = {
+  id: 'p1',
+  name: 'Musterhaus',
+  street: 'Musterstraße 1',
+  zip: '12345',
+  city: 'Musterstadt',
+  units: [
+    { id: 'u1', label: 'EG', areaCentiM2: 6000 },
+    { id: 'u2', label: 'OG', areaCentiM2: 4000 },
+  ],
+};
+
+const tenancy = (id: string, unitId: string, start = '2020-01-01') => ({
+  id,
+  unitId,
+  tenantNames: ['Erika Mustermann'],
+  start,
+  end: null,
+  personCounts: [{ from: start, persons: 1 }],
+  advancePayments: [{ from: start, monthly: 10000 }],
+});
+
+const draft = {
+  id: 's2025',
+  propertyId: 'p1',
+  title: 'Abrechnung 2025',
+  period: { start: '2025-01-01', end: '2025-12-31' },
+  costItems: [
+    {
+      id: 'c1',
+      category: 'grundsteuer',
+      label: 'Grundsteuer',
+      amount: 100000,
+      key: { type: 'area' },
+      agreedInLease: true,
+    },
+  ],
+  status: 'draft' as const,
+};
+
+let db: VermieterDb;
+let repo: Repository;
+let counter = 0;
+
+beforeEach(() => {
+  counter += 1;
+  db = new VermieterDb(`test-db-${String(counter)}`);
+  repo = createRepository(db);
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+describe('properties', () => {
+  it('saves, lists and reads back', async () => {
+    await repo.saveProperty(property);
+    await repo.saveProperty({ ...property, id: 'p0', name: 'Altbau' });
+    expect((await repo.listProperties()).map((p) => p.name)).toEqual(['Altbau', 'Musterhaus']);
+    expect(await repo.getProperty('p1')).toEqual(property);
+  });
+
+  it('rejects invalid input and unknown ids', async () => {
+    await expect(repo.saveProperty({ ...property, units: [] })).rejects.toThrow(RepositoryError);
+    await expect(repo.getProperty('nope')).rejects.toThrow(RepositoryError);
+  });
+
+  it('refuses to remove a unit that still has tenancies', async () => {
+    await repo.saveProperty(property);
+    await repo.saveTenancy('p1', tenancy('t2', 'u2'));
+    await expect(repo.saveProperty({ ...property, units: [property.units[0]] })).rejects.toThrow(
+      /Mietverhältnisse/,
+    );
+  });
+
+  it('delete cascades to tenancies and statements', async () => {
+    await repo.saveProperty(property);
+    await repo.saveTenancy('p1', tenancy('t1', 'u1'));
+    await repo.saveStatement(draft);
+    await repo.deleteProperty('p1');
+    expect(await db.tenancies.count()).toBe(0);
+    expect(await db.statements.count()).toBe(0);
+    expect(await repo.listProperties()).toEqual([]);
+  });
+
+  it('surfaces corrupted records on read', async () => {
+    await db.properties.put({
+      ...property,
+      units: [{ id: 'u1', label: 'EG', areaCentiM2: -5 }],
+    } as never);
+    await expect(repo.listProperties()).rejects.toThrow(RepositoryError);
+  });
+});
+
+describe('tenancies', () => {
+  beforeEach(async () => {
+    await repo.saveProperty(property);
+  });
+
+  it('saves and lists sorted by start date', async () => {
+    await repo.saveTenancy('p1', tenancy('t2', 'u2', '2023-05-01'));
+    await repo.saveTenancy('p1', tenancy('t1', 'u1', '2021-01-01'));
+    expect((await repo.listTenancies('p1')).map((t) => t.id)).toEqual(['t1', 't2']);
+  });
+
+  it('rejects a unit of another property and an unknown property', async () => {
+    await expect(repo.saveTenancy('p1', tenancy('t9', 'ghost'))).rejects.toThrow(RepositoryError);
+    await expect(repo.saveTenancy('nope', tenancy('t9', 'u1'))).rejects.toThrow(RepositoryError);
+  });
+
+  it('rejects moving a tenancy to another property', async () => {
+    await repo.saveProperty({ ...property, id: 'p2' });
+    await repo.saveTenancy('p1', tenancy('t1', 'u1'));
+    await expect(repo.saveTenancy('p2', tenancy('t1', 'u1'))).rejects.toThrow(/anderen Objekt/);
+  });
+
+  it('deletes', async () => {
+    await repo.saveTenancy('p1', tenancy('t1', 'u1'));
+    await repo.deleteTenancy('t1');
+    expect(await repo.listTenancies('p1')).toEqual([]);
+  });
+});
+
+describe('statements', () => {
+  beforeEach(async () => {
+    await repo.saveProperty(property);
+    await repo.saveTenancy('p1', tenancy('t1', 'u1'));
+    await repo.saveTenancy('p1', tenancy('t2', 'u2'));
+  });
+
+  it('saves, lists newest first and loads a computable StatementInput', async () => {
+    await repo.saveStatement(draft);
+    await repo.saveStatement({
+      ...draft,
+      id: 's2024',
+      period: { start: '2024-01-01', end: '2024-12-31' },
+    });
+    expect((await repo.listStatements('p1')).map((s) => s.id)).toEqual(['s2025', 's2024']);
+
+    const input = await repo.loadStatementInput('s2025');
+    const result = computeStatement(input);
+    expect(result.ok && result.tenancies.map((t) => t.totalShare)).toEqual([60000, 40000]);
+  });
+
+  it('a final statement cannot be changed', async () => {
+    await repo.saveStatement({ ...draft, status: 'final', finalizedOn: '2026-02-01' });
+    await expect(repo.saveStatement({ ...draft, title: 'geändert' })).rejects.toThrow(
+      /abgeschlossene/,
+    );
+    expect((await repo.getStatement('s2025')).title).toBe('Abrechnung 2025');
+  });
+
+  it('rejects unknown property, invalid data and unknown ids', async () => {
+    await expect(repo.saveStatement({ ...draft, propertyId: 'nope' })).rejects.toThrow(
+      RepositoryError,
+    );
+    await expect(
+      repo.saveStatement({ ...draft, period: { start: '2025-12-31', end: '2025-01-01' } }),
+    ).rejects.toThrow(RepositoryError);
+    await expect(repo.getStatement('nope')).rejects.toThrow(RepositoryError);
+    await expect(repo.loadStatementInput('nope')).rejects.toThrow(RepositoryError);
+  });
+
+  it('deletes', async () => {
+    await repo.saveStatement(draft);
+    await repo.deleteStatement('s2025');
+    expect(await repo.listStatements('p1')).toEqual([]);
+  });
+});

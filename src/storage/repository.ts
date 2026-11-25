@@ -1,0 +1,147 @@
+/**
+ * Repository layer (T-30): the only way UI code reads or writes stored data.
+ * Every write is validated with the zod schemas; every read is re-validated, so corrupted or
+ * outdated records surface as a RepositoryError instead of wrong numbers.
+ */
+import {
+  propertySchema,
+  tenancySchema,
+  type Property,
+  type StatementInput,
+  type Tenancy,
+} from '../core/domain';
+import type { VermieterDb } from './db';
+import { statementDraftSchema, type StatementDraft } from './schema';
+
+export class RepositoryError extends Error {
+  override name = 'RepositoryError';
+}
+
+function parseOrThrow<T>(
+  schema: {
+    safeParse(
+      v: unknown,
+    ): { success: true; data: T } | { success: false; error: { message: string } };
+  },
+  value: unknown,
+  what: string,
+): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new RepositoryError(`${what} ist ungültig: ${result.error.message}`);
+  return result.data;
+}
+
+export function createRepository(db: VermieterDb) {
+  async function requireProperty(propertyId: string): Promise<Property> {
+    const raw = await db.properties.get(propertyId);
+    if (!raw) throw new RepositoryError(`Objekt ${propertyId} nicht gefunden`);
+    return parseOrThrow(propertySchema, raw, 'Objekt');
+  }
+
+  return {
+    // ----- properties -----
+    async listProperties(): Promise<Property[]> {
+      const all = await db.properties.toArray();
+      return all
+        .map((p) => parseOrThrow(propertySchema, p, 'Objekt'))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    },
+
+    getProperty: requireProperty,
+
+    async saveProperty(input: unknown): Promise<Property> {
+      const property = parseOrThrow(propertySchema, input, 'Objekt');
+      // Removing a unit that still has tenancies would orphan them.
+      const tenancies = await db.tenancies.where('propertyId').equals(property.id).toArray();
+      const unitIds = new Set(property.units.map((u) => u.id));
+      const orphan = tenancies.find((t) => !unitIds.has(t.data.unitId));
+      if (orphan) {
+        throw new RepositoryError(
+          `Einheit ${orphan.data.unitId} hat noch Mietverhältnisse und kann nicht entfernt werden`,
+        );
+      }
+      await db.properties.put(property);
+      return property;
+    },
+
+    /** Deletes the property with all its tenancies and statements. */
+    async deleteProperty(propertyId: string): Promise<void> {
+      await db.transaction('rw', db.properties, db.tenancies, db.statements, async () => {
+        await db.tenancies.where('propertyId').equals(propertyId).delete();
+        await db.statements.where('propertyId').equals(propertyId).delete();
+        await db.properties.delete(propertyId);
+      });
+    },
+
+    // ----- tenancies -----
+    async listTenancies(propertyId: string): Promise<Tenancy[]> {
+      const records = await db.tenancies.where('propertyId').equals(propertyId).toArray();
+      return records
+        .map((r) => parseOrThrow(tenancySchema, r.data, 'Mietverhältnis'))
+        .sort((a, b) =>
+          a.start < b.start ? -1 : a.start > b.start ? 1 : a.id.localeCompare(b.id),
+        );
+    },
+
+    async saveTenancy(propertyId: string, input: unknown): Promise<Tenancy> {
+      const tenancy = parseOrThrow(tenancySchema, input, 'Mietverhältnis');
+      const property = await requireProperty(propertyId);
+      if (!property.units.some((u) => u.id === tenancy.unitId)) {
+        throw new RepositoryError(`Einheit ${tenancy.unitId} gehört nicht zu diesem Objekt`);
+      }
+      const existing = await db.tenancies.get(tenancy.id);
+      if (existing && existing.propertyId !== propertyId) {
+        throw new RepositoryError('Mietverhältnis gehört zu einem anderen Objekt');
+      }
+      await db.tenancies.put({ id: tenancy.id, propertyId, data: tenancy });
+      return tenancy;
+    },
+
+    async deleteTenancy(tenancyId: string): Promise<void> {
+      await db.tenancies.delete(tenancyId);
+    },
+
+    // ----- statements -----
+    async listStatements(propertyId: string): Promise<StatementDraft[]> {
+      const records = await db.statements.where('propertyId').equals(propertyId).toArray();
+      return records
+        .map((r) => parseOrThrow(statementDraftSchema, r.data, 'Abrechnung'))
+        .sort((a, b) =>
+          a.period.start < b.period.start ? 1 : a.period.start > b.period.start ? -1 : 0,
+        );
+    },
+
+    async getStatement(statementId: string): Promise<StatementDraft> {
+      const record = await db.statements.get(statementId);
+      if (!record) throw new RepositoryError(`Abrechnung ${statementId} nicht gefunden`);
+      return parseOrThrow(statementDraftSchema, record.data, 'Abrechnung');
+    },
+
+    async saveStatement(input: unknown): Promise<StatementDraft> {
+      const draft = parseOrThrow(statementDraftSchema, input, 'Abrechnung');
+      await requireProperty(draft.propertyId);
+      const existing = await db.statements.get(draft.id);
+      if (existing?.data.status === 'final') {
+        throw new RepositoryError('Eine abgeschlossene Abrechnung kann nicht mehr geändert werden');
+      }
+      await db.statements.put({ id: draft.id, propertyId: draft.propertyId, data: draft });
+      return draft;
+    },
+
+    async deleteStatement(statementId: string): Promise<void> {
+      await db.statements.delete(statementId);
+    },
+
+    /** Everything core needs to compute one statement. */
+    async loadStatementInput(statementId: string): Promise<StatementInput> {
+      const record = await db.statements.get(statementId);
+      if (!record) throw new RepositoryError(`Abrechnung ${statementId} nicht gefunden`);
+      const draft = parseOrThrow(statementDraftSchema, record.data, 'Abrechnung');
+      const property = await requireProperty(draft.propertyId);
+      const tenancies = await this.listTenancies(draft.propertyId);
+      return { property, period: draft.period, tenancies, costItems: draft.costItems };
+    },
+  };
+}
+
+export type Repository = ReturnType<typeof createRepository>;

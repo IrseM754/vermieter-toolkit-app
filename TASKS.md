@@ -36,7 +36,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-22 Phase 1 review subagent → turn findings into tasks
 
 ## Phase 2 — Storage
-- [ ] T-30 Dexie schema + repository layer for all domain entities; versioned migrations
+- [x] T-30 Dexie schema + repository layer for all domain entities; versioned migrations
 - [ ] T-31 Backup export/import (JSON, zod-validated, schema version), round-trip tests
 - [ ] T-32 Sample-data generator (fake "Musterstraße" building, 3 units, realistic costs)
 
