@@ -61,6 +61,14 @@ export const unitSchema = z.object({
   mea: nonNegativeInt.optional(), // Miteigentumsanteile (WEG)
 });
 
+/** A postal address for letters (T-22.12). */
+export const postalAddressSchema = z.object({
+  name: z.string().min(1).max(200),
+  street: z.string().min(1).max(200),
+  zip: z.string().min(1).max(20),
+  city: z.string().min(1).max(200),
+});
+
 export const propertySchema = z
   .object({
     id: idSchema,
@@ -70,6 +78,8 @@ export const propertySchema = z
     city: z.string().max(200),
     meaTotal: positiveInt.optional(), // e.g. 1000 (only needed for the MEA key)
     units: z.array(unitSchema).min(1),
+    /** Sender on the statement letter (the landlord of this property). */
+    landlord: postalAddressSchema.optional(),
   })
   .superRefine((property, ctx) => {
     const seen = new Set<string>();
@@ -133,6 +143,8 @@ export const tenancySchema = z
      * the tenant's share of any other category is borne by the landlord, never by other tenants.
      */
     agreedCategories: z.array(costCategorySchema).optional(),
+    /** Where to send the statement if not to the rented unit (e.g. after moving out). */
+    mailingAddress: postalAddressSchema.omit({ name: true }).optional(),
   })
   .superRefine((t, ctx) => {
     if (t.end !== null && t.end < t.start) {

@@ -23,6 +23,8 @@ export const statementDraftSchema = z.object({
    * Replaces the scheduled amount for that tenancy (LR-15). Stored with the statement, not the tenancy.
    */
   advancesReceived: z.record(idSchema, nonNegativeCentsSchema).optional(),
+  /** Date printed on the statement letter; set by the UI (core has no clock). */
+  statementDate: isoDateSchema.optional(),
   status: z.enum(['draft', 'final']),
   /** Set when the user finalises the statement (date only, no time; supplied by the UI). */
   finalizedOn: isoDateSchema.optional(),

@@ -53,8 +53,9 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-22.11 [med] Hand-computed golden cases (>= 3, worked arithmetic) incl. non-calendar period
       across Feb-29 with mid-month advance change; widen statement property generators;
       property tests for weights and validation
-- [ ] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and
+- [x] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and
       recipient address fields + statement date
+  - [ ] T-22.12b Phase 4: PDF must refuse to generate without a sender address (senderAddressLines undefined) and print statementDate
 - [ ] T-22.13 [med] Cost invoice period with day-based pro-rata; consumption per tenancy (split:)
   - [x] T-22.13a Consumption per tenancy (consumptionByParty key, § 9b HeizkostenV interim reading)
   - [B] T-22.13b Invoice period ≠ billing period: day-based pro-rata helper. Needs LR-16

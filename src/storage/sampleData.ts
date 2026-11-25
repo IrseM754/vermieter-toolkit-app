@@ -22,6 +22,12 @@ export function createSampleBackup(year: number): Backup {
         street: 'Musterstraße 1',
         zip: '12345',
         city: 'Musterstadt',
+        landlord: {
+          name: 'Max Mustermann',
+          street: 'Beispielweg 2',
+          zip: '54321',
+          city: 'Beispielstadt',
+        },
         units: [
           { id: 'demo-eg', label: 'Erdgeschoss', areaCentiM2: 6850 },
           { id: 'demo-og', label: '1. Obergeschoss', areaCentiM2: 7120 },
