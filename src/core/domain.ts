@@ -112,11 +112,6 @@ export const tenancySchema = z
     end: isoDateSchema.nullable(), // null = ongoing
     personCounts: z.array(personCountPeriodSchema).min(1),
     advancePayments: z.array(advancePaymentPeriodSchema),
-    /**
-     * Optional: advances actually received in the billing period (cents). If set, the statement
-     * uses this instead of the scheduled amounts. See LR-15 question in HUMAN_QUEUE.
-     */
-    advancesReceivedOverride: nonNegativeCentsSchema.optional(),
   })
   .superRefine((t, ctx) => {
     if (t.end !== null && t.end < t.start) {
@@ -233,6 +228,11 @@ export const statementInputSchema = z.object({
   period: dateIntervalSchema,
   tenancies: withUniqueIds(tenancySchema, 'Mietverhältnis'),
   costItems: withUniqueIds(costItemSchema, 'Kostenposition'),
+  /**
+   * Advances actually received per tenancy in this billing period (cents), if the user entered them.
+   * Replaces the scheduled amount for that tenancy (LR-15). Stored with the statement, not the tenancy.
+   */
+  advancesReceived: z.record(idSchema, nonNegativeCentsSchema).optional(),
 });
 
 export type Unit = z.output<typeof unitSchema>;

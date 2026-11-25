@@ -139,7 +139,15 @@ export function createRepository(db: VermieterDb) {
       const draft = parseOrThrow(statementDraftSchema, record.data, 'Abrechnung');
       const property = await requireProperty(draft.propertyId);
       const tenancies = await this.listTenancies(draft.propertyId);
-      return { property, period: draft.period, tenancies, costItems: draft.costItems };
+      return {
+        property,
+        period: draft.period,
+        tenancies,
+        costItems: draft.costItems,
+        ...(draft.advancesReceived === undefined
+          ? {}
+          : { advancesReceived: draft.advancesReceived }),
+      };
     },
   };
 }

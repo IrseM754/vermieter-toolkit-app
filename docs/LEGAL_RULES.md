@@ -206,6 +206,6 @@ law that Claude has NOT verified (added by Claude, 2026-11-25).
 Implementation default (T-18): the statement deducts the scheduled advances ("Soll") for the tenancy's
 days in the billing period — whole months at the agreed monthly amount, partial months (tenancy start/
 end or level change mid-month) pro rata by days, each month rounded to whole cents. The user can enter
-the advances actually received ("Ist") per tenancy, which then replaces the scheduled amount.
+the advances actually received ("Ist") per tenancy in each statement, which then replaces the scheduled amount.
 Open question: whether a statement must deduct Soll or Ist advances, especially when the tenant is in
 arrears, and whether partial months are pro rata or per lease. → HUMAN_QUEUE #6.

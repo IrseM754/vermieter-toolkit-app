@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { summarizeAdvances } from './advances';
-import { arbUnitTenancies, makeTenancy, year } from '../../tests/builders';
+import {
+  arbUnitTenancies,
+  makeCostItem,
+  makeProperty,
+  makeTenancy,
+  year,
+} from '../../tests/builders';
+import { cents } from './money';
+import { computeStatement } from './statement';
 
 describe('summarizeAdvances', () => {
   it('full year, one level: 12 × monthly', () => {
@@ -113,18 +121,27 @@ describe('summarizeAdvances', () => {
     expect(s.scheduled).toBe(120000);
   });
 
-  it('uses the override when given', () => {
-    const t = makeTenancy({
-      id: 't',
-      unitId: 'u1',
-      start: '2020-01-01',
-      advances: 10000,
-      advancesReceivedOverride: 90000,
-    });
-    const s = summarizeAdvances(t, year(2025));
+  it('uses the received amount when the statement provides one', () => {
+    const t = makeTenancy({ id: 't', unitId: 'u1', start: '2020-01-01', advances: 10000 });
+    const s = summarizeAdvances(t, year(2025), cents(90000));
     expect(s.scheduled).toBe(120000);
     expect(s.credited).toBe(90000);
     expect(s.source).toBe('override');
+  });
+
+  it('a received amount for one statement does not affect another year (review finding 8)', () => {
+    const t = makeTenancy({ id: 't', unitId: 'u1', start: '2020-01-01', advances: 10000 });
+    const input2025 = {
+      property: makeProperty([{ id: 'u1' }]),
+      period: year(2025),
+      tenancies: [t],
+      costItems: [makeCostItem({ id: 'c', amount: 100000 })],
+      advancesReceived: { t: cents(50000) },
+    };
+    const r2025 = computeStatement(input2025);
+    const r2026 = computeStatement({ ...input2025, period: year(2026), advancesReceived: {} });
+    expect(r2025.ok && r2025.tenancies[0]?.advances.credited).toBe(50000);
+    expect(r2026.ok && r2026.tenancies[0]?.advances.credited).toBe(120000);
   });
 });
 

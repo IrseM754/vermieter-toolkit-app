@@ -467,7 +467,11 @@ function checkStructure(input: StatementInput): ValidationIssue[] {
       const inPeriod = segments.some(
         (s) => s.party.kind === 'tenancy' && s.party.tenancyId === t.id,
       );
-      if (inPeriod && t.advancePayments.length === 0 && t.advancesReceivedOverride === undefined) {
+      if (
+        inPeriod &&
+        t.advancePayments.length === 0 &&
+        input.advancesReceived?.[t.id] === undefined
+      ) {
         issues.push({
           severity: 'info',
           code: 'tenancy.noAdvances',

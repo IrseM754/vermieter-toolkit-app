@@ -23,7 +23,6 @@ export interface RefTenancy {
   end: string | null;
   personCounts: { from: string; persons: number }[];
   advancePayments: { from: string; monthly: number }[];
-  advancesReceivedOverride?: number;
 }
 export type RefParty = { kind: 'tenancy'; tenancyId: string } | { kind: 'landlord' };
 export type RefKey =
@@ -43,6 +42,7 @@ export interface RefInput {
   period: { start: string; end: string };
   tenancies: RefTenancy[];
   costItems: RefCostItem[];
+  advancesReceived?: Record<string, number>;
 }
 
 export interface RefTenancyResult {
@@ -225,7 +225,7 @@ export function referenceStatement(input: RefInput): RefResult {
       const r = num % den;
       scheduled += Number(2n * r >= den ? q + 1n : q);
     }
-    const advances = t.advancesReceivedOverride ?? scheduled;
+    const advances = input.advancesReceived?.[t.id] ?? scheduled;
 
     const lineMap = shares.get(`tenancy:${t.id}`) ?? new Map<string, number>();
     const lines = Object.fromEntries(lineMap);

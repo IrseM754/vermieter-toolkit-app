@@ -4,8 +4,9 @@
  * Scheduled amount ("Soll"): for every calendar month that overlaps the tenancy within the billing
  * period, each advance level in force contributes  monthly × coveredDays / daysInMonth.
  * A fully covered month with one level contributes exactly the monthly amount. Each month's total is
- * rounded to whole cents (half up) once. If the tenancy has `advancesReceivedOverride`, that amount is
- * used for the statement instead (e.g. when the tenant paid less or more than scheduled).
+ * rounded to whole cents (half up) once. If the statement records the advances actually received for
+ * this tenancy (`received`), that amount is used instead (e.g. when the tenant paid less or more).
+ * The received amount belongs to one statement, not to the tenancy, so it never leaks into other years.
  */
 import {
   addDays,
@@ -63,7 +64,11 @@ export function tenancyRangeInPeriod(tenancy: Tenancy, period: DateInterval): Da
   return overlap(interval(tenancy.start, end), period);
 }
 
-export function summarizeAdvances(tenancy: Tenancy, period: DateInterval): AdvanceSummary {
+export function summarizeAdvances(
+  tenancy: Tenancy,
+  period: DateInterval,
+  received?: Cents,
+): AdvanceSummary {
   const range = tenancyRangeInPeriod(tenancy, period);
   const months: AdvanceMonth[] = [];
 
@@ -96,12 +101,11 @@ export function summarizeAdvances(tenancy: Tenancy, period: DateInterval): Advan
   }
 
   const scheduled = sumCents(months.map((m) => m.amount));
-  const override = tenancy.advancesReceivedOverride;
   return {
     tenancyId: tenancy.id,
     scheduled,
     months,
-    credited: override ?? scheduled,
-    source: override === undefined ? 'scheduled' : 'override',
+    credited: received ?? scheduled,
+    source: received === undefined ? 'scheduled' : 'override',
   };
 }

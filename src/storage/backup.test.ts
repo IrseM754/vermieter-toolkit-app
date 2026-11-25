@@ -36,7 +36,6 @@ const tenancy = {
     { from: '2024-06-01', persons: 3 },
   ],
   advancePayments: [{ from: '2020-01-01', monthly: 12000 }],
-  advancesReceivedOverride: 140000,
 };
 const draft = {
   id: 's1',
@@ -63,6 +62,7 @@ const draft = {
     },
   ],
   status: 'draft' as const,
+  advancesReceived: { t1: 140000 },
 };
 
 let counter = 0;

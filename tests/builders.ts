@@ -51,7 +51,6 @@ export interface TenancySpec {
   end?: string | null;
   persons?: number | readonly { from: string; persons: number }[];
   advances?: number | readonly { from: string; monthly: number }[];
-  advancesReceivedOverride?: number;
 }
 
 export function makeTenancy(spec: TenancySpec): Tenancy {
@@ -71,9 +70,6 @@ export function makeTenancy(spec: TenancySpec): Tenancy {
     end: spec.end ?? null,
     personCounts: persons,
     advancePayments: advances,
-    ...(spec.advancesReceivedOverride === undefined
-      ? {}
-      : { advancesReceivedOverride: spec.advancesReceivedOverride }),
   });
 }
 

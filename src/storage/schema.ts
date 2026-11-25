@@ -8,6 +8,7 @@ import {
   dateIntervalSchema,
   idSchema,
   isoDateSchema,
+  nonNegativeCentsSchema,
   withUniqueIds,
 } from '../core/domain';
 
@@ -17,6 +18,11 @@ export const statementDraftSchema = z.object({
   title: z.string().max(200),
   period: dateIntervalSchema,
   costItems: withUniqueIds(costItemSchema, 'Kostenposition'),
+  /**
+   * Advances actually received per tenancy in this billing period (cents), if the user entered them.
+   * Replaces the scheduled amount for that tenancy (LR-15). Stored with the statement, not the tenancy.
+   */
+  advancesReceived: z.record(idSchema, nonNegativeCentsSchema).optional(),
   status: z.enum(['draft', 'final']),
   /** Set when the user finalises the statement (date only, no time; supplied by the UI). */
   finalizedOn: isoDateSchema.optional(),

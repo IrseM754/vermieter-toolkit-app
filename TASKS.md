@@ -44,7 +44,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-22.6 [med, LR-03/14] Use the earlier (conservative) deadline until LR-14 is confirmed
 - [x] T-22.7 [med, LR-01] Nr. 15 cut-off dates as constants; antenna warning depends on period;
       Glasfaser-Bereitstellungsentgelt note
-- [ ] T-22.8 [med] Advances received per statement/period (not on the tenancy master record)
+- [x] T-22.8 [med] Advances received per statement/period (not on the tenancy master record)
 - [x] T-22.9 [med] Validate fixedAmounts: signs, parts within item total, vacant unit hint, rule refs
 - [x] T-22.10 [med, LR-09] householdServicesLabour <= |amount| (validation error)
 - [ ] T-22.10b [med, LR-09] LR-09 labour split in the reference implementation + a golden case

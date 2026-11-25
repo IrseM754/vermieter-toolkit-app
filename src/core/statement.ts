@@ -243,7 +243,7 @@ export function computeStatement(input: StatementInput): StatementResult {
     const party: PartyRef = { kind: 'tenancy', tenancyId: tenancy.id };
     const lines = linesByParty.get(partyKey(party)) ?? [];
     const totalShare = sumCents(lines.map((l) => l.share));
-    const advances = summarizeAdvances(tenancy, period);
+    const advances = summarizeAdvances(tenancy, period, input.advancesReceived?.[tenancy.id]);
     const balance = subtractCents(totalShare, advances.credited);
     statements.push({
       tenancy,
