@@ -8,6 +8,7 @@ import {
   propertySchema,
   tenancySchema,
   type CostItem,
+  type CostItemInput,
   type Property,
   type Tenancy,
 } from '../src/core/domain';
@@ -76,7 +77,9 @@ export function makeTenancy(spec: TenancySpec): Tenancy {
   });
 }
 
-export function makeCostItem(spec: Partial<CostItem> & { id: string; amount: number }): CostItem {
+export function makeCostItem(
+  spec: Partial<CostItemInput> & { id: string; amount: number },
+): CostItem {
   return costItemSchema.parse({
     category: 'grundsteuer',
     label: `Kosten ${spec.id}`,

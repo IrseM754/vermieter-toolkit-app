@@ -208,6 +208,9 @@ export type PartyRef = z.output<typeof partyRefSchema>;
 export type DistributionKey = z.output<typeof distributionKeySchema>;
 export type DistributionKeyType = DistributionKey['type'];
 export type CostItem = z.output<typeof costItemSchema>;
+export type CostItemInput = z.input<typeof costItemSchema>;
+export type DistributionKeyInput = z.input<typeof distributionKeySchema>;
+export type StatementInputRaw = z.input<typeof statementInputSchema>;
 export type StatementInput = z.output<typeof statementInputSchema>;
 
 export function isNonAllocatableCategory(category: CostCategory): boolean {
