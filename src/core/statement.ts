@@ -1,0 +1,246 @@
+/**
+ * Statement result per tenancy (T-19): lines per cost item, total share, advances, Nachzahlung /
+ * Guthaben, and the data needed to explain each line ("Rechenweg").
+ *
+ * Invariant (tested): for every included cost item, the tenants' shares plus the landlord's share add
+ * up exactly to the item amount. Excluded items (non-allocatable, or not agreed in the lease) are
+ * borne entirely by the landlord and never appear on a tenant's statement.
+ */
+import { tenancyRangeInPeriod, summarizeAdvances, type AdvanceSummary } from './advances';
+import { allocateByWeights } from './allocation';
+import { allocateCostItem, type CostAllocationProblem, type PartyShare } from './costAllocation';
+import { daysInclusive, type DateInterval } from './dates';
+import {
+  isNonAllocatableCategory,
+  partyKey,
+  type CostItem,
+  type DistributionKeyType,
+  type PartyRef,
+  type StatementInput,
+  type Tenancy,
+} from './domain';
+import { unverifiedRules, type RuleId } from './legal/constants';
+import { cents, subtractCents, sumCents, ZERO_CENTS, type Cents } from './money';
+import {
+  buildOccupancy,
+  findOccupancyProblems,
+  type OccupancyProblem,
+  type OccupancySegment,
+} from './occupancy';
+import type { SegmentWeight } from './weights';
+
+export type ExclusionReason = 'nonAllocatable' | 'notAgreedInLease';
+
+export interface StatementLine {
+  readonly costItemId: string;
+  readonly label: string;
+  readonly category: CostItem['category'];
+  readonly keyType: DistributionKeyType;
+  /** Total cost of the item for the building (LR-04 a). */
+  readonly itemTotal: Cents;
+  /** Sum of all weights of the item (0 for fixedAmounts). */
+  readonly totalWeight: bigint;
+  /** This tenancy's weight (0 for fixedAmounts). */
+  readonly tenancyWeight: bigint;
+  /** This tenancy's share (LR-04 c). */
+  readonly share: Cents;
+  /** Segment detail for "Rechenweg anzeigen". */
+  readonly components: readonly SegmentWeight[];
+}
+
+export interface HouseholdServiceLine {
+  readonly costItemId: string;
+  readonly label: string;
+  /** Tenant's share of the labour/travel costs (LR-09). Not a tax amount. */
+  readonly amount: Cents;
+}
+
+export type Outcome = 'nachzahlung' | 'guthaben' | 'ausgeglichen';
+
+export interface TenancyStatement {
+  readonly tenancy: Tenancy;
+  readonly range: DateInterval;
+  readonly daysInPeriod: number;
+  readonly lines: readonly StatementLine[];
+  readonly totalShare: Cents;
+  readonly advances: AdvanceSummary;
+  /** totalShare − credited advances: positive = Nachzahlung, negative = Guthaben (LR-04 d). */
+  readonly balance: Cents;
+  readonly outcome: Outcome;
+  readonly householdServices: readonly HouseholdServiceLine[];
+}
+
+export interface ItemSummary {
+  readonly item: CostItem;
+  readonly included: boolean;
+  readonly exclusionReason?: ExclusionReason;
+  /** Landlord share of an included item (vacancy etc.); the whole amount if excluded. */
+  readonly landlordShare: Cents;
+}
+
+export type StatementProblem =
+  | { readonly kind: 'occupancy'; readonly problem: OccupancyProblem }
+  | {
+      readonly kind: 'costItem';
+      readonly costItemId: string;
+      readonly problem: CostAllocationProblem;
+    };
+
+export type StatementResult =
+  | {
+      readonly ok: true;
+      readonly period: DateInterval;
+      readonly segments: readonly OccupancySegment[];
+      readonly tenancies: readonly TenancyStatement[];
+      readonly items: readonly ItemSummary[];
+      readonly landlordTotal: Cents;
+      readonly rulesUsed: readonly RuleId[];
+      readonly unverifiedRules: readonly RuleId[];
+    }
+  | { readonly ok: false; readonly problems: readonly StatementProblem[] };
+
+export function exclusionReason(item: CostItem): ExclusionReason | undefined {
+  if (isNonAllocatableCategory(item.category)) return 'nonAllocatable';
+  if (!item.agreedInLease) return 'notAgreedInLease';
+  return undefined;
+}
+
+function outcomeOf(balance: Cents): Outcome {
+  if (balance > 0) return 'nachzahlung';
+  if (balance < 0) return 'guthaben';
+  return 'ausgeglichen';
+}
+
+/** LR-09: split an item's labour costs in the same proportions as the item itself. */
+function householdServiceShares(item: CostItem, shares: readonly PartyShare[]): Map<string, Cents> {
+  const result = new Map<string, Cents>();
+  const labour = item.householdServicesLabour;
+  if (labour === undefined || labour === 0) return result;
+  const useWeights = shares.some((s) => s.weight > 0n);
+  const raw = shares.map((s) => (useWeights ? s.weight : BigInt(Math.abs(s.amount))));
+  if (raw.every((w) => w === 0n)) return result;
+  const parts = allocateByWeights(labour, raw);
+  shares.forEach((s, i) => result.set(partyKey(s.party), parts[i] ?? ZERO_CENTS));
+  return result;
+}
+
+function collectRules(
+  input: StatementInput,
+  segments: readonly OccupancySegment[],
+  items: readonly ItemSummary[],
+): RuleId[] {
+  const rules = new Set<RuleId>(['LR-01', 'LR-02', 'LR-03', 'LR-04', 'LR-14', 'LR-15']);
+  if (segments.some((s) => s.party.kind === 'landlord')) rules.add('LR-11');
+  for (const unit of input.property.units) {
+    if (segments.filter((s) => s.unitId === unit.id).length > 1) rules.add('LR-12');
+  }
+  for (const summary of items) {
+    if (summary.exclusionReason === 'nonAllocatable') rules.add('LR-05');
+    if (!summary.included) continue;
+    const { key, category, householdServicesLabour } = summary.item;
+    if (key.type === 'area') rules.add('LR-06');
+    if (key.type === 'persons') rules.add('LR-11');
+    if (['heizung', 'warmwasser', 'heizung_warmwasser_verbunden'].includes(category))
+      rules.add('LR-07');
+    if (householdServicesLabour !== undefined && householdServicesLabour > 0) rules.add('LR-09');
+  }
+  return [...rules].sort();
+}
+
+export function computeStatement(input: StatementInput): StatementResult {
+  const { property, period, tenancies, costItems } = input;
+
+  const occupancyProblems = findOccupancyProblems(property, tenancies, period);
+  if (occupancyProblems.length > 0) {
+    return {
+      ok: false,
+      problems: occupancyProblems.map((problem) => ({ kind: 'occupancy', problem })),
+    };
+  }
+  const segments = buildOccupancy(property, tenancies, period);
+  const tenancyIds = new Set(tenancies.map((t) => t.id));
+
+  const problems: StatementProblem[] = [];
+  const linesByParty = new Map<string, StatementLine[]>();
+  const labourByParty = new Map<string, HouseholdServiceLine[]>();
+  const items: ItemSummary[] = [];
+
+  for (const item of costItems) {
+    const reason = exclusionReason(item);
+    if (reason) {
+      items.push({ item, included: false, exclusionReason: reason, landlordShare: item.amount });
+      continue;
+    }
+    const allocation = allocateCostItem(item, property, segments, tenancyIds);
+    if (!allocation.ok) {
+      for (const problem of allocation.problems)
+        problems.push({ kind: 'costItem', costItemId: item.id, problem });
+      continue;
+    }
+    const labour = householdServiceShares(item, allocation.shares);
+    let landlordShare = ZERO_CENTS;
+    for (const share of allocation.shares) {
+      const key = partyKey(share.party);
+      if (share.party.kind === 'landlord') {
+        landlordShare = share.amount;
+        continue;
+      }
+      const lines = linesByParty.get(key) ?? [];
+      lines.push({
+        costItemId: item.id,
+        label: item.label,
+        category: item.category,
+        keyType: item.key.type,
+        itemTotal: item.amount,
+        totalWeight: allocation.totalWeight,
+        tenancyWeight: share.weight,
+        share: share.amount,
+        components: share.components,
+      });
+      linesByParty.set(key, lines);
+      const labourShare = labour.get(key);
+      if (labourShare !== undefined) {
+        const list = labourByParty.get(key) ?? [];
+        list.push({ costItemId: item.id, label: item.label, amount: labourShare });
+        labourByParty.set(key, list);
+      }
+    }
+    items.push({ item, included: true, landlordShare });
+  }
+
+  if (problems.length > 0) return { ok: false, problems };
+
+  const statements: TenancyStatement[] = [];
+  for (const tenancy of tenancies) {
+    const range = tenancyRangeInPeriod(tenancy, period);
+    if (!range) continue; // tenancy does not touch this billing period
+    const party: PartyRef = { kind: 'tenancy', tenancyId: tenancy.id };
+    const lines = linesByParty.get(partyKey(party)) ?? [];
+    const totalShare = sumCents(lines.map((l) => l.share));
+    const advances = summarizeAdvances(tenancy, period);
+    const balance = subtractCents(totalShare, advances.credited);
+    statements.push({
+      tenancy,
+      range,
+      daysInPeriod: daysInclusive(range),
+      lines,
+      totalShare,
+      advances,
+      balance,
+      outcome: outcomeOf(balance),
+      householdServices: labourByParty.get(partyKey(party)) ?? [],
+    });
+  }
+
+  const rulesUsed = collectRules(input, segments, items);
+  return {
+    ok: true,
+    period,
+    segments,
+    tenancies: statements,
+    items,
+    landlordTotal: cents(sumCents(items.map((i) => i.landlordShare))),
+    rulesUsed,
+    unverifiedRules: unverifiedRules(rulesUsed),
+  };
+}

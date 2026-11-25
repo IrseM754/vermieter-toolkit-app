@@ -1,0 +1,280 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { computeStatement, exclusionReason } from './statement';
+import type { CostItem, StatementInput } from './domain';
+import {
+  arbUnitTenancies,
+  makeCostItem,
+  makeProperty,
+  makeTenancy,
+  year,
+} from '../../tests/builders';
+
+/**
+ * Hand-calculated scenario, calendar year 2025 (365 days):
+ *   u1 60,00 m², tenant A all year, 2 persons, advances 150,00 €/month
+ *   u2 40,00 m², tenant B until 30.06. (181 days), 1 person, advances 100,00 €/month; vacant afterwards
+ * Costs:
+ *   Grundsteuer 1.000,00 € by area             → A 600,00 · B 198,36 · landlord 201,64
+ *   Müll          500,00 € by persons           → A 400,66 · B  99,34 · landlord   0,00
+ *   Verwalter     300,00 € (non-allocatable)    → landlord 300,00
+ *   Heizung     1.200,00 € fixed from provider  → A 800,00 · B 250,00 · landlord 150,00
+ * A: share 600,00 + 400,66 + 800,00 = 1.800,66; advances 12 × 150 = 1.800,00 → Nachzahlung 0,66
+ * B: share 198,36 + 99,34 + 250,00 = 547,70; advances 6 × 100 = 600,00 → Guthaben 52,30
+ */
+function scenario(): StatementInput {
+  const property = makeProperty([
+    { id: 'u1', areaCentiM2: 6000 },
+    { id: 'u2', areaCentiM2: 4000 },
+  ]);
+  return {
+    property,
+    period: year(2025),
+    tenancies: [
+      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', persons: 2, advances: 15000 }),
+      makeTenancy({
+        id: 'B',
+        unitId: 'u2',
+        start: '2020-01-01',
+        end: '2025-06-30',
+        persons: 1,
+        advances: 10000,
+      }),
+    ],
+    costItems: [
+      makeCostItem({
+        id: 'grundsteuer',
+        amount: 100000,
+        category: 'grundsteuer',
+        key: { type: 'area' },
+      }),
+      makeCostItem({
+        id: 'muell',
+        amount: 50000,
+        category: 'strassenreinigung_muell',
+        key: { type: 'persons' },
+      }),
+      makeCostItem({
+        id: 'verwalter',
+        amount: 30000,
+        category: 'verwaltung',
+        key: { type: 'area' },
+      }),
+      makeCostItem({
+        id: 'heizung',
+        amount: 120000,
+        category: 'heizung',
+        key: {
+          type: 'fixedAmounts',
+          amounts: [
+            { party: { kind: 'tenancy', tenancyId: 'A' }, amount: 80000 },
+            { party: { kind: 'tenancy', tenancyId: 'B' }, amount: 25000 },
+            { party: { kind: 'landlord' }, amount: 15000 },
+          ],
+        },
+      }),
+    ],
+  };
+}
+
+describe('computeStatement hand-calculated scenario', () => {
+  const result = computeStatement(scenario());
+  if (!result.ok) throw new Error(JSON.stringify(result.problems));
+  const [a, b] = result.tenancies;
+
+  it('tenant A', () => {
+    expect(a?.lines.map((l) => [l.costItemId, l.share])).toEqual([
+      ['grundsteuer', 60000],
+      ['muell', 40066],
+      ['heizung', 80000],
+    ]);
+    expect(a?.totalShare).toBe(180066);
+    expect(a?.advances.credited).toBe(180000);
+    expect(a?.balance).toBe(66);
+    expect(a?.outcome).toBe('nachzahlung');
+    expect(a?.daysInPeriod).toBe(365);
+  });
+
+  it('tenant B', () => {
+    expect(b?.lines.map((l) => [l.costItemId, l.share])).toEqual([
+      ['grundsteuer', 19836],
+      ['muell', 9934],
+      ['heizung', 25000],
+    ]);
+    expect(b?.totalShare).toBe(54770);
+    expect(b?.advances.credited).toBe(60000);
+    expect(b?.balance).toBe(-5230);
+    expect(b?.outcome).toBe('guthaben');
+    expect(b?.range).toEqual({ start: '2025-01-01', end: '2025-06-30' });
+  });
+
+  it('landlord carries vacancy, heating remainder and the non-allocatable item', () => {
+    expect(result.items.map((i) => [i.item.id, i.included, i.landlordShare])).toEqual([
+      ['grundsteuer', true, 20164],
+      ['muell', true, 0],
+      ['verwalter', false, 30000],
+      ['heizung', true, 15000],
+    ]);
+    expect(result.items[2]?.exclusionReason).toBe('nonAllocatable');
+    expect(result.landlordTotal).toBe(65164);
+  });
+
+  it('lines carry Rechenweg data (LR-04)', () => {
+    const line = a?.lines[0];
+    expect(line?.itemTotal).toBe(100000);
+    expect(line?.keyType).toBe('area');
+    expect(line?.totalWeight).toBe(3_650_000n);
+    expect(line?.tenancyWeight).toBe(2_190_000n);
+    expect(line?.components).toHaveLength(1);
+  });
+
+  it('lists the rules used and flags the unverified ones', () => {
+    expect(result.rulesUsed).toEqual(
+      expect.arrayContaining([
+        'LR-01',
+        'LR-04',
+        'LR-05',
+        'LR-06',
+        'LR-07',
+        'LR-11',
+        'LR-12',
+        'LR-15',
+      ]),
+    );
+    expect(result.unverifiedRules).toEqual(result.rulesUsed); // all rules are VERIFY today
+  });
+});
+
+describe('computeStatement details', () => {
+  it('items not agreed in the lease are excluded', () => {
+    const input = scenario();
+    const notAgreed = makeCostItem({
+      id: 'garten',
+      amount: 9999,
+      category: 'gartenpflege',
+      agreedInLease: false,
+    });
+    expect(exclusionReason(notAgreed)).toBe('notAgreedInLease');
+    const result = computeStatement({ ...input, costItems: [notAgreed] });
+    expect(result.ok && result.tenancies.every((t) => t.lines.length === 0)).toBe(true);
+    expect(result.ok && result.items[0]?.landlordShare).toBe(9999);
+  });
+
+  it('splits § 35a labour costs in the same proportion (LR-09)', () => {
+    const input = scenario();
+    const garden = makeCostItem({
+      id: 'garten',
+      amount: 100000,
+      category: 'gartenpflege',
+      key: { type: 'area' },
+      householdServicesLabour: 80000,
+    });
+    const result = computeStatement({ ...input, costItems: [garden] });
+    if (!result.ok) throw new Error('unexpected');
+    // labour 800,00 by the same weights: A 480,00 exact; B 158,6849 -> 158,68; landlord 161,3151 -> 161,32
+    // (floors sum to 799,99; the leftover cent goes to the larger remainder: landlord .5151 > B .4849)
+    expect(result.tenancies[0]?.householdServices).toEqual([
+      { costItemId: 'garten', label: garden.label, amount: 48000 },
+    ]);
+    expect(result.tenancies[1]?.householdServices[0]?.amount).toBe(15868);
+    expect(result.rulesUsed).toContain('LR-09');
+  });
+
+  it('labour on a fixedAmounts item is split by the amounts', () => {
+    const input = scenario();
+    const heating = input.costItems[3] as CostItem;
+    const result = computeStatement({
+      ...input,
+      costItems: [{ ...heating, householdServicesLabour: 12000 as never }],
+    });
+    if (!result.ok) throw new Error('unexpected');
+    // 120,00 by 800/250/150 → 80,00 / 25,00 / 15,00
+    expect(result.tenancies[0]?.householdServices[0]?.amount).toBe(8000);
+    expect(result.tenancies[1]?.householdServices[0]?.amount).toBe(2500);
+  });
+
+  it('a tenancy outside the period gets no statement', () => {
+    const input = scenario();
+    const old = makeTenancy({ id: 'old', unitId: 'u2', start: '2019-01-01', end: '2019-12-31' });
+    const result = computeStatement({ ...input, tenancies: [...input.tenancies, old] });
+    expect(result.ok && result.tenancies.map((t) => t.tenancy.id)).toEqual(['A', 'B']);
+  });
+
+  it('balance of exactly zero is "ausgeglichen"', () => {
+    const property = makeProperty([{ id: 'u1' }]);
+    const result = computeStatement({
+      property,
+      period: year(2025),
+      tenancies: [makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 1000 })],
+      costItems: [makeCostItem({ id: 'c', amount: 12000 })],
+    });
+    expect(result.ok && result.tenancies[0]?.outcome).toBe('ausgeglichen');
+  });
+
+  it('reports occupancy and cost item problems instead of a result', () => {
+    const input = scenario();
+    const overlapping = makeTenancy({ id: 'C', unitId: 'u1', start: '2025-03-01' });
+    const r1 = computeStatement({ ...input, tenancies: [...input.tenancies, overlapping] });
+    expect(r1.ok).toBe(false);
+    expect(!r1.ok && r1.problems[0]?.kind).toBe('occupancy');
+
+    const badKey = makeCostItem({ id: 'x', amount: 100, key: { type: 'mea' } });
+    const r2 = computeStatement({ ...input, costItems: [badKey] });
+    expect(!r2.ok && r2.problems).toEqual([
+      { kind: 'costItem', costItemId: 'x', problem: { kind: 'missingMea', unitId: 'u1' } },
+      { kind: 'costItem', costItemId: 'x', problem: { kind: 'missingMea', unitId: 'u2' } },
+    ]);
+  });
+});
+
+describe('computeStatement properties', () => {
+  const period = year(2024);
+  const property = makeProperty([
+    { id: 'u1', areaCentiM2: 7311 },
+    { id: 'u2', areaCentiM2: 5489 },
+  ]);
+  const arbItems = fc.array(
+    fc.record({
+      amount: fc.integer({ min: 0, max: 5_000_000 }),
+      key: fc.constantFrom(
+        { type: 'area' as const },
+        { type: 'units' as const },
+        { type: 'direct' as const, unitId: 'u2' },
+      ),
+      category: fc.constantFrom('grundsteuer', 'wasserversorgung', 'verwaltung', 'instandhaltung'),
+      agreedInLease: fc.boolean(),
+    }),
+    { maxLength: 8 },
+  );
+  const arbInput = fc
+    .tuple(arbUnitTenancies('u1', period), arbUnitTenancies('u2', period), arbItems)
+    .map(([a, b, items]) => ({
+      property,
+      period,
+      tenancies: [...a, ...b],
+      costItems: items.map((it, i) => makeCostItem({ id: `c${String(i)}`, ...it })),
+    }));
+
+  it('tenant shares + landlord share = total costs; balance = share − advances', () => {
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const result = computeStatement(input);
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        const tenantTotal = result.tenancies.reduce((s, t) => s + t.totalShare, 0);
+        const allCosts = input.costItems.reduce((s, c) => s + c.amount, 0);
+        expect(tenantTotal + result.landlordTotal).toBe(allCosts);
+        for (const t of result.tenancies) {
+          expect(t.balance).toBe(t.totalShare - t.advances.credited);
+          expect(
+            t.lines.every((l) =>
+              input.costItems.find(
+                (c) => c.id === l.costItemId && exclusionReason(c) === undefined,
+              ),
+            ),
+          ).toBe(true);
+        }
+      }),
+    );
+  });
+});
