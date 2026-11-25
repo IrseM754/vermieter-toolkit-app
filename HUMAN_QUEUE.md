@@ -3,9 +3,43 @@
 Answer under "Answer:", then change `[open]` to `[answered]`. Claude picks it up next session.
 Format and rules: see CLAUDE.md §8.
 
-### #1 [open] Confirm legal rules LR-01 … LR-13  (setup)
+### #1 [open] Confirm legal rules LR-01 … LR-13  (setup) — statute evidence added 2026-11-25, see LEGAL_RULES.md
 Context: docs/LEGAL_RULES.md was written from general knowledge and is marked VERIFY.
 Question / what I need: Check each rule (ideally against gesetze-im-internet.de or a Haus & Grund /
 Mieterverein source) and set status to OK, or write corrections.
 My default if you don't answer: keep building, show "Regel noch nicht geprüft" in the UI.
+Answer:
+
+### #2 [open] LR-01 Nr. 15: cable TV / Breitband no longer allocatable since 01.07.2024  (kickoff, 2026-11-25)
+Context: The current § 2 Nr. 15 BetrKV (read on gesetze-im-internet.de, evidence in LEGAL_RULES.md)
+limits Nr. 15 a/b to Betriebsstrom and checks; cable fees and Breitband-Grundgebühren only until
+30.06.2024; a/b not applicable at all to installations built from 01.12.2021; new Nr. 15 c (Glasfaser
++ Bereitstellungsentgelt § 72 TKG, plus § 556 Abs. 3a BGB).
+Question / what I need: Confirm I should split category 15 into 15a/15b/15c in the app, show an error
+("seit 01.07.2024 nicht mehr umlagefähig") for cable/Grundgebühr items in periods after 30.06.2024,
+and treat 15c (Glasfaser-Bereitstellungsentgelt) as "warn and ask, out of MVP scope"?
+My default if you don't answer: category 15 stays one entry with a strong warning (as LR-01 says
+today); no automatic error.
+Answer:
+
+### #3 [open] LR-07: add the 3 % reduction right of § 12 Abs. 1 Satz 2–3 HeizkostenV?  (kickoff, 2026-11-25)
+Context: § 12 HeizkostenV now also gives tenants a 3 % reduction if meters are not remotely readable
+contrary to § 5 Abs. 2/3, or if the § 6a consumption information is missing. LR-07 only mentions 15 %.
+Also: for hot water (§ 8) the remainder is by Wohn-/Nutzfläche only (no umbauter Raum).
+Question / what I need: Should LR-07 be extended (info text only, no calculation), and is "info only"
+the right level for the MVP?
+My default if you don't answer: show an info text mentioning both 15 % and 3 %, no calculation.
+Answer:
+
+### #4 [open] Decisions I made in the kickoff without you  (kickoff, 2026-11-25)
+Context: The kickoff prompt asks for up to 5 questions while you're present; you were asleep, so I
+used defaults. Please check, reply only where you disagree:
+1. The project was built in this Claude session's folder, not in Documents\vermieter-toolkit (the
+   folder trust prompt for Documents was declined). The Documents copy is the untouched kit.
+2. `npm run check` also runs `prettier --check` (formatting), not only typecheck+lint+tests.
+3. LR-02: I treat > 12 months as error and < 12 months as info (statute only says "jährlich").
+4. Money: branded `Cents` type over JS `number` (safe integers up to ~90 trillion euro), fractions
+   as bigint numerator/denominator during allocation.
+5. T-03 (headless run test) needs you at the keyboard; left open.
+My default if you don't answer: keep these.
 Answer:
