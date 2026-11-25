@@ -78,3 +78,25 @@ Question / what I need: Please check by hand (calculator is enough) at least:
 If they are right, set "verifiedByHuman": true in those JSON files.
 My default if you don't answer: keep building on them; they stay marked unverified.
 Answer:
+
+### #8 [open] Late statements: flag instead of cap; unfinished periods blocked  (task T-22.14, 2026-11-25)
+Context: After the LR-03 deadline, § 556 Abs. 3 BGB excludes a Nachforderung "es sei denn, der
+Vermieter hat die verspätete Geltendmachung nicht zu vertreten". The app cannot judge fault.
+Implemented: each tenancy with a Nachzahlung gets a warning (deadline.nachzahlungExcluded) showing
+the amount; the number on the statement is NOT reduced automatically. A statement whose period has
+not ended yet (today <= period end) is now an error and cannot be finalised.
+Question / what I need: Is "warn, don't cap" the behaviour you want? Alternative: a checkbox
+"Verspätung nicht zu vertreten" that the landlord must tick, otherwise the Nachzahlung is set to 0
+on the PDF while a Guthaben stays.
+My default if you don't answer: keep the warning; add the checkbox variant as an option in Phase 3
+(the finalise dialog must confirm all warnings anyway).
+Answer:
+
+### #9 [open] .claude/settings.json allows "Task", current Claude Code calls it "Agent"  (2026-11-25)
+Context: The kit's .claude/settings.json allow-list contains "Task". In current Claude Code the
+subagent tool is named "Agent", so the phase-review subagent (CLAUDE.md §9) may trigger a
+permission prompt during an unattended night run. I did not change permissions (CLAUDE.md §7).
+Question / what I need: Please add "Agent" to the allow-list yourself if you want unattended
+phase reviews.
+My default if you don't answer: leave settings unchanged; an overnight run may stall at the prompt.
+Answer:
