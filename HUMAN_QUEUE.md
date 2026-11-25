@@ -64,3 +64,16 @@ Question / what I need: (1) Is "Soll by default, Ist as override" right? (2) Pro
 partial months OK, or should a partial month count fully / as agreed in the lease?
 My default if you don't answer: as implemented, shown with "Regel noch nicht geprüft".
 Answer:
+
+### #7 [open] Please hand-check the most important golden cases  (task T-21, 2026-11-25)
+Context: tests/golden/*.json hold 10 cases; expected values come from a separate, naive reference
+implementation (tests/reference, day-by-day, no shared code with src/core), and core matches all of
+them. I also checked cases 04, 09 and 10 by hand myself (pro-rata days, vacancy, leap year,
+mid-month advance change) — all matched. `verifiedByHuman` stays false until you set it.
+Question / what I need: Please check by hand (calculator is enough) at least:
+- 04-vacancy-month: tenant "a" Versicherung = 130000 × (5000 × 59) / (13000 × 365) = 80,82 €
+- 08-heating-from-provider: water by consumption and the provider amounts
+- 09-advance-change-mid-year: advances 1.917,74 € (Oct: 14 days at 165 € + 17 days at 170 € / 31)
+If they are right, set "verifiedByHuman": true in those JSON files.
+My default if you don't answer: keep building on them; they stay marked unverified.
+Answer:

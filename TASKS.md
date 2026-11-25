@@ -29,7 +29,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       "Rechenweg" data structure explaining each line
 - [x] T-20 Validation engine: period length (LR-02), deadline (LR-03), non-allocatable (LR-05),
       key plausibility, missing data, year-over-year jumps; severity levels error/warn/info
-- [ ] T-21 Reference implementation in tests/reference (independent, naive) + 10 golden cases
+- [x] T-21 Reference implementation in tests/reference (independent, naive) + 10 golden cases
       covering: single unit, 3 units by area, tenant change mid-year, vacancy month, person key with
       change in persons, MEA key, direct assignment, heating amounts from provider, advance change
       mid-year, leap year

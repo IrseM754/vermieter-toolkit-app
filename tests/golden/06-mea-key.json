@@ -1,0 +1,155 @@
+{
+  "name": "06-mea-key",
+  "description": "WEG building, MEA key (300/450/250 of 1000), all let all year.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "meaTotal": 1000,
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 5500,
+          "mea": 300
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 8000,
+          "mea": 450
+        },
+        {
+          "label": "Wohnung u3",
+          "id": "u3",
+          "areaCentiM2": 4500,
+          "mea": 250
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 10000
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 3
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 15000
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "unitId": "u3",
+        "tenantNames": ["Erika Mustermann (t3)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 9000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "versicherung",
+        "label": "Gebäudeversicherung",
+        "amount": 210001,
+        "key": {
+          "type": "mea"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "aufzug",
+        "label": "Aufzug Wartung",
+        "amount": 99999,
+        "key": {
+          "type": "mea"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 63000,
+          "c2": 30000
+        },
+        "totalShare": 93000,
+        "advances": 120000,
+        "balance": -27000
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 94501,
+          "c2": 44999
+        },
+        "totalShare": 139500,
+        "advances": 180000,
+        "balance": -40500
+      },
+      {
+        "tenancyId": "t3",
+        "lines": {
+          "c1": 52500,
+          "c2": 25000
+        },
+        "totalShare": 77500,
+        "advances": 108000,
+        "balance": -30500
+      }
+    ],
+    "landlordTotal": 0
+  }
+}

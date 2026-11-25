@@ -1,0 +1,154 @@
+{
+  "name": "07-direct-assignment",
+  "description": "Direct assignment of a garden cost to u1 (tenant change in u1 on 01.09.) plus a Verwalter fee (not allocatable).",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 9000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 6000
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "a",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (a)"],
+        "start": "2019-01-01",
+        "end": "2025-08-31",
+        "personCounts": [
+          {
+            "from": "2019-01-01",
+            "persons": 4
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2019-01-01",
+            "monthly": 25000
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (b)"],
+        "start": "2025-09-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2025-09-01",
+            "persons": 3
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2025-09-01",
+            "monthly": 26000
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 15000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "gartenpflege",
+        "label": "Gartenpflege (nur EG-Garten)",
+        "amount": 73000,
+        "key": {
+          "type": "direct",
+          "unitId": "u1"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "verwaltung",
+        "label": "Verwaltergebühr",
+        "amount": 45000,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c3",
+        "category": "sonstige",
+        "label": "Dachrinnenreinigung",
+        "amount": 12000,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": false
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "a",
+        "lines": {
+          "c1": 48600
+        },
+        "totalShare": 48600,
+        "advances": 200000,
+        "balance": -151400
+      },
+      {
+        "tenancyId": "b",
+        "lines": {
+          "c1": 24400
+        },
+        "totalShare": 24400,
+        "advances": 104000,
+        "balance": -79600
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 0
+        },
+        "totalShare": 0,
+        "advances": 180000,
+        "balance": -180000
+      }
+    ],
+    "landlordTotal": 57000
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "name": "05-persons-key-with-change",
+  "description": "Persons key; tenant t1 goes from 1 to 3 persons on 01.07.; t2 has 2 persons all year.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 7000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 7000
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          },
+          {
+            "from": "2025-07-01",
+            "persons": 3
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 16000
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 16000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "wasserversorgung",
+        "label": "Kaltwasser",
+        "amount": 120000,
+        "key": {
+          "type": "persons"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "strassenreinigung_muell",
+        "label": "Müll",
+        "amount": 48000,
+        "key": {
+          "type": "persons"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 60123,
+          "c2": 24049
+        },
+        "totalShare": 84172,
+        "advances": 192000,
+        "balance": -107828
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 59877,
+          "c2": 23951
+        },
+        "totalShare": 83828,
+        "advances": 192000,
+        "balance": -108172
+      }
+    ],
+    "landlordTotal": 0
+  }
+}

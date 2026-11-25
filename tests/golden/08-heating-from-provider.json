@@ -1,0 +1,179 @@
+{
+  "name": "08-heating-from-provider",
+  "description": "Heating result per tenant from the meter service; one tenant change and a vacancy share for the landlord; plus water by consumption.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 6500
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 6500
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 22000
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (a)"],
+        "start": "2020-01-01",
+        "end": "2025-04-30",
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 18000
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (b)"],
+        "start": "2025-06-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2025-06-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2025-06-01",
+            "monthly": 19000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "heizung",
+        "label": "Heizung und Warmwasser (lt. Abrechnungsdienst)",
+        "amount": 284512,
+        "key": {
+          "type": "fixedAmounts",
+          "amounts": [
+            {
+              "party": {
+                "kind": "tenancy",
+                "tenancyId": "t1"
+              },
+              "amount": 141233
+            },
+            {
+              "party": {
+                "kind": "tenancy",
+                "tenancyId": "a"
+              },
+              "amount": 61020
+            },
+            {
+              "party": {
+                "kind": "tenancy",
+                "tenancyId": "b"
+              },
+              "amount": 70011
+            },
+            {
+              "party": {
+                "kind": "landlord"
+              },
+              "amount": 12248
+            }
+          ]
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "wasserversorgung",
+        "label": "Kaltwasser nach Zähler",
+        "amount": 98765,
+        "key": {
+          "type": "consumption",
+          "byUnit": {
+            "u1": 61,
+            "u2": 47
+          }
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 141233,
+          "c2": 55784
+        },
+        "totalShare": 197017,
+        "advances": 264000,
+        "balance": -66983
+      },
+      {
+        "tenancyId": "a",
+        "lines": {
+          "c1": 61020,
+          "c2": 14131
+        },
+        "totalShare": 75151,
+        "advances": 72000,
+        "balance": 3151
+      },
+      {
+        "tenancyId": "b",
+        "lines": {
+          "c1": 70011,
+          "c2": 25200
+        },
+        "totalShare": 95211,
+        "advances": 133000,
+        "balance": -37789
+      }
+    ],
+    "landlordTotal": 15898
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "01-single-unit",
+  "description": "One unit, one tenant all year, two cost items by area, 12 equal advances.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 7250
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2021-04-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2021-04-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2021-04-01",
+            "monthly": 18000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 41237,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "versicherung",
+        "label": "Gebäudeversicherung",
+        "amount": 87313,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 41237,
+          "c2": 87313
+        },
+        "totalShare": 128550,
+        "advances": 216000,
+        "balance": -87450
+      }
+    ],
+    "landlordTotal": 0
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "name": "04-vacancy-month",
+  "description": "u2 vacant in March (tenant moves out 28.02., next moves in 01.04.). Vacancy share stays with the landlord.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 8000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 5000
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 20000
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (a)"],
+        "start": "2022-01-01",
+        "end": "2025-02-28",
+        "personCounts": [
+          {
+            "from": "2022-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2022-01-01",
+            "monthly": 12000
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (b)"],
+        "start": "2025-04-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2025-04-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2025-04-01",
+            "monthly": 13000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "versicherung",
+        "label": "Versicherung",
+        "amount": 130000,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "beleuchtung",
+        "label": "Allgemeinstrom",
+        "amount": 26000,
+        "key": {
+          "type": "units"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 80000,
+          "c2": 13000
+        },
+        "totalShare": 93000,
+        "advances": 240000,
+        "balance": -147000
+      },
+      {
+        "tenancyId": "a",
+        "lines": {
+          "c1": 8082,
+          "c2": 2101
+        },
+        "totalShare": 10183,
+        "advances": 24000,
+        "balance": -13817
+      },
+      {
+        "tenancyId": "b",
+        "lines": {
+          "c1": 37671,
+          "c2": 9795
+        },
+        "totalShare": 47466,
+        "advances": 117000,
+        "balance": -69534
+      }
+    ],
+    "landlordTotal": 5351
+  }
+}

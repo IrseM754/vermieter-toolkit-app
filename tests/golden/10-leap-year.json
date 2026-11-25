@@ -1,0 +1,146 @@
+{
+  "name": "10-leap-year",
+  "description": "Calendar year 2024 (366 days): tenant change on 29.02.; mid-month move-in with pro-rata advances.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 5000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 3000
+        }
+      ]
+    },
+    "period": {
+      "start": "2024-01-01",
+      "end": "2024-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "a",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (a)"],
+        "start": "2020-01-01",
+        "end": "2024-02-29",
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 9000
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (b)"],
+        "start": "2024-03-17",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2024-03-17",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2024-03-17",
+            "monthly": 9900
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 7000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 73200,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "hauswart",
+        "label": "Hauswart",
+        "amount": 36600,
+        "key": {
+          "type": "units"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "a",
+        "lines": {
+          "c1": 7500,
+          "c2": 3000
+        },
+        "totalShare": 10500,
+        "advances": 18000,
+        "balance": -7500
+      },
+      {
+        "tenancyId": "b",
+        "lines": {
+          "c1": 36250,
+          "c2": 14500
+        },
+        "totalShare": 50750,
+        "advances": 93890,
+        "balance": -43140
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 27450,
+          "c2": 18300
+        },
+        "totalShare": 45750,
+        "advances": 84000,
+        "balance": -38250
+      }
+    ],
+    "landlordTotal": 2800
+  }
+}

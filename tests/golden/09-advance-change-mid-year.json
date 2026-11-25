@@ -1,0 +1,80 @@
+{
+  "name": "09-advance-change-mid-year",
+  "description": "Advance raised from 140,00 to 165,00 € on 01.04. and again to 170,00 € on 15.10. (mid-month).",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 7000
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 14000
+          },
+          {
+            "from": "2025-04-01",
+            "monthly": 16500
+          },
+          {
+            "from": "2025-10-15",
+            "monthly": 17000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 199999,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 199999
+        },
+        "totalShare": 199999,
+        "advances": 191774,
+        "balance": 8225
+      }
+    ],
+    "landlordTotal": 0
+  }
+}

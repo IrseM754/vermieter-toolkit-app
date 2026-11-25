@@ -1,0 +1,164 @@
+{
+  "name": "02-three-units-by-area",
+  "description": "Three units with uneven areas, all let all year; amounts that do not divide evenly.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 5432
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 6789
+        },
+        {
+          "label": "Wohnung u3",
+          "id": "u3",
+          "areaCentiM2": 10111
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "t1",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (t1)"],
+        "start": "2019-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2019-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2019-01-01",
+            "monthly": 12000
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2019-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2019-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2019-01-01",
+            "monthly": 15000
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "unitId": "u3",
+        "tenantNames": ["Erika Mustermann (t3)"],
+        "start": "2019-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2019-01-01",
+            "persons": 4
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2019-01-01",
+            "monthly": 22000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 100001,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "wasserversorgung",
+        "label": "Wasser",
+        "amount": 233333,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c3",
+        "category": "gebaeudereinigung",
+        "label": "Treppenhausreinigung",
+        "amount": 77777,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "t1",
+        "lines": {
+          "c1": 24324,
+          "c2": 56756,
+          "c3": 18918
+        },
+        "totalShare": 99998,
+        "advances": 144000,
+        "balance": -44002
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 30401,
+          "c2": 70934,
+          "c3": 23645
+        },
+        "totalShare": 124980,
+        "advances": 180000,
+        "balance": -55020
+      },
+      {
+        "tenancyId": "t3",
+        "lines": {
+          "c1": 45276,
+          "c2": 105643,
+          "c3": 35214
+        },
+        "totalShare": 186133,
+        "advances": 264000,
+        "balance": -77867
+      }
+    ],
+    "landlordTotal": 0
+  }
+}

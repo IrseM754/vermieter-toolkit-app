@@ -1,0 +1,146 @@
+{
+  "name": "03-tenant-change-mid-year",
+  "description": "Unit u1: old tenant until 15.05., new tenant from 16.05.; u2 let all year. Area and units keys.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 6000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 4500
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "old",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (old)"],
+        "start": "2018-03-01",
+        "end": "2025-05-15",
+        "personCounts": [
+          {
+            "from": "2018-03-01",
+            "persons": 3
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2018-03-01",
+            "monthly": 20000
+          }
+        ]
+      },
+      {
+        "id": "new",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (new)"],
+        "start": "2025-05-16",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2025-05-16",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2025-05-16",
+            "monthly": 21000
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (t2)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 14000
+          }
+        ]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 95000,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "strassenreinigung_muell",
+        "label": "Müllabfuhr",
+        "amount": 64000,
+        "key": {
+          "type": "units"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "old",
+        "lines": {
+          "c1": 20078,
+          "c2": 11836
+        },
+        "totalShare": 31914,
+        "advances": 89677,
+        "balance": -57763
+      },
+      {
+        "tenancyId": "new",
+        "lines": {
+          "c1": 34208,
+          "c2": 20164
+        },
+        "totalShare": 54372,
+        "advances": 157839,
+        "balance": -103467
+      },
+      {
+        "tenancyId": "t2",
+        "lines": {
+          "c1": 40714,
+          "c2": 32000
+        },
+        "totalShare": 72714,
+        "advances": 168000,
+        "balance": -95286
+      }
+    ],
+    "landlordTotal": 0
+  }
+}
