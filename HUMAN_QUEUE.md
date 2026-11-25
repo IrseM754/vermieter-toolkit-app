@@ -49,10 +49,11 @@ Context: The date utilities need a precise rule for (a) when a billing period is
 months" (LR-02) and (b) when the deadline "Ablauf des zwölften Monats nach Ende des
 Abrechnungszeitraums" ends (LR-03, LR-13). I added LR-14 (§§ 187, 188 BGB) as VERIFY.
 Question / what I need: Confirm (a) 01.01.–31.12. and 29.02.2024–28.02.2025 are exactly 12 months;
-(b) for a period ending 15.07.2025, is the deadline 31.07.2026 (end of the 12th month after the month
-of the period end, which is what I implement) or 15.07.2026?
-My default if you don't answer: as implemented; for the common 31.12. period end both readings give
-31.12. of the following year, so the difference only matters for mid-month period ends.
+(b) for a period ending 15.07.2025, is the deadline 15.07.2026 (what I now implement) or 31.07.2026
+(end of the 12th month after the month of the period end)?
+My default if you don't answer: the EARLIER date 15.07.2026 (changed in T-22.6 after the review — the
+safe choice while unconfirmed). For the common 31.12. period end both readings give 31.12. of the
+following year, so the difference only matters for mid-month period ends.
 Answer:
 
 ### #6 [open] New rule LR-15: deduct scheduled ("Soll") or received ("Ist") advance payments?  (task T-18, 2026-11-25)

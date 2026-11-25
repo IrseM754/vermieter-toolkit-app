@@ -7,9 +7,9 @@
  * Messages are German (UI language). Each issue lists the legal rules it relies on.
  */
 import {
+  addDays,
   addMonthsClamped,
   daysInclusive,
-  endOfMonth,
   formatGermanDate,
   isLongerThanMonths,
   lastDayOfMonthPeriod,
@@ -77,9 +77,14 @@ const NON_ALLOCATABLE_HINTS = [
   'porto',
 ];
 
-/** End of the 12th month after the month in which the period ends (LR-03, LR-14). */
+/**
+ * Statement deadline (LR-03, LR-14): a period of 12 months that starts the day after the billing
+ * period ends (§§ 187 Abs. 2, 188 Abs. 2 BGB reading). This is the EARLIER of the two readings in
+ * HUMAN_QUEUE #5 and therefore the safe default until LR-14 is confirmed:
+ * 31.12.2025 → 31.12.2026; 15.07.2025 → 15.07.2026 (not 31.07.2026).
+ */
 export function statementDeadline(period: DateInterval): IsoDate {
-  return endOfMonth(addMonthsClamped(period.end, STATEMENT_DEADLINE_MONTHS));
+  return lastDayOfMonthPeriod(addDays(period.end, 1), STATEMENT_DEADLINE_MONTHS);
 }
 
 function checkPeriod(period: DateInterval): ValidationIssue[] {

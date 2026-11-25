@@ -70,8 +70,10 @@ describe('period (LR-02)', () => {
 describe('deadline (LR-03)', () => {
   it('computes the end of the 12th month after the period end', () => {
     expect(statementDeadline(year(2025))).toBe('2026-12-31');
-    expect(statementDeadline(interval(d('2024-07-16'), d('2025-07-15')))).toBe('2026-07-31');
+    expect(statementDeadline(interval(d('2024-07-16'), d('2025-07-15')))).toBe('2026-07-15'); // conservative reading (T-22.6)
     expect(statementDeadline(interval(d('2023-03-01'), d('2024-02-29')))).toBe('2025-02-28');
+    expect(statementDeadline(interval(d('2024-02-01'), d('2025-01-31')))).toBe('2026-01-31');
+    expect(statementDeadline(interval(d('2024-12-01'), d('2025-11-30')))).toBe('2026-11-30');
   });
 
   it('warns from two months before the deadline and after it', () => {

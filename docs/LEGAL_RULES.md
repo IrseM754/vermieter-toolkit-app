@@ -195,9 +195,10 @@ day in the final month that corresponds by number to the start day; if that day 
 final month, the period ends on the last day of that month.
 Used for: LR-02 ("billing period must not exceed 12 months"): 2025-01-01 → 2025-12-31,
 2025-07-15 → 2026-07-14, 2024-02-29 → 2025-02-28 count as exactly 12 months.
-LR-03 / LR-13 use "Ablauf des zwölften Monats nach …": implemented as the end of the 12th calendar
-month after the month of the reference date (e.g. period end 31.12.2025 → deadline 31.12.2026;
-period end 15.07.2025 → 31.07.2026). → HUMAN_QUEUE #5.
+LR-03 / LR-13 use "Ablauf des zwölften Monats nach …": implemented (since T-22.6, after the Phase 1
+review) as a 12-month period starting the day after the reference date — the EARLIER, safer reading:
+period end 31.12.2025 → deadline 31.12.2026; period end 15.07.2025 → 15.07.2026 (the other reading
+would give 31.07.2026). → HUMAN_QUEUE #5.
 
 ### LR-15 — Which advance payments are deducted  [VERIFY]
 Source: § 556 Abs. 3 BGB ("Über die Vorauszahlungen … ist jährlich abzurechnen"); details are case
