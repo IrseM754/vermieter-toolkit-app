@@ -14,7 +14,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 ## Phase 1 — Core domain model & arithmetic (pure TS, heavy testing)
 - [x] T-10 Money type (`Cents`), parsing/formatting German format ("1.234,56 €"), tests
 - [x] T-11 Date utilities: ISO dates, inclusive day counting, overlap of intervals, leap years; tests
-- [ ] T-12 Largest-remainder allocation: split a cent amount by integer/fraction weights; property
+- [x] T-12 Largest-remainder allocation: split a cent amount by integer/fraction weights; property
       tests: sum invariant, non-negativity, proportionality within 1 cent, determinism
 - [ ] T-13 Domain types + zod schemas: Property, Unit, Tenancy, PersonCountPeriod, VacancyPeriod,
       AdvancePayment history, CostItem, BetrKV category enum (LR-01), DistributionKey
