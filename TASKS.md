@@ -58,7 +58,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-22.14 [med] Deadline passed: cap/flag Nachzahlung per tenancy; error for periods not yet ended
 - [ ] T-22.15 [low-med, UX] Rewrite validation messages (names instead of ids, grammar, key-specific
       texts); revisit MEA-sum and not-agreed severities
-- [ ] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,
+- [x] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,
       consumptionSharePercent on non-heating, YoY per category sum incl. drops
 - [x] T-22.17 [low] Bound years (1900–2200) and amounts in schemas so validation never throws
 - [x] T-22.18 [low] Refine collectRules (consumption → LR-06, LR-13, LR-12 only on tenant change)

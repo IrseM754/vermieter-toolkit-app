@@ -23,6 +23,7 @@ import {
   type StatementInput,
 } from './domain';
 import {
+  BETRKV_CATEGORIES,
   CATEGORIES_REQUIRING_CONFIRMATION,
   DEADLINE_WARNING_MONTHS_BEFORE,
   HEATING_CONSUMPTION_SHARE_MAX_PERCENT,
@@ -34,7 +35,7 @@ import {
   STATEMENT_DEADLINE_MONTHS,
   type RuleId,
 } from './legal/constants';
-import { formatEuro, type Cents } from './money';
+import { cents, formatEuro, type Cents } from './money';
 import { buildOccupancy, findOccupancyProblems } from './occupancy';
 import {
   computeStatement,
@@ -185,11 +186,7 @@ function antennaWarning(name: string, period: DateInterval): { code: string; mes
   };
 }
 
-function checkCostItem(
-  item: CostItem,
-  period: DateInterval,
-  options: ValidationOptions,
-): ValidationIssue[] {
+function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const ref = { costItemId: item.id };
   const name = `„${item.label}“`;
@@ -300,14 +297,13 @@ function checkCostItem(
     }
   }
 
-  const previous = options.previousAmountsByCategory?.[item.category];
-  if (previous !== undefined && previous > 0 && item.amount > 2 * previous) {
+  if (item.consumptionSharePercent !== undefined && !HEATING_CATEGORIES.includes(item.category)) {
     issues.push({
       ...ref,
       severity: 'warn',
-      code: 'cost.yearOverYearJump',
-      message: `${name} hat sich gegenüber dem Vorjahr mehr als verdoppelt (${formatEuro(previous)} → ${formatEuro(item.amount)}). Bitte Betrag prüfen.`,
-      rules: [],
+      code: 'cost.consumptionShareIgnored',
+      message: `${name}: Ein Verbrauchsanteil ist nur bei Heiz- und Warmwasserkosten vorgesehen und wird hier nicht berücksichtigt.`,
+      rules: ['LR-07'],
     });
   }
 
@@ -446,6 +442,53 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
   }
 }
 
+function categoryLabel(category: CostCategory): string {
+  const known = BETRKV_CATEGORIES.find((c) => c.key === category);
+  return `„${known?.label ?? category}“`;
+}
+
+/**
+ * Year-over-year plausibility per cost category (sum of all items of that category, T-22.16):
+ * more than doubled → warn; less than half, or missing entirely → warn (forgotten invoice?).
+ * The factor 2 is a plausibility heuristic, not a legal value.
+ */
+function checkYearOverYear(input: StatementInput, options: ValidationOptions): ValidationIssue[] {
+  const previousByCategory = options.previousAmountsByCategory;
+  if (!previousByCategory) return [];
+  const currentByCategory = new Map<CostCategory, number>();
+  for (const item of input.costItems)
+    currentByCategory.set(item.category, (currentByCategory.get(item.category) ?? 0) + item.amount);
+
+  const issues: ValidationIssue[] = [];
+  for (const [category, previous] of Object.entries(previousByCategory) as [
+    CostCategory,
+    Cents | undefined,
+  ][]) {
+    if (previous === undefined || previous <= 0) continue;
+    const current = cents(currentByCategory.get(category) ?? 0);
+    const change = `(${formatEuro(previous)} → ${formatEuro(current)})`;
+    if (current > 2 * previous) {
+      issues.push({
+        severity: 'warn',
+        code: 'cost.yearOverYearJump',
+        message: `${categoryLabel(category)}: Die Kosten haben sich gegenüber dem Vorjahr mehr als verdoppelt ${change}. Bitte Beträge prüfen.`,
+        rules: [],
+      });
+    } else if (2 * current < previous) {
+      issues.push({
+        severity: 'warn',
+        code: current === 0 ? 'cost.yearOverYearMissing' : 'cost.yearOverYearDrop',
+        message:
+          current === 0
+            ? `${categoryLabel(category)}: Im Vorjahr ${formatEuro(previous)}, in diesem Jahr keine Kosten erfasst. Wurde eine Rechnung vergessen?`
+            : `${categoryLabel(category)}: Die Kosten sind gegenüber dem Vorjahr auf weniger als die Hälfte gesunken ${change}. Wurde eine Rechnung vergessen?`,
+        rules: [],
+      });
+    }
+  }
+  return issues;
+}
+
 function checkStructure(input: StatementInput): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const { property, period, tenancies, costItems } = input;
@@ -497,9 +540,26 @@ function checkStructure(input: StatementInput): ValidationIssue[] {
       });
     }
     for (const t of tenancies) {
-      const inPeriod = segments.some(
-        (s) => s.party.kind === 'tenancy' && s.party.tenancyId === t.id,
-      );
+      const own = segments.filter((s) => s.party.kind === 'tenancy' && s.party.tenancyId === t.id);
+      const inPeriod = own.length > 0;
+      if (!inPeriod && t.ownUse !== true) {
+        issues.push({
+          severity: 'info',
+          code: 'tenancy.outsidePeriod',
+          message: `${t.tenantNames.join(', ')} wohnte im Abrechnungszeitraum nicht in der Einheit und erhält keine Abrechnung.`,
+          rules: [],
+          tenancyId: t.id,
+        });
+      }
+      if (own.some((s) => s.persons === 0) && costItems.some((c) => c.key.type === 'persons')) {
+        issues.push({
+          severity: 'warn',
+          code: 'key.personsZeroTenant',
+          message: `Für ${t.tenantNames.join(', ')} sind zeitweise 0 Personen erfasst. Beim Personenschlüssel tragen dann die übrigen Mieter diesen Anteil. Bitte Personenzahl prüfen.`,
+          rules: ['LR-11'],
+          tenancyId: t.id,
+        });
+      }
       if (
         inPeriod &&
         t.ownUse !== true &&
@@ -551,8 +611,9 @@ export function validateStatement(
     ...checkPeriod(input.period),
     ...checkDeadline(input.period, options.today),
     ...checkStructure(input),
-    ...input.costItems.flatMap((item) => checkCostItem(item, input.period, options)),
+    ...input.costItems.flatMap((item) => checkCostItem(item, input.period)),
     ...checkFixedAmountsVacancy(input),
+    ...checkYearOverYear(input, options),
   ];
   const result = computeStatement(input);
   if (!result.ok) issues.push(...result.problems.map((p) => problemToIssue(p, input)));

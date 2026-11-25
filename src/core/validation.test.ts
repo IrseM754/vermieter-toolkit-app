@@ -252,6 +252,63 @@ describe('cost items', () => {
     ).not.toContain('cost.yearOverYearJump');
   });
 
+  it('year-over-year compares category totals and flags drops and missing categories (T-22.16)', () => {
+    const yoy = (
+      previous: Partial<Record<string, number>>,
+      ...items: ReturnType<typeof makeCostItem>[]
+    ) =>
+      validateStatement(withItems(...items), {
+        today,
+        previousAmountsByCategory: previous as never,
+      });
+    // Two items of 120,00 each: neither alone doubles 100,00, the sum 240,00 does
+    const split = [
+      makeCostItem({ id: 'g1', amount: 12000, category: 'grundsteuer' }),
+      makeCostItem({ id: 'g2', amount: 12000, category: 'grundsteuer' }),
+    ];
+    expect(codes(yoy({ grundsteuer: 10000 }, ...split))).toContain('cost.yearOverYearJump');
+    // Drop below half: 49,99 vs 100,00 → warn; exactly half → no warning
+    const drop = (amount: number) =>
+      codes(
+        yoy({ grundsteuer: 10000 }, makeCostItem({ id: 'g', amount, category: 'grundsteuer' })),
+      );
+    expect(drop(4999)).toContain('cost.yearOverYearDrop');
+    expect(drop(5000)).not.toContain('cost.yearOverYearDrop');
+    // A category from last year that is missing entirely
+    const missing = yoy(
+      { grundsteuer: 10000, wasserversorgung: 30000 },
+      makeCostItem({ id: 'g', amount: 10000, category: 'grundsteuer' }),
+    );
+    const flagged = missing.filter((i) => i.code === 'cost.yearOverYearMissing');
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]?.message).toContain('Wasserversorgung');
+    expect(flagged[0]?.severity).toBe('warn');
+  });
+
+  it('consumption share on a non-heating item → warn (T-22.16)', () => {
+    const issues = validateStatement(
+      withItems(
+        makeCostItem({
+          id: 'w',
+          amount: 100,
+          category: 'wasserversorgung',
+          consumptionSharePercent: 70,
+        }),
+        makeCostItem({
+          id: 'h',
+          amount: 100,
+          category: 'heizung',
+          key: { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 1, u2: 1 } },
+          consumptionSharePercent: 70,
+        }),
+      ),
+      { today },
+    );
+    expect(
+      issues.filter((i) => i.code === 'cost.consumptionShareIgnored').map((i) => i.costItemId),
+    ).toEqual(['w']);
+  });
+
   it('no cost items → error', () => {
     const issues = validateStatement({ ...base(), costItems: [] }, { today });
     expect(codes(issues)).toContain('cost.none');
@@ -474,5 +531,56 @@ describe('Nr. 15 warning depends on the period (review finding 7, T-22.7)', () =
     );
     expect(issue?.message).toContain('durften');
     expect(issue?.message).toContain('01.12.2021');
+  });
+});
+
+describe('tenancy checks (T-22.16)', () => {
+  it('tenant with 0 persons on a persons key → warn', () => {
+    const input = {
+      ...base(),
+      tenancies: [
+        makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', persons: 0, advances: 10000 }),
+        makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01', advances: 10000 }),
+      ],
+    };
+    const withPersonsKey = {
+      ...input,
+      costItems: [makeCostItem({ id: 'm', amount: 10000, key: { type: 'persons' } })],
+    };
+    const flagged = validateStatement(withPersonsKey, { today }).filter(
+      (i) => i.code === 'key.personsZeroTenant',
+    );
+    expect(flagged.map((i) => i.tenancyId)).toEqual(['A']);
+    // Area key only: the 0 persons do not matter
+    expect(codes(validateStatement(input, { today }))).not.toContain('key.personsZeroTenant');
+  });
+
+  it('tenancy entirely outside the period → info; own use outside the period → nothing', () => {
+    const input = {
+      ...base(),
+      tenancies: [
+        ...base().tenancies,
+        makeTenancy({
+          id: 'old',
+          unitId: 'u1',
+          start: '2018-01-01',
+          end: '2019-12-31',
+          advances: 0,
+        }),
+        makeTenancy({
+          id: 'own',
+          unitId: 'u2',
+          start: '2018-01-01',
+          end: '2019-12-31',
+          advances: 0,
+          ownUse: true,
+        }),
+      ],
+    };
+    const flagged = validateStatement(input, { today }).filter(
+      (i) => i.code === 'tenancy.outsidePeriod',
+    );
+    expect(flagged.map((i) => i.tenancyId)).toEqual(['old']);
+    expect(flagged[0]?.severity).toBe('info');
   });
 });
