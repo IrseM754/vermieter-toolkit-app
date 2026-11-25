@@ -198,3 +198,13 @@ Used for: LR-02 ("billing period must not exceed 12 months"): 2025-01-01 → 202
 LR-03 / LR-13 use "Ablauf des zwölften Monats nach …": implemented as the end of the 12th calendar
 month after the month of the reference date (e.g. period end 31.12.2025 → deadline 31.12.2026;
 period end 15.07.2025 → 31.07.2026). → HUMAN_QUEUE #5.
+
+### LR-15 — Which advance payments are deducted  [VERIFY]
+Source: § 556 Abs. 3 BGB ("Über die Vorauszahlungen … ist jährlich abzurechnen"); details are case
+law that Claude has NOT verified (added by Claude, 2026-11-25).
+Implementation default (T-18): the statement deducts the scheduled advances ("Soll") for the tenancy's
+days in the billing period — whole months at the agreed monthly amount, partial months (tenancy start/
+end or level change mid-month) pro rata by days, each month rounded to whole cents. The user can enter
+the advances actually received ("Ist") per tenancy, which then replaces the scheduled amount.
+Open question: whether a statement must deduct Soll or Ist advances, especially when the tenant is in
+arrears, and whether partial months are pro rata or per lease. → HUMAN_QUEUE #6.

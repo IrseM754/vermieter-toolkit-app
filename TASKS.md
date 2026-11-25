@@ -24,7 +24,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-16 Weight calculation per key: area×days, persons×days, units×days, MEA×days, direct,
       custom ratio; vacancy segments assigned to landlord (LR-11)
 - [x] T-17 Per-cost-item allocation to segments → to tenancies (+ landlord share)
-- [ ] T-18 Advance payments: sum per tenancy for the period, handling mid-period changes
+- [x] T-18 Advance payments: sum per tenancy for the period, handling mid-period changes
 - [ ] T-19 Statement result per tenancy: lines, total share, advances, Nachzahlung/Guthaben;
       "Rechenweg" data structure explaining each line
 - [ ] T-20 Validation engine: period length (LR-02), deadline (LR-03), non-allocatable (LR-05),

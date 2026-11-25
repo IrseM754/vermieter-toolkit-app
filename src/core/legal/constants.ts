@@ -21,6 +21,7 @@ export const RULE_IDS = [
   'LR-12',
   'LR-13',
   'LR-14',
+  'LR-15',
 ] as const;
 
 export type RuleId = (typeof RULE_IDS)[number];
@@ -41,6 +42,7 @@ export const RULE_STATUS: Readonly<Record<RuleId, RuleStatus>> = {
   'LR-12': 'VERIFY',
   'LR-13': 'VERIFY',
   'LR-14': 'VERIFY',
+  'LR-15': 'VERIFY',
 };
 
 /** Rules among `used` that are not yet confirmed (status VERIFY), sorted and de-duplicated. */

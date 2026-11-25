@@ -54,3 +54,13 @@ of the period end, which is what I implement) or 15.07.2026?
 My default if you don't answer: as implemented; for the common 31.12. period end both readings give
 31.12. of the following year, so the difference only matters for mid-month period ends.
 Answer:
+
+### #6 [open] New rule LR-15: deduct scheduled ("Soll") or received ("Ist") advance payments?  (task T-18, 2026-11-25)
+Context: The statement must subtract the tenant's advance payments. I implemented: scheduled amounts
+by month, partial months pro rata by days (e.g. move-in on 16.03. → 16/31 of the March advance), with
+an optional per-tenancy field "tatsächlich gezahlte Vorauszahlungen" that overrides the computed sum.
+I know there is case law on Soll vs. Ist (esp. with arrears) but did not verify it.
+Question / what I need: (1) Is "Soll by default, Ist as override" right? (2) Pro rata by days for
+partial months OK, or should a partial month count fully / as agreed in the lease?
+My default if you don't answer: as implemented, shown with "Regel noch nicht geprüft".
+Answer:
