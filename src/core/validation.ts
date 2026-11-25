@@ -34,7 +34,7 @@ import {
 } from './legal/constants';
 import { formatEuro, type Cents } from './money';
 import { buildOccupancy, findOccupancyProblems } from './occupancy';
-import { computeStatement, type StatementProblem } from './statement';
+import { computeStatement, exclusionReason, type StatementProblem } from './statement';
 
 export type Severity = 'error' | 'warn' | 'info';
 
@@ -251,7 +251,59 @@ function checkCostItem(item: CostItem, options: ValidationOptions): ValidationIs
     });
   }
 
+  // LR-09: the labour part can never exceed the cost item itself.
+  const labour = item.householdServicesLabour;
+  if (labour !== undefined && labour > Math.abs(item.amount)) {
+    issues.push({
+      ...ref,
+      severity: 'error',
+      code: 'cost.labourExceedsAmount',
+      message: `${name}: Der Anteil für haushaltsnahe Dienstleistungen (${formatEuro(labour)}) ist höher als der Gesamtbetrag (${formatEuro(item.amount)}).`,
+      rules: ['LR-09'],
+    });
+  }
+
+  if (item.key.type === 'fixedAmounts') {
+    // Every part must have the sign of the item (no negative parts that let others pay more).
+    const wrongSign = item.key.amounts.some(
+      (a) => (item.amount >= 0 && a.amount < 0) || (item.amount < 0 && a.amount > 0),
+    );
+    if (wrongSign) {
+      issues.push({
+        ...ref,
+        severity: 'error',
+        code: 'key.fixedAmountsSign',
+        message: `${name}: Einzelbeträge dürfen nicht das entgegengesetzte Vorzeichen des Gesamtbetrags haben.`,
+        rules: [],
+      });
+    }
+  }
+
   return issues;
+}
+
+/** Vacancy exists but a provider result gives the landlord nothing: usually a forgotten line. */
+function checkFixedAmountsVacancy(input: StatementInput): ValidationIssue[] {
+  const { property, tenancies, period, costItems } = input;
+  if (findOccupancyProblems(property, tenancies, period).length > 0) return [];
+  const hasVacancy = buildOccupancy(property, tenancies, period).some(
+    (s) => s.party.kind === 'landlord',
+  );
+  if (!hasVacancy) return [];
+  return costItems
+    .filter(
+      (item) =>
+        item.key.type === 'fixedAmounts' &&
+        exclusionReason(item) === undefined &&
+        !item.key.amounts.some((a) => a.party.kind === 'landlord'),
+    )
+    .map((item) => ({
+      costItemId: item.id,
+      severity: 'warn' as const,
+      code: 'key.fixedAmountsNoVacancyShare',
+      message: `„${item.label}“: Im Zeitraum stand eine Einheit leer, aber kein Einzelbetrag ist dem Vermieter (Leerstand) zugeordnet. Bitte mit der Abrechnung des Dienstleisters vergleichen.`,
+      rules: ['LR-11'] as RuleId[],
+    }));
 }
 
 function problemToIssue(problem: StatementProblem, input: StatementInput): ValidationIssue {
@@ -320,7 +372,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         severity: 'error',
         code: 'key.fixedAmountsMismatch',
         message: `${name}: Die Einzelbeträge ergeben ${formatEuro(p.actual)}, der Gesamtbetrag ist aber ${formatEuro(p.expected)}.`,
-        rules: ['LR-07'],
+        rules: [],
       };
     case 'fixedAmountsUnknownTenancy':
       return {
@@ -412,6 +464,7 @@ export function validateStatement(
     ...checkDeadline(input.period, options.today),
     ...checkStructure(input),
     ...input.costItems.flatMap((item) => checkCostItem(item, options)),
+    ...checkFixedAmountsVacancy(input),
   ];
   const result = computeStatement(input);
   if (!result.ok) issues.push(...result.problems.map((p) => problemToIssue(p, input)));

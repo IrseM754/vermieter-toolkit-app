@@ -322,3 +322,76 @@ describe('structure and calculation problems', () => {
     expect(codes(issues)).toContain('property.meaSumMismatch');
   });
 });
+
+describe('review findings 9 and 10 (T-22.9, T-22.10)', () => {
+  const heating = (amounts: { party: object; amount: number }[], amount: number) =>
+    makeCostItem({
+      id: 'h',
+      amount,
+      category: 'heizung',
+      label: 'Heizung',
+      key: { type: 'fixedAmounts', amounts } as never,
+    });
+
+  it('negative parts in a positive provider result → error', () => {
+    const input = {
+      ...base(),
+      costItems: [
+        heating(
+          [
+            { party: { kind: 'tenancy', tenancyId: 'A' }, amount: 5000 },
+            { party: { kind: 'landlord' }, amount: -4000 },
+          ],
+          1000,
+        ),
+      ],
+    };
+    const issues = validateStatement(input, { today });
+    expect(codes(issues)).toContain('key.fixedAmountsSign');
+    expect(canFinalize(issues)).toBe(false);
+  });
+
+  it('vacancy without a landlord amount in a provider result → warn', () => {
+    const input = {
+      ...base(),
+      tenancies: [makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 1 })],
+      costItems: [heating([{ party: { kind: 'tenancy', tenancyId: 'A' }, amount: 1000 }], 1000)],
+    };
+    expect(codes(validateStatement(input, { today }))).toContain('key.fixedAmountsNoVacancyShare');
+  });
+
+  it('no vacancy warning when there is no vacancy', () => {
+    const input = {
+      ...base(),
+      costItems: [
+        heating(
+          [
+            { party: { kind: 'tenancy', tenancyId: 'A' }, amount: 600 },
+            { party: { kind: 'tenancy', tenancyId: 'B' }, amount: 400 },
+          ],
+          1000,
+        ),
+      ],
+    };
+    expect(codes(validateStatement(input, { today }))).not.toContain(
+      'key.fixedAmountsNoVacancyShare',
+    );
+  });
+
+  it('§ 35a labour above the item amount → error (LR-09)', () => {
+    const input = {
+      ...base(),
+      costItems: [
+        makeCostItem({
+          id: 'g',
+          amount: 10000,
+          category: 'gartenpflege',
+          label: 'Garten',
+          householdServicesLabour: 50000,
+        }),
+      ],
+    };
+    const issues = validateStatement(input, { today });
+    expect(issues.find((i) => i.code === 'cost.labourExceedsAmount')?.rules).toEqual(['LR-09']);
+  });
+});
