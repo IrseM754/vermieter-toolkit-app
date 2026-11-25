@@ -111,3 +111,14 @@ Question / what I need: Which way will landlords usually enter WEG costs? Should
 "Gesamtkosten des Hauses oder Ihr Anteil laut Hausgeldabrechnung?" per item?
 My default if you don't answer: keep it a warning; plan that question for the Phase 3 cost form.
 Answer:
+
+### #11 [open] Invoices spanning two billing periods: Leistungs- or Abflussprinzip?  (task T-22.13b, 2026-11-25)
+Context: Review finding 13 asks for invoices whose period differs from the billing period (e.g.
+insurance 01.04.–31.03.). I added LR-16 as VERIFY. From memory (not verified, I could not fetch
+court decisions): landlords may choose Leistungs- or Abflussprinzip for most costs
+(BGH VIII ZR 49/07), but heating/hot water must follow the Leistungsprinzip (BGH VIII ZR 156/11).
+Question / what I need: Please confirm or correct LR-16. Which principle should the app offer by
+default for non-heating costs?
+My default if you don't answer: T-22.13b stays blocked; amounts are entered as the share for the
+billing period, as now.
+Answer:

@@ -209,3 +209,14 @@ end or level change mid-month) pro rata by days, each month rounded to whole cen
 the advances actually received ("Ist") per tenancy in each statement, which then replaces the scheduled amount.
 Open question: whether a statement must deduct Soll or Ist advances, especially when the tenant is in
 arrears, and whether partial months are pro rata or per lease. → HUMAN_QUEUE #6.
+
+### LR-16 — Costs whose invoice period differs from the billing period  [VERIFY]
+Source: no statute text found; case law, NOT yet confirmed (Claude could not fetch court decisions).
+Claude's understanding, to be checked by Wakom: for most operating costs the landlord may choose
+either the Leistungsprinzip (costs for the services within the billing period, invoices spanning
+two periods split by days) or the Abflussprinzip (costs paid within the billing period), reportedly
+BGH, Urteil vom 20.02.2008 – VIII ZR 49/07. For heating and hot water the HeizkostenV reportedly
+requires the Leistungsprinzip (reportedly BGH, Urteil vom 01.02.2012 – VIII ZR 156/11).
+App (planned, T-22.13b): optional invoice period per cost item; with the Leistungsprinzip the
+amount for the billing period = invoice amount × overlap days / invoice days, rounded once.
+Open question → HUMAN_QUEUE #11.
