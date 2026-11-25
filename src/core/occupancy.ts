@@ -94,7 +94,9 @@ function tenancySegments(
   range: DateInterval,
 ): OccupancySegment[] {
   const segments: OccupancySegment[] = [];
-  const party: PartyRef = { kind: 'tenancy', tenancyId: tenancy.id };
+  // Own use occupies the unit (with persons) but the landlord bears the shares.
+  const party: PartyRef =
+    tenancy.ownUse === true ? LANDLORD : { kind: 'tenancy', tenancyId: tenancy.id };
   tenancy.personCounts.forEach((entry, index) => {
     const next = tenancy.personCounts[index + 1];
     const entryEnd = next ? addDays(next.from, -1) : range.end;

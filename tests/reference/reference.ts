@@ -22,6 +22,7 @@ export interface RefTenancy {
   start: string;
   end: string | null;
   personCounts: { from: string; persons: number }[];
+  ownUse?: boolean;
   advancePayments: { from: string; monthly: number }[];
 }
 export type RefParty = { kind: 'tenancy'; tenancyId: string } | { kind: 'landlord' };
@@ -101,7 +102,7 @@ function valueOn<T extends { from: string }>(entries: T[], day: string): T | und
 }
 
 function partyId(t: RefTenancy | undefined): string {
-  return t ? `tenancy:${t.id}` : 'landlord';
+  return t && t.ownUse !== true ? `tenancy:${t.id}` : 'landlord';
 }
 
 /**
@@ -176,7 +177,7 @@ export function referenceStatement(input: RefInput): RefResult {
           const active =
             t !== undefined &&
             days.some((day) => t.start <= day && (t.end === null || day <= t.end));
-          if (!active)
+          if (!active || t.ownUse === true)
             throw new Error('reference: fixed amount for a tenancy without days in the period');
         }
         if (id === 'landlord') landlordTotal += amount;
@@ -207,6 +208,7 @@ export function referenceStatement(input: RefInput): RefResult {
 
   const tenancies: RefTenancyResult[] = [];
   for (const t of input.tenancies) {
+    if (t.ownUse === true) continue; // own use: no statement
     const activeDays = days.filter((day) => t.start <= day && (t.end === null || day <= t.end));
     if (activeDays.length === 0) continue;
 

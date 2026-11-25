@@ -183,7 +183,9 @@ export function computeStatement(input: StatementInput): StatementResult {
   const segments = buildOccupancy(property, tenancies, period);
   // Only tenancies with days in this period may receive amounts; anything else would be lost money.
   const tenancyIds = new Set(
-    tenancies.filter((t) => tenancyRangeInPeriod(t, period) !== null).map((t) => t.id),
+    tenancies
+      .filter((t) => t.ownUse !== true && tenancyRangeInPeriod(t, period) !== null)
+      .map((t) => t.id),
   );
 
   const problems: StatementProblem[] = [];
@@ -240,6 +242,7 @@ export function computeStatement(input: StatementInput): StatementResult {
   for (const tenancy of tenancies) {
     const range = tenancyRangeInPeriod(tenancy, period);
     if (!range) continue; // tenancy does not touch this billing period
+    if (tenancy.ownUse === true) continue; // Eigennutzung: landlord bears it, no statement
     const party: PartyRef = { kind: 'tenancy', tenancyId: tenancy.id };
     const lines = linesByParty.get(partyKey(party)) ?? [];
     const totalShare = sumCents(lines.map((l) => l.share));

@@ -40,7 +40,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
       for heating; tie consumptionSharePercent to the key
 - [ ] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
-- [ ] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
+- [x] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
 - [x] T-22.6 [med, LR-03/14] Use the earlier (conservative) deadline until LR-14 is confirmed
 - [x] T-22.7 [med, LR-01] Nr. 15 cut-off dates as constants; antenna warning depends on period;
       Glasfaser-Bereitstellungsentgelt note

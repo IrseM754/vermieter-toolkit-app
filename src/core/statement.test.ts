@@ -328,3 +328,58 @@ describe('money conservation (review finding 1, T-22.1)', () => {
     ).toThrow(StatementInvariantError);
   });
 });
+
+describe('Eigennutzung / own use (review finding 5, T-22.5)', () => {
+  // Two-family house: landlord lives in u1 (2 persons), tenant T in u2 (1 person). Water 900,00 € by persons.
+  const property = makeProperty([
+    { id: 'u1', areaCentiM2: 8000 },
+    { id: 'u2', areaCentiM2: 6000 },
+  ]);
+  const tenancies = [
+    makeTenancy({ id: 'own', unitId: 'u1', start: '2010-01-01', persons: 2, ownUse: true }),
+    makeTenancy({ id: 'T', unitId: 'u2', start: '2020-01-01', persons: 1, advances: 5000 }),
+  ];
+
+  it('the landlord’s persons count, so the tenant pays only their share', () => {
+    const result = computeStatement({
+      property,
+      period: year(2025),
+      tenancies,
+      costItems: [
+        makeCostItem({
+          id: 'w',
+          amount: 90000,
+          category: 'wasserversorgung',
+          key: { type: 'persons' },
+        }),
+      ],
+    });
+    if (!result.ok) throw new Error('unexpected');
+    // person-days: landlord 2×365, tenant 1×365 → tenant 1/3 = 300,00 €, landlord 600,00 €
+    expect(result.tenancies.map((t) => [t.tenancy.id, t.totalShare])).toEqual([['T', 30000]]);
+    expect(result.landlordTotal).toBe(60000);
+  });
+
+  it('own use cannot receive provider amounts as a tenant', () => {
+    const result = computeStatement({
+      property,
+      period: year(2025),
+      tenancies,
+      costItems: [
+        makeCostItem({
+          id: 'h',
+          amount: 1000,
+          category: 'heizung',
+          key: {
+            type: 'fixedAmounts',
+            amounts: [
+              { party: { kind: 'tenancy', tenancyId: 'own' }, amount: 600 },
+              { party: { kind: 'tenancy', tenancyId: 'T' }, amount: 400 },
+            ],
+          },
+        }),
+      ],
+    });
+    expect(result.ok).toBe(false);
+  });
+});

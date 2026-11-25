@@ -112,6 +112,11 @@ export const tenancySchema = z
     end: isoDateSchema.nullable(), // null = ongoing
     personCounts: z.array(personCountPeriodSchema).min(1),
     advancePayments: z.array(advancePaymentPeriodSchema),
+    /**
+     * Eigennutzung: the landlord (or family, free of charge) lives in the unit. Occupies the unit with
+     * its person counts, all shares go to the landlord, no statement is produced (LR-11, T-22.5).
+     */
+    ownUse: z.boolean().optional(),
   })
   .superRefine((t, ctx) => {
     if (t.end !== null && t.end < t.start) {

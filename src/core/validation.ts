@@ -329,7 +329,7 @@ function checkFixedAmountsVacancy(input: StatementInput): ValidationIssue[] {
       costItemId: item.id,
       severity: 'warn' as const,
       code: 'key.fixedAmountsNoVacancyShare',
-      message: `„${item.label}“: Im Zeitraum stand eine Einheit leer, aber kein Einzelbetrag ist dem Vermieter (Leerstand) zugeordnet. Bitte mit der Abrechnung des Dienstleisters vergleichen.`,
+      message: `„${item.label}“: Im Zeitraum stand eine Einheit leer oder wurde selbst genutzt, aber kein Einzelbetrag ist dem Vermieter zugeordnet. Bitte mit der Abrechnung des Dienstleisters vergleichen.`,
       rules: ['LR-11'] as RuleId[],
     }));
 }
@@ -453,7 +453,8 @@ function checkStructure(input: StatementInput): ValidationIssue[] {
         rules: [],
       });
     }
-    const hasVacancy = segments.some((s) => s.party.kind === 'landlord');
+    // Real vacancy only (landlord segments without persons); own use counts its persons.
+    const hasVacancy = segments.some((s) => s.party.kind === 'landlord' && s.persons === 0);
     if (hasVacancy && costItems.some((c) => c.key.type === 'persons')) {
       issues.push({
         severity: 'info',
@@ -469,6 +470,7 @@ function checkStructure(input: StatementInput): ValidationIssue[] {
       );
       if (
         inPeriod &&
+        t.ownUse !== true &&
         t.advancePayments.length === 0 &&
         input.advancesReceived?.[t.id] === undefined
       ) {
