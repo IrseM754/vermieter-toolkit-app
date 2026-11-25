@@ -18,7 +18,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       tests: sum invariant, non-negativity, proportionality within 1 cent, determinism
 - [ ] T-13 Domain types + zod schemas: Property, Unit, Tenancy, PersonCountPeriod, VacancyPeriod,
       AdvancePayment history, CostItem, BetrKV category enum (LR-01), DistributionKey
-- [ ] T-14 legal/constants.ts with LR references; `usesUnverifiedRule` mechanism
+- [x] T-14 legal/constants.ts with LR references; `usesUnverifiedRule` mechanism
 - [ ] T-15 Occupancy timeline: for a period, compute per unit the day-segments with
       tenant / vacancy / person count
 - [ ] T-16 Weight calculation per key: area×days, persons×days, units×days, MEA×days, direct,

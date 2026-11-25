@@ -33,6 +33,10 @@ export default tseslint.config(
               group: ['**/ui/**', '**/storage/**', '**/pdf/**'],
               message: 'src/core must not depend on ui, storage or pdf (CLAUDE.md §6).',
             },
+            {
+              group: ['node:*', 'fs', 'path', 'os', 'child_process', 'http', 'https', 'net'],
+              message: 'src/core runs in the browser; no Node APIs outside tests (CLAUDE.md §6).',
+            },
           ],
         },
       ],
@@ -62,8 +66,31 @@ export default tseslint.config(
     },
   },
   {
+    // Tests may read files (e.g. docs/LEGAL_RULES.md) and use Date as an independent oracle.
     files: ['src/core/**/*.test.ts', 'tests/**/*.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
+    languageOptions: { globals: { ...globals.node } },
+    rules: {
+      'no-restricted-syntax': 'off',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'react',
+                'react-*',
+                'dexie',
+                'dexie*',
+                '**/ui/**',
+                '**/storage/**',
+                '**/pdf/**',
+              ],
+              message: 'Core tests must not depend on ui, storage or pdf.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['*.config.{js,ts}'],
