@@ -58,8 +58,14 @@ describe('core and reference agree on random scenarios', () => {
           arbItems,
           fc.boolean(),
           fc.nat(300_000),
-          (t1, t2, t3, items, ownUseU1, received) => {
-            const tenancies = [...t1.map((t) => ({ ...t, ownUse: ownUseU1 })), ...t2, ...t3];
+          fc.option(fc.subarray(['grundsteuer', 'wasserversorgung', 'heizung'])),
+          (t1, t2, t3, items, ownUseU1, received, leaseU2) => {
+            // u2's tenancies may have a lease that passes on only some categories (T-22.4)
+            const tenancies = [
+              ...t1.map((t) => ({ ...t, ownUse: ownUseU1 })),
+              ...t2.map((t) => (leaseU2 === null ? t : { ...t, agreedCategories: leaseU2 })),
+              ...t3,
+            ];
             const firstPaying = tenancies.find((t) => t.ownUse !== true);
             const raw = {
               property: {

@@ -103,6 +103,16 @@ function strictlyAscendingFrom(entries: readonly { from: string }[]): boolean {
   return entries.every((entry, i) => i === 0 || (entries[i - 1]?.from ?? '') < entry.from);
 }
 
+// ---------- cost categories (needed by tenancies and cost items) ----------
+
+const betrKvKeys = BETRKV_CATEGORIES.map((c) => c.key) as [string, ...string[]];
+const nonAllocatableKeys = NON_ALLOCATABLE_CATEGORIES.map((c) => c.key) as [string, ...string[]];
+
+export const costCategorySchema = z.enum([...betrKvKeys, ...nonAllocatableKeys] as [
+  string,
+  ...string[],
+]);
+
 export const tenancySchema = z
   .object({
     id: idSchema,
@@ -117,6 +127,12 @@ export const tenancySchema = z
      * its person counts, all shares go to the landlord, no statement is produced (LR-11, T-22.5).
      */
     ownUse: z.boolean().optional(),
+    /**
+     * Cost categories the lease allows to be passed on to this tenant (LR-01, T-22.4). Not set =
+     * not recorded yet, every category counts as agreed (the item-level flag still applies). Set =
+     * the tenant's share of any other category is borne by the landlord, never by other tenants.
+     */
+    agreedCategories: z.array(costCategorySchema).optional(),
   })
   .superRefine((t, ctx) => {
     if (t.end !== null && t.end < t.start) {
@@ -155,14 +171,6 @@ export const tenancySchema = z
   });
 
 // ---------- costs & distribution keys ----------
-
-const betrKvKeys = BETRKV_CATEGORIES.map((c) => c.key) as [string, ...string[]];
-const nonAllocatableKeys = NON_ALLOCATABLE_CATEGORIES.map((c) => c.key) as [string, ...string[]];
-
-export const costCategorySchema = z.enum([...betrKvKeys, ...nonAllocatableKeys] as [
-  string,
-  ...string[],
-]);
 
 const unitWeightsSchema = z.record(idSchema, nonNegativeInt);
 

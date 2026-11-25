@@ -20,7 +20,7 @@ import {
   type Tenancy,
 } from './domain';
 import { unverifiedRules, type RuleId } from './legal/constants';
-import { cents, subtractCents, sumCents, ZERO_CENTS, type Cents } from './money';
+import { addCents, cents, subtractCents, sumCents, ZERO_CENTS, type Cents } from './money';
 import {
   buildOccupancy,
   findOccupancyProblems,
@@ -55,6 +55,15 @@ export interface HouseholdServiceLine {
   readonly amount: Cents;
 }
 
+/** A share the landlord bears because the lease does not pass this category on (T-22.4). */
+export interface ExcludedByLeaseLine {
+  readonly costItemId: string;
+  readonly label: string;
+  readonly category: CostItem['category'];
+  /** The share this tenancy would have had; borne by the landlord instead. */
+  readonly share: Cents;
+}
+
 export type Outcome = 'nachzahlung' | 'guthaben' | 'ausgeglichen';
 
 export interface TenancyStatement {
@@ -68,6 +77,8 @@ export interface TenancyStatement {
   readonly balance: Cents;
   readonly outcome: Outcome;
   readonly householdServices: readonly HouseholdServiceLine[];
+  /** Items whose category the lease does not pass on to this tenancy (landlord bears them). */
+  readonly excludedByLease: readonly ExcludedByLeaseLine[];
 }
 
 export interface ItemSummary {
@@ -202,6 +213,8 @@ export function computeStatement(input: StatementInput): StatementResult {
   const linesByParty = new Map<string, StatementLine[]>();
   const labourByParty = new Map<string, HouseholdServiceLine[]>();
   const items: ItemSummary[] = [];
+  const excludedByParty = new Map<string, ExcludedByLeaseLine[]>();
+  const tenancyById = new Map(tenancies.map((t) => [t.id, t]));
 
   for (const item of costItems) {
     const reason = exclusionReason(item);
@@ -220,7 +233,21 @@ export function computeStatement(input: StatementInput): StatementResult {
     for (const share of allocation.shares) {
       const key = partyKey(share.party);
       if (share.party.kind === 'landlord') {
-        landlordShare = share.amount;
+        landlordShare = addCents(landlordShare, share.amount);
+        continue;
+      }
+      const agreed = tenancyById.get(share.party.tenancyId)?.agreedCategories;
+      if (agreed !== undefined && !agreed.includes(item.category)) {
+        // Not passed on by this lease: the landlord bears it; the other tenants are unaffected.
+        landlordShare = addCents(landlordShare, share.amount);
+        const excluded = excludedByParty.get(key) ?? [];
+        excluded.push({
+          costItemId: item.id,
+          label: item.label,
+          category: item.category,
+          share: share.amount,
+        });
+        excludedByParty.set(key, excluded);
         continue;
       }
       const lines = linesByParty.get(key) ?? [];
@@ -268,6 +295,7 @@ export function computeStatement(input: StatementInput): StatementResult {
       balance,
       outcome: outcomeOf(balance),
       householdServices: labourByParty.get(partyKey(party)) ?? [],
+      excludedByLease: excludedByParty.get(partyKey(party)) ?? [],
     });
   }
 

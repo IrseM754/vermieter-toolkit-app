@@ -584,3 +584,28 @@ describe('tenancy checks (T-22.16)', () => {
     expect(flagged[0]?.severity).toBe('info');
   });
 });
+
+describe('lease-agreed categories (T-22.4)', () => {
+  it('reports each share the landlord bears because of the lease', () => {
+    const input = {
+      ...base(),
+      tenancies: [
+        makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 10000 }),
+        makeTenancy({
+          id: 'B',
+          unitId: 'u2',
+          start: '2020-01-01',
+          advances: 10000,
+          agreedCategories: ['wasserversorgung'],
+        }),
+      ],
+    };
+    const flagged = validateStatement(input, { today }).filter(
+      (i) => i.code === 'lease.categoryNotAgreed',
+    );
+    // Grundsteuer 500,00 € by area 60:40 → B's 200,00 € go to the landlord
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatchObject({ severity: 'info', tenancyId: 'B', costItemId: 'gs' });
+    expect(flagged[0]?.message).toContain('200,00 €');
+  });
+});

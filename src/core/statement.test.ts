@@ -431,3 +431,52 @@ describe('rulesUsed refinements (T-22.18)', () => {
     ).toContain('LR-06');
   });
 });
+
+describe('lease-agreed categories per tenancy (T-22.4)', () => {
+  // u1 60 m² tenant A, u2 40 m² tenant B, both all year; Grundsteuer 1.000,00 € and
+  // Wasser 500,00 € by area → A 600,00 + 300,00, B 400,00 + 200,00.
+  // B's lease passes on only Grundsteuer → B's 200,00 water share goes to the landlord;
+  // A still pays exactly 300,00 (no redistribution).
+  const input = (bCategories?: string[]) => ({
+    property: makeProperty([
+      { id: 'u1', areaCentiM2: 6000 },
+      { id: 'u2', areaCentiM2: 4000 },
+    ]),
+    period: year(2025),
+    tenancies: [
+      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01' }),
+      makeTenancy({
+        id: 'B',
+        unitId: 'u2',
+        start: '2020-01-01',
+        ...(bCategories ? { agreedCategories: bCategories } : {}),
+      }),
+    ],
+    costItems: [
+      makeCostItem({ id: 'gs', amount: 100000, category: 'grundsteuer' }),
+      makeCostItem({ id: 'w', amount: 50000, category: 'wasserversorgung' }),
+    ],
+  });
+
+  it('moves a non-agreed share to the landlord, not to other tenants', () => {
+    const result = computeStatement(input(['grundsteuer']));
+    if (!result.ok) throw new Error('unexpected problems');
+    const [a, b] = result.tenancies;
+    expect(a?.totalShare).toBe(90000);
+    expect(b?.totalShare).toBe(40000);
+    expect(b?.lines.map((l) => l.costItemId)).toEqual(['gs']);
+    expect(b?.excludedByLease).toEqual([
+      { costItemId: 'w', label: 'Kosten w', category: 'wasserversorgung', share: 20000 },
+    ]);
+    expect(result.landlordTotal).toBe(20000);
+    expect(result.items.find((i) => i.item.id === 'w')?.landlordShare).toBe(20000);
+  });
+
+  it('no list recorded = every category agreed (unchanged behaviour)', () => {
+    const result = computeStatement(input());
+    if (!result.ok) throw new Error('unexpected problems');
+    expect(result.tenancies[1]?.totalShare).toBe(60000);
+    expect(result.tenancies[1]?.excludedByLease).toEqual([]);
+    expect(result.landlordTotal).toBe(0);
+  });
+});

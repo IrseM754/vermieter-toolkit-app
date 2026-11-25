@@ -52,6 +52,7 @@ export interface TenancySpec {
   persons?: number | readonly { from: string; persons: number }[];
   advances?: number | readonly { from: string; monthly: number }[];
   ownUse?: boolean;
+  agreedCategories?: string[];
 }
 
 export function makeTenancy(spec: TenancySpec): Tenancy {
@@ -72,6 +73,7 @@ export function makeTenancy(spec: TenancySpec): Tenancy {
     personCounts: persons,
     advancePayments: advances,
     ...(spec.ownUse === undefined ? {} : { ownUse: spec.ownUse }),
+    ...(spec.agreedCategories === undefined ? {} : { agreedCategories: spec.agreedCategories }),
   });
 }
 

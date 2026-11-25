@@ -463,4 +463,49 @@ export const GOLDEN_CASES: GoldenCaseInput[] = [
       ],
     },
   },
+  {
+    name: '11-heating-split-and-lease-categories',
+    description:
+      'Heating without provider statement: 70 % consumption / 30 % area (LR-07). The lease of tenant b ' +
+      'passes on only Grundsteuer and Heizung, so the Hauswart share of b goes to the landlord (T-22.4). ' +
+      'By hand: a 600,00 + 1.410,00 + 150,00 = 2.160,00 vs advances 2.160,00 → 0; ' +
+      'b 400,00 + 590,00 = 990,00 vs 960,00 → Nachzahlung 30,00; landlord 150,00.',
+    input: {
+      property: property([
+        { id: 'u1', areaCentiM2: 6000 },
+        { id: 'u2', areaCentiM2: 4000 },
+      ]),
+      period: Y2025,
+      tenancies: [
+        tenancy(
+          'a',
+          'u1',
+          '2020-01-01',
+          null,
+          [{ from: '2020-01-01', persons: 2 }],
+          [{ from: '2020-01-01', monthly: 18000 }],
+        ),
+        {
+          ...tenancy(
+            'b',
+            'u2',
+            '2020-01-01',
+            null,
+            [{ from: '2020-01-01', persons: 1 }],
+            [{ from: '2020-01-01', monthly: 8000 }],
+          ),
+          agreedCategories: ['grundsteuer', 'heizung'],
+        },
+      ],
+      costItems: [
+        item('c1', 'grundsteuer', 'Grundsteuer', 100000, { type: 'area' }),
+        item('c2', 'heizung', 'Heizung (eigene Ablesung)', 200000, {
+          type: 'heatingSplit',
+          consumptionPercent: 70,
+          byUnit: { u1: 300, u2: 100 },
+        }),
+        item('c3', 'hauswart', 'Hauswart', 30000, { type: 'units' }),
+      ],
+    },
+  },
 ];

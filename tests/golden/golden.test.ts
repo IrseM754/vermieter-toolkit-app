@@ -56,8 +56,21 @@ if (process.env.UPDATE_GOLDEN === '1') {
 
 describe('golden cases', () => {
   it('there are exactly the expected golden files', () => {
-    expect(GOLDEN_CASES.length).toBe(10);
+    expect(GOLDEN_CASES.length).toBe(11);
     for (const c of GOLDEN_CASES) expect(existsSync(fileFor(c.name))).toBe(true);
+  });
+
+  it('case 11 matches the hand calculation in its description', () => {
+    const file = JSON.parse(
+      readFileSync(fileFor('11-heating-split-and-lease-categories'), 'utf8'),
+    ) as GoldenFile;
+    // Heizung 2.000,00: 1.400,00 by consumption 300:100 → 1.050,00 / 350,00;
+    // 600,00 by area 60:40 → 360,00 / 240,00. Hauswart 300,00 by units → b's 150,00 to landlord.
+    expect(file.expected.tenancies.map((t) => [t.tenancyId, t.totalShare, t.balance])).toEqual([
+      ['a', 216000, 0],
+      ['b', 99000, 3000],
+    ]);
+    expect(file.expected.landlordTotal).toBe(15000);
   });
 
   for (const c of GOLDEN_CASES) {

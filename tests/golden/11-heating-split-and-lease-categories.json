@@ -1,0 +1,134 @@
+{
+  "name": "11-heating-split-and-lease-categories",
+  "description": "Heating without provider statement: 70 % consumption / 30 % area (LR-07). The lease of tenant b passes on only Grundsteuer and Heizung, so the Hauswart share of b goes to the landlord (T-22.4). By hand: a 600,00 + 1.410,00 + 150,00 = 2.160,00 vs advances 2.160,00 → 0; b 400,00 + 590,00 = 990,00 vs 960,00 → Nachzahlung 30,00; landlord 150,00.",
+  "input": {
+    "property": {
+      "id": "p1",
+      "name": "Musterhaus",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt",
+      "units": [
+        {
+          "label": "Wohnung u1",
+          "id": "u1",
+          "areaCentiM2": 6000
+        },
+        {
+          "label": "Wohnung u2",
+          "id": "u2",
+          "areaCentiM2": 4000
+        }
+      ]
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31"
+    },
+    "tenancies": [
+      {
+        "id": "a",
+        "unitId": "u1",
+        "tenantNames": ["Erika Mustermann (a)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 2
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 18000
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "unitId": "u2",
+        "tenantNames": ["Erika Mustermann (b)"],
+        "start": "2020-01-01",
+        "end": null,
+        "personCounts": [
+          {
+            "from": "2020-01-01",
+            "persons": 1
+          }
+        ],
+        "advancePayments": [
+          {
+            "from": "2020-01-01",
+            "monthly": 8000
+          }
+        ],
+        "agreedCategories": ["grundsteuer", "heizung"]
+      }
+    ],
+    "costItems": [
+      {
+        "id": "c1",
+        "category": "grundsteuer",
+        "label": "Grundsteuer",
+        "amount": 100000,
+        "key": {
+          "type": "area"
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c2",
+        "category": "heizung",
+        "label": "Heizung (eigene Ablesung)",
+        "amount": 200000,
+        "key": {
+          "type": "heatingSplit",
+          "consumptionPercent": 70,
+          "byUnit": {
+            "u1": 300,
+            "u2": 100
+          }
+        },
+        "agreedInLease": true
+      },
+      {
+        "id": "c3",
+        "category": "hauswart",
+        "label": "Hauswart",
+        "amount": 30000,
+        "key": {
+          "type": "units"
+        },
+        "agreedInLease": true
+      }
+    ]
+  },
+  "verifiedByHuman": false,
+  "expected": {
+    "tenancies": [
+      {
+        "tenancyId": "a",
+        "lines": {
+          "c1": 60000,
+          "c2": 141000,
+          "c3": 15000
+        },
+        "totalShare": 216000,
+        "advances": 216000,
+        "balance": 0
+      },
+      {
+        "tenancyId": "b",
+        "lines": {
+          "c1": 40000,
+          "c2": 59000
+        },
+        "totalShare": 99000,
+        "advances": 96000,
+        "balance": 3000
+      }
+    ],
+    "landlordTotal": 15000
+  }
+}

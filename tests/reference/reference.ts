@@ -23,6 +23,7 @@ export interface RefTenancy {
   end: string | null;
   personCounts: { from: string; persons: number }[];
   ownUse?: boolean;
+  agreedCategories?: string[];
   advancePayments: { from: string; monthly: number }[];
 }
 export type RefParty = { kind: 'tenancy'; tenancyId: string } | { kind: 'landlord' };
@@ -100,6 +101,13 @@ function valueOn<T extends { from: string }>(entries: T[], day: string): T | und
   for (const e of entries)
     if (e.from <= day && (found === undefined || e.from > found.from)) found = e;
   return found;
+}
+
+/** True when the tenancy's lease lists categories and this one is not among them. */
+function leaseExcludes(input: RefInput, partyName: string, category: string): boolean {
+  if (!partyName.startsWith('tenancy:')) return false;
+  const t = input.tenancies.find((x) => `tenancy:${x.id}` === partyName);
+  return t?.agreedCategories !== undefined && !t.agreedCategories.includes(category);
 }
 
 function partyId(t: RefTenancy | undefined): string {
@@ -182,7 +190,7 @@ export function referenceStatement(input: RefInput): RefResult {
           if (!active || t.ownUse === true)
             throw new Error('reference: fixed amount for a tenancy without days in the period');
         }
-        if (id === 'landlord') landlordTotal += amount;
+        if (id === 'landlord' || leaseExcludes(input, id, item.category)) landlordTotal += amount;
         else add(id, item.id, amount);
       }
       continue;
@@ -217,7 +225,8 @@ export function referenceStatement(input: RefInput): RefResult {
         parties.map((p) => weightByParty.get(p) ?? 0n),
       );
       parties.forEach((p, i) => {
-        if (p === 'landlord') landlordTotal += amounts[i] ?? 0;
+        if (p === 'landlord' || leaseExcludes(input, p, item.category))
+          landlordTotal += amounts[i] ?? 0;
         else add(p, item.id, amounts[i] ?? 0);
       });
     }

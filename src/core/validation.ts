@@ -601,6 +601,20 @@ function checkLateNachzahlungen(
     }));
 }
 
+/** T-22.4: shares the landlord bears because a lease does not pass the category on. */
+function checkExcludedByLease(statements: readonly TenancyStatement[]): ValidationIssue[] {
+  return statements.flatMap((s) =>
+    s.excludedByLease.map((line) => ({
+      severity: 'info' as const,
+      code: 'lease.categoryNotAgreed',
+      message: `„${line.label}“: Laut Mietvertrag nicht auf ${s.tenancy.tenantNames.join(', ')} umlegbar. Den Anteil von ${formatEuro(line.share)} tragen Sie selbst; die anderen Mieter zahlen dadurch nicht mehr.`,
+      rules: ['LR-01'] as RuleId[],
+      tenancyId: s.tenancy.id,
+      costItemId: line.costItemId,
+    })),
+  );
+}
+
 const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 
 export function validateStatement(
@@ -617,7 +631,11 @@ export function validateStatement(
   ];
   const result = computeStatement(input);
   if (!result.ok) issues.push(...result.problems.map((p) => problemToIssue(p, input)));
-  else issues.push(...checkLateNachzahlungen(result.tenancies, input.period, options.today));
+  else
+    issues.push(
+      ...checkLateNachzahlungen(result.tenancies, input.period, options.today),
+      ...checkExcludedByLease(result.tenancies),
+    );
   return issues
     .map((issue, index) => ({ issue, index }))
     .sort(
