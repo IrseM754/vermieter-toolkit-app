@@ -38,7 +38,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 ## Phase 2 — Storage
 - [x] T-30 Dexie schema + repository layer for all domain entities; versioned migrations
 - [x] T-31 Backup export/import (JSON, zod-validated, schema version), round-trip tests
-- [ ] T-32 Sample-data generator (fake "Musterstraße" building, 3 units, realistic costs)
+- [x] T-32 Sample-data generator (fake "Musterstraße" building, 3 units, realistic costs)
 
 ## Phase 3 — UI (German)
 - [ ] T-40 App shell, routing, layout, design tokens; Playwright set up with one smoke test
