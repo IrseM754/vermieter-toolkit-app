@@ -508,4 +508,54 @@ export const GOLDEN_CASES: GoldenCaseInput[] = [
       ],
     },
   },
+  {
+    name: '12-household-services-labour',
+    description:
+      'LR-09 labour shares. Garden by area with vacancy from 01.07. (b 181 days), Hauswart as fixed ' +
+      'amounts (labour split by amounts). By hand: Garden a 720,00 / b 238,03 / landlord 241,97, ' +
+      'labour a 600,00 / b 198,36; Hauswart labour a 333,33 / b 166,67. ' +
+      'a 1.220,00 vs 1.200,00 → 20,00; b 488,03 vs 480,00 → 8,03; landlord 391,97.',
+    input: {
+      property: property([
+        { id: 'u1', areaCentiM2: 6000 },
+        { id: 'u2', areaCentiM2: 4000 },
+      ]),
+      period: Y2025,
+      tenancies: [
+        tenancy(
+          'a',
+          'u1',
+          '2020-01-01',
+          null,
+          [{ from: '2020-01-01', persons: 1 }],
+          [{ from: '2020-01-01', monthly: 10000 }],
+        ),
+        tenancy(
+          'b',
+          'u2',
+          '2020-01-01',
+          '2025-06-30',
+          [{ from: '2020-01-01', persons: 1 }],
+          [{ from: '2020-01-01', monthly: 8000 }],
+        ),
+      ],
+      costItems: [
+        {
+          ...item('c1', 'gartenpflege', 'Gartenpflege', 120000, { type: 'area' }),
+          householdServicesLabour: 100000,
+        },
+        {
+          ...item('c2', 'hauswart', 'Hauswart', 90000, {
+            type: 'fixedAmounts',
+            amounts: [
+              { party: { kind: 'tenancy', tenancyId: 'a' }, amount: 50000 },
+              { party: { kind: 'tenancy', tenancyId: 'b' }, amount: 25000 },
+              { party: { kind: 'landlord' }, amount: 15000 },
+            ],
+          }),
+          householdServicesLabour: 60000,
+        },
+      ],
+    },
+  },
 ];

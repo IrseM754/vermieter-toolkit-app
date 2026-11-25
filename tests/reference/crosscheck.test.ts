@@ -43,6 +43,7 @@ const arbItems = fc.array(
     key: arbKey,
     category: fc.constantFrom('grundsteuer', 'wasserversorgung', 'heizung', 'verwaltung'),
     agreedInLease: fc.boolean(),
+    labourPercent: fc.option(fc.integer({ min: 0, max: 100 })),
   }),
   { minLength: 1, maxLength: 6 },
 );
@@ -78,10 +79,18 @@ describe('core and reference agree on random scenarios', () => {
               },
               period,
               tenancies,
-              costItems: items.map((it, i) => ({
+              costItems: items.map(({ labourPercent, ...it }, i) => ({
                 id: `c${String(i)}`,
                 label: `K${String(i)}`,
                 ...it,
+                // LR-09 labour part: a share of the absolute amount, so it never exceeds the item
+                ...(labourPercent === null
+                  ? {}
+                  : {
+                      householdServicesLabour: Math.floor(
+                        (Math.abs(it.amount) * labourPercent) / 100,
+                      ),
+                    }),
               })),
               ...(firstPaying ? { advancesReceived: { [firstPaying.id]: received } } : {}),
             };
@@ -108,6 +117,13 @@ describe('core and reference agree on random scenarios', () => {
                 totalShare: t.totalShare,
                 advances: t.advances.credited,
                 balance: t.balance,
+                ...(t.householdServices.length > 0
+                  ? {
+                      householdServices: Object.fromEntries(
+                        t.householdServices.map((h) => [h.costItemId, h.amount as number]),
+                      ),
+                    }
+                  : {}),
               })),
             ).toEqual(reference.tenancies);
           },

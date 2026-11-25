@@ -39,6 +39,7 @@ export interface RefCostItem {
   amount: number;
   key: RefKey;
   agreedInLease: boolean;
+  householdServicesLabour?: number;
 }
 export interface RefInput {
   property: { units: RefUnit[] };
@@ -54,6 +55,8 @@ export interface RefTenancyResult {
   totalShare: number;
   advances: number;
   balance: number;
+  /** LR-09 labour share per cost item; only present when some item has a labour part. */
+  householdServices?: Record<string, number>;
 }
 export interface RefResult {
   tenancies: RefTenancyResult[];
@@ -174,14 +177,22 @@ export function referenceStatement(input: RefInput): RefResult {
   };
   let landlordTotal = 0;
 
+  const labourShares = new Map<string, Map<string, number>>(); // party → costItemId → cents
+
   for (const item of input.costItems) {
     if (NON_ALLOCATABLE.has(item.category) || !item.agreedInLease) {
       landlordTotal += item.amount;
       continue;
     }
+    // Step 1: amount per party (insertion order = order of first appearance).
+    const amountByParty = new Map<string, number>();
+    const bump = (party: string, cents: number) =>
+      amountByParty.set(party, (amountByParty.get(party) ?? 0) + cents);
+    // Weights per party, only for a single weighted key (used again for the LR-09 split).
+    let weightsForLabour: Map<string, bigint> | null = null;
+
     if (item.key.type === 'fixedAmounts') {
       for (const { party, amount } of item.key.amounts) {
-        const id = party.kind === 'landlord' ? 'landlord' : `tenancy:${party.tenancyId}`;
         if (party.kind === 'tenancy') {
           const t = input.tenancies.find((x) => x.id === party.tenancyId);
           const active =
@@ -190,45 +201,71 @@ export function referenceStatement(input: RefInput): RefResult {
           if (!active || t.ownUse === true)
             throw new Error('reference: fixed amount for a tenancy without days in the period');
         }
-        if (id === 'landlord' || leaseExcludes(input, id, item.category)) landlordTotal += amount;
-        else add(id, item.id, amount);
+        bump(party.kind === 'landlord' ? 'landlord' : `tenancy:${party.tenancyId}`, amount);
       }
-      continue;
-    }
-    // Manual heating: split into consumption part and area part first, then each part day by day.
-    const jobs: { key: RefKey; amount: number }[] =
-      item.key.type === 'heatingSplit'
-        ? (() => {
-            const pct = item.key.consumptionPercent;
-            const [c = 0, a = 0] = hamilton(item.amount, [BigInt(pct), BigInt(100 - pct)]);
-            return [
-              { key: { type: 'consumption' as const, byUnit: item.key.byUnit }, amount: c },
-              { key: { type: 'area' as const }, amount: a },
-            ];
-          })()
-        : [{ key: item.key, amount: item.amount }];
+    } else {
+      // Manual heating: split into consumption part and area part first, then each part day by day.
+      const jobs: { key: RefKey; amount: number }[] =
+        item.key.type === 'heatingSplit'
+          ? (() => {
+              const pct = item.key.consumptionPercent;
+              const [c = 0, a = 0] = hamilton(item.amount, [BigInt(pct), BigInt(100 - pct)]);
+              return [
+                { key: { type: 'consumption' as const, byUnit: item.key.byUnit }, amount: c },
+                { key: { type: 'area' as const }, amount: a },
+              ];
+            })()
+          : [{ key: item.key, amount: item.amount }];
 
-    for (const job of jobs) {
-      // Day by day: accumulate quantity-days per party, in order of first appearance per unit.
-      const weightByParty = new Map<string, bigint>();
-      for (const unit of input.property.units) {
-        for (const day of days) {
-          const occupant = occupantOn(day, unit.id, input.tenancies);
-          const persons = occupant ? (valueOn(occupant.personCounts, day)?.persons ?? 0) : 0;
-          const id = partyId(occupant);
-          weightByParty.set(id, (weightByParty.get(id) ?? 0n) + quantity(job.key, unit, persons));
+      for (const job of jobs) {
+        // Day by day: accumulate quantity-days per party, in order of first appearance per unit.
+        const weightByParty = new Map<string, bigint>();
+        for (const unit of input.property.units) {
+          for (const day of days) {
+            const occupant = occupantOn(day, unit.id, input.tenancies);
+            const persons = occupant ? (valueOn(occupant.personCounts, day)?.persons ?? 0) : 0;
+            const id = partyId(occupant);
+            weightByParty.set(id, (weightByParty.get(id) ?? 0n) + quantity(job.key, unit, persons));
+          }
         }
+        const parties = [...weightByParty.keys()];
+        const amounts = hamilton(
+          job.amount,
+          parties.map((p) => weightByParty.get(p) ?? 0n),
+        );
+        parties.forEach((p, i) => {
+          bump(p, amounts[i] ?? 0);
+        });
+        if (jobs.length === 1) weightsForLabour = weightByParty;
       }
-      const parties = [...weightByParty.keys()];
-      const amounts = hamilton(
-        job.amount,
-        parties.map((p) => weightByParty.get(p) ?? 0n),
+    }
+
+    // Step 2 (LR-09): split the labour part in the same proportions as the item: by the key's
+    // weights for a single weighted key, otherwise by the absolute amounts per party.
+    const labour = item.householdServicesLabour ?? 0;
+    if (labour > 0) {
+      const parties = [...amountByParty.keys()];
+      const basis = parties.map((p) =>
+        weightsForLabour
+          ? (weightsForLabour.get(p) ?? 0n)
+          : BigInt(Math.abs(amountByParty.get(p) ?? 0)),
       );
-      parties.forEach((p, i) => {
-        if (p === 'landlord' || leaseExcludes(input, p, item.category))
-          landlordTotal += amounts[i] ?? 0;
-        else add(p, item.id, amounts[i] ?? 0);
-      });
+      if (basis.some((w) => w > 0n)) {
+        const parts = hamilton(labour, basis);
+        parties.forEach((p, i) => {
+          const m = labourShares.get(p) ?? new Map<string, number>();
+          m.set(item.id, parts[i] ?? 0);
+          labourShares.set(p, m);
+        });
+      }
+    }
+
+    // Step 3: book the amounts. Landlord, or a lease that does not pass this category on → landlord.
+    for (const [party, cents] of amountByParty) {
+      if (party === 'landlord' || leaseExcludes(input, party, item.category)) {
+        landlordTotal += cents;
+        labourShares.get(party)?.delete(item.id); // no tax line for a share the tenant never pays
+      } else add(party, item.id, cents);
     }
   }
 
@@ -258,12 +295,16 @@ export function referenceStatement(input: RefInput): RefResult {
     const lineMap = shares.get(`tenancy:${t.id}`) ?? new Map<string, number>();
     const lines = Object.fromEntries(lineMap);
     const totalShare = [...lineMap.values()].reduce((a, b) => a + b, 0);
+    const labourMap = labourShares.get(`tenancy:${t.id}`);
     tenancies.push({
       tenancyId: t.id,
       lines,
       totalShare,
       advances,
       balance: totalShare - advances,
+      ...(labourMap && labourMap.size > 0
+        ? { householdServices: Object.fromEntries(labourMap) }
+        : {}),
     });
   }
 

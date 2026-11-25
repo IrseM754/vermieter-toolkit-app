@@ -30,6 +30,13 @@ function coreResult(input: GoldenCaseInput['input']): RefResult {
       totalShare: t.totalShare,
       advances: t.advances.credited,
       balance: t.balance,
+      ...(t.householdServices.length > 0
+        ? {
+            householdServices: Object.fromEntries(
+              t.householdServices.map((h) => [h.costItemId, h.amount as number]),
+            ),
+          }
+        : {}),
     })),
     landlordTotal: result.landlordTotal,
   };
@@ -56,7 +63,7 @@ if (process.env.UPDATE_GOLDEN === '1') {
 
 describe('golden cases', () => {
   it('there are exactly the expected golden files', () => {
-    expect(GOLDEN_CASES.length).toBe(11);
+    expect(GOLDEN_CASES.length).toBe(12);
     for (const c of GOLDEN_CASES) expect(existsSync(fileFor(c.name))).toBe(true);
   });
 
@@ -71,6 +78,31 @@ describe('golden cases', () => {
       ['b', 99000, 3000],
     ]);
     expect(file.expected.landlordTotal).toBe(15000);
+  });
+
+  it('case 12 matches the hand calculation in its description (LR-09)', () => {
+    const file = JSON.parse(
+      readFileSync(fileFor('12-household-services-labour'), 'utf8'),
+    ) as GoldenFile;
+    expect(file.expected.tenancies).toEqual([
+      {
+        tenancyId: 'a',
+        lines: { c1: 72000, c2: 50000 },
+        totalShare: 122000,
+        advances: 120000,
+        balance: 2000,
+        householdServices: { c1: 60000, c2: 33333 },
+      },
+      {
+        tenancyId: 'b',
+        lines: { c1: 23803, c2: 25000 },
+        totalShare: 48803,
+        advances: 48000,
+        balance: 803,
+        householdServices: { c1: 19836, c2: 16667 },
+      },
+    ]);
+    expect(file.expected.landlordTotal).toBe(39197);
   });
 
   for (const c of GOLDEN_CASES) {
