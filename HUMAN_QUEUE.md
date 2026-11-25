@@ -122,3 +122,13 @@ default for non-heating costs?
 My default if you don't answer: T-22.13b stays blocked; amounts are entered as the share for the
 billing period, as now.
 Answer:
+
+### #12 [open] .claude/settings.json is missing in the new project folder  (2026-11-25)
+Context: When the session moved to Documents\vermieter-toolkit-app, the app copied the files but
+deliberately skipped .claude/ (permission settings). I restored the git history (.git) myself and
+reinstalled node_modules, but I did not restore .claude/settings.json, because that changes what
+Claude may do without asking. git status therefore shows it as deleted; I never commit that deletion.
+Question / what I need: Restore it yourself if you want it (git checkout -- .claude/settings.json),
+ideally adding "Agent" next to "Task" (see #9).
+My default if you don't answer: leave it missing and keep excluding it from commits.
+Answer:

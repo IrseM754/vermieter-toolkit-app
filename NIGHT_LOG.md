@@ -22,3 +22,14 @@ Blocked: none new. Open questions: HUMAN_QUEUE #1–#10 (new: #10 MEA sum severi
 Tests: 334 passing, coverage of src/core: 98.68 % statements, 94.92 % branches
 Notes for Wakom: Project moved from the session folder to Documents\vermieter-toolkit-app (Documents\vermieter-toolkit is still the untouched starter kit).
 Next up: T-22.10b, T-22.11, T-22.12, T-22.13, then Phase 3 UI (T-40)
+
+## 2026-11-25 ~10:24–10:40
+Done: moved project to Documents\vermieter-toolkit-app; restored .git and node_modules (pre-commit hook active again)
+Done: T-22.10b LR-09 labour split in the reference + golden case 12; T-22.13a consumption readings per tenancy (§ 9b HeizkostenV)
+Done: T-22.12 readable key basis per line (lineBasis.ts) + landlord/recipient addresses + statement date
+Done: T-22.11 golden case 13 (non-calendar, across 29.02.) with hand-pinned totals; weights + validation property tests
+Done: T-40 app shell (HashRouter, wizard skeleton, About/privacy, design tokens) + npm run e2e with 5 Playwright tests incl. a no-foreign-requests check
+Blocked: T-22.13b invoice-period pro-rata — needs LR-16 (→ HUMAN_QUEUE #11)
+Tests: 365 unit/property + 5 e2e passing, coverage of src/core: 97.06 % statements, 93.03 % branches
+Notes for Wakom: .claude/settings.json was not copied by the move and is not restored (→ #12). New legal rule LR-16 is from memory, marked VERIFY (→ #11).
+Next up: T-41 Objekt & Einheiten screens, T-42 Mietverhältnisse, T-43 Kosten erfassen
