@@ -36,7 +36,12 @@ import {
 } from './legal/constants';
 import { formatEuro, type Cents } from './money';
 import { buildOccupancy, findOccupancyProblems } from './occupancy';
-import { computeStatement, exclusionReason, type StatementProblem } from './statement';
+import {
+  computeStatement,
+  exclusionReason,
+  type StatementProblem,
+  type TenancyStatement,
+} from './statement';
 
 export type Severity = 'error' | 'warn' | 'info';
 
@@ -114,6 +119,16 @@ function checkPeriod(period: DateInterval): ValidationIssue[] {
 }
 
 function checkDeadline(period: DateInterval, today: IsoDate): ValidationIssue[] {
+  if (today <= period.end) {
+    return [
+      {
+        severity: 'error',
+        code: 'period.notEnded',
+        message: `Der Abrechnungszeitraum endet erst am ${formatGermanDate(period.end)}. Eine Abrechnung ist erst danach möglich, wenn alle Kosten des Zeitraums feststehen.`,
+        rules: ['LR-02'],
+      },
+    ];
+  }
   const deadline = statementDeadline(period);
   const warnFrom = addMonthsClamped(deadline, -DEADLINE_WARNING_MONTHS_BEFORE);
   const date = formatGermanDate(deadline);
@@ -504,6 +519,28 @@ function checkStructure(input: StatementInput): ValidationIssue[] {
   return issues;
 }
 
+/**
+ * LR-03 (T-22.14): after the deadline a Nachforderung is excluded unless the landlord is not
+ * responsible for the delay. We cannot judge that, so each affected tenancy is flagged instead of
+ * silently capping the amount.
+ */
+function checkLateNachzahlungen(
+  statements: readonly TenancyStatement[],
+  period: DateInterval,
+  today: IsoDate,
+): ValidationIssue[] {
+  if (today <= statementDeadline(period)) return [];
+  return statements
+    .filter((s) => s.outcome === 'nachzahlung')
+    .map((s) => ({
+      severity: 'warn',
+      code: 'deadline.nachzahlungExcluded',
+      message: `Nachzahlung von ${formatEuro(s.balance)} für ${s.tenancy.tenantNames.join(', ')}: Nach Ablauf der Frist ist sie ausgeschlossen, außer Sie haben die Verspätung nicht zu vertreten.`,
+      rules: ['LR-03', 'LR-14'],
+      tenancyId: s.tenancy.id,
+    }));
+}
+
 const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 
 export function validateStatement(
@@ -519,6 +556,7 @@ export function validateStatement(
   ];
   const result = computeStatement(input);
   if (!result.ok) issues.push(...result.problems.map((p) => problemToIssue(p, input)));
+  else issues.push(...checkLateNachzahlungen(result.tenancies, input.period, options.today));
   return issues
     .map((issue, index) => ({ issue, index }))
     .sort(

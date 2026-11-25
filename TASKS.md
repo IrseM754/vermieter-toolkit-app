@@ -38,8 +38,8 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       assert tenants + landlord = included items in computeStatement; same fix in the reference
 - [x] T-22.2 [high] Unique ids for units, tenancies and cost items in statementInputSchema
 - [x] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
-  - [ ] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
       for heating; tie consumptionSharePercent to the key
+  - [ ] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
 - [ ] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
 - [x] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
 - [x] T-22.6 [med, LR-03/14] Use the earlier (conservative) deadline until LR-14 is confirmed
@@ -55,7 +55,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and
       recipient address fields + statement date
 - [ ] T-22.13 [med] Cost invoice period with day-based pro-rata; consumption per tenancy
-- [ ] T-22.14 [med] Deadline passed: cap/flag Nachzahlung per tenancy; error for periods not yet ended
+- [x] T-22.14 [med] Deadline passed: cap/flag Nachzahlung per tenancy; error for periods not yet ended
 - [ ] T-22.15 [low-med, UX] Rewrite validation messages (names instead of ids, grammar, key-specific
       texts); revisit MEA-sum and not-agreed severities
 - [ ] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,

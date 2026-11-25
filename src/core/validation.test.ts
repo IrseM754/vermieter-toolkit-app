@@ -83,6 +83,36 @@ describe('deadline (LR-03)', () => {
     const passed = validateStatement(base(), { today: d('2027-01-01') });
     expect(codes(passed)).toContain('deadline.passed');
     expect(canFinalize(passed)).toBe(true); // a credit must still be paid out
+    // base() ends in Guthaben for both tenancies → no Nachzahlung flag
+    expect(codes(passed)).not.toContain('deadline.nachzahlungExcluded');
+  });
+
+  it('after the deadline flags each tenancy with a Nachzahlung (T-22.14)', () => {
+    // 3600,00 € by area 60:40 → A 2160,00, B 1440,00; advances 1200,00 each
+    // → A owes 960,00, B owes 240,00
+    const input = {
+      ...base(),
+      costItems: [makeCostItem({ id: 'gs', amount: 360000, label: 'Grundsteuer' })],
+    };
+    const late = validateStatement(input, { today: d('2027-01-01') });
+    const flagged = late.filter((i) => i.code === 'deadline.nachzahlungExcluded');
+    expect(flagged.map((i) => i.tenancyId)).toEqual(['A', 'B']);
+    expect(flagged[0]?.message).toContain('960,00 €');
+    expect(flagged[0]?.severity).toBe('warn');
+    const onTime = validateStatement(input, { today: d('2026-12-31') });
+    expect(codes(onTime)).not.toContain('deadline.nachzahlungExcluded');
+  });
+
+  it('a period that has not ended yet is an error (T-22.14)', () => {
+    for (const today of [d('2025-06-30'), d('2025-12-31')]) {
+      const issues = validateStatement(base(), { today });
+      expect(codes(issues)).toContain('period.notEnded');
+      expect(codes(issues)).not.toContain('deadline.info');
+      expect(canFinalize(issues)).toBe(false);
+    }
+    expect(codes(validateStatement(base(), { today: d('2026-01-01') }))).not.toContain(
+      'period.notEnded',
+    );
   });
 });
 
