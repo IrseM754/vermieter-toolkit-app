@@ -609,3 +609,71 @@ describe('lease-agreed categories (T-22.4)', () => {
     expect(flagged[0]?.message).toContain('200,00 €');
   });
 });
+
+describe('readable messages (T-22.15)', () => {
+  const find = (issues: readonly ValidationIssue[], code: string) =>
+    issues.find((i) => i.code === code);
+
+  it('overlap names the unit and both tenants, not ids', () => {
+    const input = {
+      ...base(),
+      tenancies: [
+        ...base().tenancies,
+        makeTenancy({ id: 'C', unitId: 'u1', start: '2025-03-01', end: '2025-04-30' }),
+      ],
+    };
+    const issue = find(validateStatement(input, { today }), 'tenancy.overlap');
+    expect(issue?.message).toContain('„Einheit u1“');
+    expect(issue?.message).toContain('Mieter A');
+    expect(issue?.message).toContain('Mieter C');
+  });
+
+  it('"nobody has a share" explains the key that was used', () => {
+    const noPersons = {
+      ...base(),
+      tenancies: [
+        makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', persons: 0 }),
+        makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01', persons: 0 }),
+      ],
+      costItems: [makeCostItem({ id: 'm', amount: 100, key: { type: 'persons' } })],
+    };
+    expect(find(validateStatement(noPersons, { today }), 'key.allZero')?.message).toContain(
+      'keine Einheit Personen',
+    );
+    const noConsumption = {
+      ...base(),
+      costItems: [
+        makeCostItem({
+          id: 'w',
+          amount: 100,
+          key: { type: 'consumption', byUnit: { u1: 0, u2: 0 } },
+        }),
+      ],
+    };
+    expect(find(validateStatement(noConsumption, { today }), 'key.allZero')?.message).toContain(
+      'Verbrauchswerte sind 0',
+    );
+  });
+
+  it('missing key value names the unit', () => {
+    const input = {
+      ...base(),
+      costItems: [
+        makeCostItem({ id: 'w', amount: 100, key: { type: 'consumption', byUnit: { u1: 5 } } }),
+      ],
+    };
+    expect(find(validateStatement(input, { today }), 'key.missingUnitValue')?.message).toContain(
+      '„Einheit u2“',
+    );
+  });
+
+  it('an item not agreed in the lease is a warning with its amount (landlord loses money)', () => {
+    const input = {
+      ...base(),
+      costItems: [makeCostItem({ id: 'x', amount: 12345, agreedInLease: false })],
+    };
+    const issue = find(validateStatement(input, { today }), 'cost.notAgreedInLease');
+    expect(issue?.severity).toBe('warn');
+    expect(issue?.message).toContain('123,45 €');
+  });
+});

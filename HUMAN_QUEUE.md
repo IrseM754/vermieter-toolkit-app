@@ -100,3 +100,14 @@ Question / what I need: Please add "Agent" to the allow-list yourself if you wan
 phase reviews.
 My default if you don't answer: leave settings unchanged; an overnight run may stall at the prompt.
 Answer:
+
+### #10 [open] MEA sum mismatch: warning or error?  (task T-22.15, 2026-11-25)
+Context: When a cost item uses the MEA key and the units entered do not add up to the total MEA of
+the building, the app warns (property.meaSumMismatch). If the amount entered is the whole
+building's cost, the recorded units pay for the missing ones (too much for tenants). If the amount
+is already the owner's share from the WEG Hausgeldabrechnung, distributing it over the recorded
+units is right.
+Question / what I need: Which way will landlords usually enter WEG costs? Should the app ask
+"Gesamtkosten des Hauses oder Ihr Anteil laut Hausgeldabrechnung?" per item?
+My default if you don't answer: keep it a warning; plan that question for the Phase 3 cost form.
+Answer:

@@ -57,7 +57,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       recipient address fields + statement date
 - [ ] T-22.13 [med] Cost invoice period with day-based pro-rata; consumption per tenancy
 - [x] T-22.14 [med] Deadline passed: cap/flag Nachzahlung per tenancy; error for periods not yet ended
-- [ ] T-22.15 [low-med, UX] Rewrite validation messages (names instead of ids, grammar, key-specific
+- [x] T-22.15 [low-med, UX] Rewrite validation messages (names instead of ids, grammar, key-specific
       texts); revisit MEA-sum and not-agreed severities
 - [x] T-22.16 [low-med] Validations: 0-person tenancies on persons key, tenancies outside period,
       consumptionSharePercent on non-heating, YoY per category sum incl. drops

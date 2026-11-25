@@ -213,9 +213,9 @@ function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] 
     if (!item.agreedInLease) {
       issues.push({
         ...ref,
-        severity: 'info',
+        severity: 'warn',
         code: 'cost.notAgreedInLease',
-        message: `${name} ist nicht als im Mietvertrag vereinbart markiert und wird daher nicht umgelegt.`,
+        message: `${name} (${formatEuro(item.amount)}) ist als „nicht im Mietvertrag vereinbart“ markiert. Sie tragen diese Kosten selbst. Falls der Mietvertrag sie doch nennt, bitte die Markierung ändern.`,
         rules: ['LR-01'],
       });
     }
@@ -362,6 +362,33 @@ function checkFixedAmountsVacancy(input: StatementInput): ValidationIssue[] {
     }));
 }
 
+function unitName(input: StatementInput, unitId: string): string {
+  const unit = input.property.units.find((u) => u.id === unitId);
+  return unit ? `„${unit.label}“` : 'eine nicht (mehr) vorhandene Einheit';
+}
+
+function tenantName(input: StatementInput, tenancyId: string): string {
+  const tenancy = input.tenancies.find((t) => t.id === tenancyId);
+  return tenancy ? tenancy.tenantNames.join(', ') : 'ein nicht vorhandenes Mietverhältnis';
+}
+
+/** "Nobody has a share" explained for the key that was used (T-22.15). */
+function allZeroReason(item: CostItem | undefined): string {
+  switch (item?.key.type) {
+    case 'persons':
+      return 'Im Abrechnungszeitraum sind für keine Einheit Personen erfasst.';
+    case 'consumption':
+    case 'heatingSplit':
+      return 'Alle Verbrauchswerte sind 0. Bitte die Zählerstände bzw. Verbrauchswerte eintragen.';
+    case 'customRatio':
+      return 'Alle Anteile des eigenen Schlüssels sind 0.';
+    case 'mea':
+      return 'Alle Miteigentumsanteile sind 0.';
+    default:
+      return 'Nach diesem Schlüssel hat niemand einen Anteil.';
+  }
+}
+
 function problemToIssue(problem: StatementProblem, input: StatementInput): ValidationIssue {
   if (problem.kind === 'occupancy') {
     const p = problem.problem;
@@ -369,7 +396,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
       return {
         severity: 'error',
         code: 'tenancy.unknownUnit',
-        message: `Ein Mietverhältnis verweist auf eine unbekannte Einheit (${p.unitId}).`,
+        message: `Das Mietverhältnis von ${tenantName(input, p.tenancyId)} ist keiner vorhandenen Einheit zugeordnet. Bitte die Wohnung im Mietverhältnis auswählen.`,
         rules: [],
         tenancyId: p.tenancyId,
       };
@@ -377,7 +404,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
     return {
       severity: 'error',
       code: 'tenancy.overlap',
-      message: `Zwei Mietverhältnisse überschneiden sich in derselben Einheit (${formatGermanDate(p.from)}–${formatGermanDate(p.to)}).`,
+      message: `In ${unitName(input, p.unitId)} überschneiden sich die Mietverhältnisse von ${tenantName(input, p.tenancyIds[0])} und ${tenantName(input, p.tenancyIds[1])} (${formatGermanDate(p.from)}–${formatGermanDate(p.to)}). Bitte Ein- und Auszugsdaten prüfen.`,
       rules: [],
       unitId: p.unitId,
     };
@@ -392,7 +419,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.missingMea',
-        message: `${name}: Für eine Einheit fehlen die Miteigentumsanteile (MEA).`,
+        message: `${name}: Für ${unitName(input, p.unitId)} fehlen die Miteigentumsanteile (MEA).`,
         rules: [],
         unitId: p.unitId,
       };
@@ -401,7 +428,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.missingUnitValue',
-        message: `${name}: Für eine Einheit fehlt der Wert im Verteilerschlüssel.`,
+        message: `${name}: Für ${unitName(input, p.unitId)} fehlt der Wert im Verteilerschlüssel.`,
         rules: [],
         unitId: p.unitId,
       };
@@ -410,7 +437,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.unknownUnit',
-        message: `${name}: Der Verteilerschlüssel verweist auf eine unbekannte Einheit.`,
+        message: `${name}: Der Verteilerschlüssel enthält einen Wert für eine Einheit, die es im Objekt nicht gibt.`,
         rules: [],
         unitId: p.unitId,
       };
@@ -419,7 +446,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.allZero',
-        message: `${name}: Nach diesem Schlüssel hat niemand einen Anteil (z. B. Personenschlüssel, aber keine Personen erfasst).`,
+        message: `${name}: ${allZeroReason(item)}`,
         rules: ['LR-11'],
       };
     case 'fixedAmountsMismatch':
@@ -435,7 +462,7 @@ function problemToIssue(problem: StatementProblem, input: StatementInput): Valid
         ...ref,
         severity: 'error',
         code: 'key.fixedAmountsUnknownTenancy',
-        message: `${name}: Ein Einzelbetrag ist einem Mietverhältnis zugeordnet, das es nicht gibt oder das im Abrechnungszeitraum nicht bestand. Dieser Betrag würde sonst auf keiner Abrechnung erscheinen.`,
+        message: `${name}: Ein Einzelbetrag ist ${tenantName(input, p.tenancyId)} zugeordnet, aber dieses Mietverhältnis bestand im Abrechnungszeitraum nicht (oder ist Eigennutzung). Der Betrag würde auf keiner Abrechnung erscheinen.`,
         rules: [],
         tenancyId: p.tenancyId,
       };
