@@ -148,7 +148,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
   - [ ] T-54.19 (L19) DIN 5008 form B address positions for window envelopes
   - [x] T-54.20 (L20) File names: unit label, full period, Unicode letters
-  - [ ] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick
+  - [x] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick
   - [x] T-54.22 (L22) PdfStep: compare letter fields, not references, before saving
   - [x] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
   - [x] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
@@ -156,7 +156,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.26 (L26) BackupPage: revoke the object URL after a delay
   - [x] T-54.27 (L27) Coverage thresholds in vitest config; clarify the 95 % metric
   - [x] T-54.28 (L28) Demo: landlord name different from the tenants
-  - [ ] T-54.29 (L29) While rules are VERIFY: confirm before creating final PDFs
+  - [x] T-54.29 (L29) While rules are VERIFY: confirm before creating final PDFs
   - [x] T-54.30 (L30) Unit test: PDF definition contains no http URLs, images or remote fonts
 - [x] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
 

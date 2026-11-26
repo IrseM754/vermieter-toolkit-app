@@ -7,6 +7,7 @@ import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefin
 import { downloadPdf } from '../../pdf/renderPdf';
 import { buildStatementDocument, DEFAULT_LETTER } from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
+import { unverifiedRules } from '../../core/legal/constants';
 import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { CheckboxField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
@@ -44,6 +45,8 @@ export function PdfStep({
   const [status, setStatus] = useState<string>();
   const [letter, setLetter] = useState<LetterValues>(() => initialDraft.letter ?? DEFAULT_LETTER);
   const objectionNote = letter.objectionNote === true;
+  const [created, setCreated] = useState<ReadonlySet<string>>(new Set());
+  const [rulesAcknowledged, setRulesAcknowledged] = useState(false);
   const data = useLoad(
     async () => computeStatement(await repository.loadStatementInput(initialDraft.id)),
     `pdf/${initialDraft.id}`,
@@ -67,7 +70,8 @@ export function PdfStep({
     );
   }
 
-  async function download(statement: TenancyStatement) {
+  /** Creates one PDF per given tenancy statement (one or all, T-54.21). */
+  async function download(statements: readonly TenancyStatement[]) {
     setStatus(undefined);
     const parsed = parseStatementDate(dateText);
     if (!parsed.ok) {
@@ -82,26 +86,35 @@ export function PdfStep({
         current = await repository.saveLetter(current.id, { statementDate: parsed.date, letter });
         setDraft(current);
       }
-      const built = buildStatementDocument({
-        statement,
-        property,
-        period: current.period,
-        costItems: current.costItems,
-        statementDate: parsed.date,
-        includeObjectionNote: objectionNote,
-        letter,
-      });
-      if (!built.ok) {
-        setStatus(documentProblem(built.reason));
-        return;
+      const names: string[] = [];
+      for (const statement of statements) {
+        const built = buildStatementDocument({
+          statement,
+          property,
+          period: current.period,
+          costItems: current.costItems,
+          statementDate: parsed.date,
+          includeObjectionNote: objectionNote,
+          letter,
+        });
+        if (!built.ok) {
+          setStatus(documentProblem(built.reason));
+          return;
+        }
+        const fileName = statementPdfFileName(
+          current.period,
+          unitLabel.get(statement.tenancy.unitId) ?? '',
+          statement.tenancy.tenantNames,
+        );
+        await downloadPdf(statementPdfDefinition(built.document, { draft: !isFinal }), fileName);
+        names.push(fileName);
+        setCreated((old) => new Set([...old, statement.tenancy.id]));
       }
-      const fileName = statementPdfFileName(
-        current.period,
-        unitLabel.get(statement.tenancy.unitId) ?? '',
-        statement.tenancy.tenantNames,
+      setStatus(
+        names.length === 1
+          ? `${names[0] ?? ''} wurde erstellt.`
+          : `${String(names.length)} PDFs wurden erstellt.`,
       );
-      await downloadPdf(statementPdfDefinition(built.document, { draft: !isFinal }), fileName);
-      setStatus(`${fileName} wurde erstellt.`);
     } catch (error) {
       setStatus(`Das PDF konnte nicht erstellt werden: ${errorMessage(error)}`);
     }
@@ -117,6 +130,10 @@ export function PdfStep({
       )
     : [];
   const noSender = !property.landlord;
+  // T-54.29: while rules are unconfirmed, a final (sendable) PDF needs an explicit acknowledgement.
+  const openRules = unverifiedRules(printedRules(result.rulesUsed, letter));
+  const needsAcknowledgement = isFinal && openRules.length > 0;
+  const blocked = noSender || (needsAcknowledgement && !rulesAcknowledged);
 
   return (
     <>
@@ -191,6 +208,28 @@ export function PdfStep({
           setLetter((l) => ({ ...l, objectionNote: checked }));
         }}
       />
+      {needsAcknowledgement && (
+        <CheckboxField
+          label="Mir ist bewusst, dass die Rechenregeln noch nicht rechtlich bestätigt sind. Ich prüfe die Abrechnung vor dem Versand selbst."
+          hint={`Noch nicht bestätigt: ${openRules.join(', ')}`}
+          checked={rulesAcknowledged}
+          onChange={setRulesAcknowledged}
+        />
+      )}
+      {result.tenancies.length > 1 && (
+        <p>
+          <button
+            type="button"
+            className="button"
+            disabled={blocked}
+            onClick={() => {
+              void download(result.tenancies);
+            }}
+          >
+            Alle {result.tenancies.length} PDFs herunterladen
+          </button>
+        </p>
+      )}
       {result.tenancies.length === 0 ? (
         <p>Im Zeitraum wird kein Mieter abgerechnet.</p>
       ) : (
@@ -200,14 +239,15 @@ export function PdfStep({
               <button
                 type="button"
                 className="button"
-                disabled={noSender}
+                disabled={blocked}
                 onClick={() => {
-                  void download(statement);
+                  void download([statement]);
                 }}
               >
                 PDF für {statement.tenancy.tenantNames.join(', ')} (
                 {unitLabel.get(statement.tenancy.unitId) ?? ''}) herunterladen
               </button>
+              {created.has(statement.tenancy.id) && <span className="muted"> ✓ erstellt</span>}
               {statement.advances.source !== 'override' && (
                 <p className="field-hint">
                   Abgezogen werden die Vorauszahlungen laut Vertrag. Wenn nicht alle eingegangen

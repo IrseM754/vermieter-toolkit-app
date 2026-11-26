@@ -163,6 +163,11 @@ test('letter date and texts stay editable after finalising (T-54.3)', async ({ p
   await page
     .getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen')
     .check();
+  // Final PDFs need an acknowledgement while rules are unconfirmed (T-54.29).
+  const first = page.getByRole('button', { name: /^PDF für .* herunterladen$/ }).first();
+  await expect(first).toBeDisabled();
+  await page.getByLabel(/Mir ist bewusst, dass die Rechenregeln/).check();
+  await expect(first).toBeEnabled();
   const downloadPromise = page.waitForEvent('download');
   await page
     .getByRole('button', { name: /^PDF für .* herunterladen$/ })
@@ -174,4 +179,17 @@ test('letter date and texts stay editable after finalising (T-54.3)', async ({ p
   await expect(
     page.getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen'),
   ).toBeChecked();
+});
+
+test('all PDFs at once, each marked as created (T-54.21)', async ({ page }) => {
+  await loadDemo(page);
+  await page.goto(page.url().replace(/objekt$/, 'pdf'));
+  let downloads = 0;
+  page.on('download', () => {
+    downloads++;
+  });
+  await page.getByRole('button', { name: 'Alle 4 PDFs herunterladen' }).click();
+  await expect(page.getByText('4 PDFs wurden erstellt.')).toBeVisible();
+  await expect(page.getByText('✓ erstellt')).toHaveCount(4);
+  await expect.poll(() => downloads).toBe(4);
 });
