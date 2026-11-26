@@ -169,6 +169,44 @@ describe('statements', () => {
     expect((await repo.getStatement('s2025')).title).toBe('Abrechnung 2025');
   });
 
+  it('a final statement is computed from the snapshot taken when it was finalised (T-49.1)', async () => {
+    await repo.saveStatement(draft);
+    const before = computeStatement(await repo.loadStatementInput('s2025'));
+    const saved = await repo.saveStatement({
+      ...draft,
+      status: 'final',
+      finalizedOn: '2026-02-01',
+    });
+    expect(saved.snapshot?.tenancies.length).toBeGreaterThan(0);
+
+    // Later edits: a unit gets bigger, one tenancy is deleted.
+    const property = (await repo.listProperties())[0];
+    if (!property) throw new Error('missing');
+    await repo.saveProperty({
+      ...property,
+      units: property.units.map((u, i) => (i === 0 ? { ...u, areaCentiM2: u.areaCentiM2 * 3 } : u)),
+    });
+    const tenancies = await repo.listTenancies('p1');
+    const last = tenancies.at(-1);
+    if (!last) throw new Error('missing');
+    await repo.deleteTenancy(last.id);
+
+    expect(computeStatement(await repo.loadStatementInput('s2025'))).toEqual(before);
+    const context = await repo.loadStatementContext('s2025');
+    expect(context.tenancies).toHaveLength(tenancies.length);
+  });
+
+  it('never trusts a snapshot passed in by the caller', async () => {
+    const fake = {
+      property: { ...(await repo.listProperties())[0], name: 'Gefälscht' },
+      tenancies: [],
+    };
+    const savedDraft = await repo.saveStatement({ ...draft, snapshot: fake });
+    expect(savedDraft.snapshot).toBeUndefined();
+    const savedFinal = await repo.saveStatement({ ...draft, status: 'final', snapshot: fake });
+    expect(savedFinal.snapshot?.property.name).not.toBe('Gefälscht');
+  });
+
   it('rejects unknown property, invalid data and unknown ids', async () => {
     await expect(repo.saveStatement({ ...draft, propertyId: 'nope' })).rejects.toThrow(
       RepositoryError,

@@ -72,4 +72,16 @@ test('review: warnings need confirmation, then the statement is locked', async (
   await expect(page.getByRole('link', { name: 'Kostenposition hinzufügen' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Abrechnungen', exact: true }).first().click();
   await expect(page.getByText('abgeschlossen · 1 Kostenposition')).toBeVisible();
+
+  // The finalised statement is frozen: deleting the tenancy later does not change it (T-49.1).
+  await page.getByRole('link', { name: 'Objekte' }).click();
+  await page.getByRole('link', { name: 'Mietverhältnisse (Musterhaus)' }).click();
+  await page.getByRole('link', { name: /Erika Mustermann/ }).click();
+  await page.getByRole('button', { name: 'Mietverhältnis löschen …' }).click();
+  await page.getByRole('button', { name: 'Endgültig löschen' }).click();
+  await expect(page.getByText('Kein Mietverhältnis erfasst (gilt als Leerstand).')).toBeVisible();
+  await page.getByRole('link', { name: 'Abrechnungen', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Abrechnung 2024' }).click();
+  await page.getByRole('link', { name: 'Ergebnis' }).click();
+  await expect(page.getByRole('region', { name: 'EG: Erika Mustermann' })).toBeVisible();
 });

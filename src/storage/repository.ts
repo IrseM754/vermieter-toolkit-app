@@ -137,12 +137,23 @@ export function createRepository(db: VermieterDb) {
     },
 
     async saveStatement(input: unknown): Promise<StatementDraft> {
-      const draft = parseOrThrow(statementDraftSchema, input, 'Abrechnung');
-      await requireProperty(draft.propertyId);
-      const existing = await db.statements.get(draft.id);
+      const parsed = parseOrThrow(statementDraftSchema, input, 'Abrechnung');
+      const property = await requireProperty(parsed.propertyId);
+      const existing = await db.statements.get(parsed.id);
       if (existing?.data.status === 'final') {
         throw new RepositoryError('Eine abgeschlossene Abrechnung kann nicht mehr geändert werden');
       }
+      // Finalising freezes the data the statement was computed from (T-49.1). A snapshot passed in
+      // by the caller is never trusted.
+      const withoutSnapshot: StatementDraft = { ...parsed };
+      delete withoutSnapshot.snapshot;
+      const draft: StatementDraft =
+        parsed.status === 'final'
+          ? {
+              ...withoutSnapshot,
+              snapshot: { property, tenancies: await this.listTenancies(parsed.propertyId) },
+            }
+          : withoutSnapshot;
       await db.statements.put({ id: draft.id, propertyId: draft.propertyId, data: draft });
       return draft;
     },
@@ -151,13 +162,27 @@ export function createRepository(db: VermieterDb) {
       await db.statements.delete(statementId);
     },
 
+    /**
+     * The statement with the property and tenancies it is computed from: the frozen snapshot for a
+     * final statement, the current data for a draft.
+     */
+    async loadStatementContext(
+      statementId: string,
+    ): Promise<{ draft: StatementDraft; property: Property; tenancies: Tenancy[] }> {
+      const draft = await this.getStatement(statementId);
+      if (draft.snapshot) {
+        return { draft, property: draft.snapshot.property, tenancies: draft.snapshot.tenancies };
+      }
+      return {
+        draft,
+        property: await requireProperty(draft.propertyId),
+        tenancies: await this.listTenancies(draft.propertyId),
+      };
+    },
+
     /** Everything core needs to compute one statement. */
     async loadStatementInput(statementId: string): Promise<StatementInput> {
-      const record = await db.statements.get(statementId);
-      if (!record) throw new RepositoryError(`Abrechnung ${statementId} nicht gefunden`);
-      const draft = parseOrThrow(statementDraftSchema, record.data, 'Abrechnung');
-      const property = await requireProperty(draft.propertyId);
-      const tenancies = await this.listTenancies(draft.propertyId);
+      const { draft, property, tenancies } = await this.loadStatementContext(statementId);
       return {
         property,
         period: draft.period,

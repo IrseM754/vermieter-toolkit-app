@@ -9,6 +9,8 @@ import {
   idSchema,
   isoDateSchema,
   nonNegativeCentsSchema,
+  propertySchema,
+  tenancySchema,
   withUniqueIds,
 } from '../core/domain';
 
@@ -28,6 +30,12 @@ export const statementDraftSchema = z.object({
   status: z.enum(['draft', 'final']),
   /** Set when the user finalises the statement (date only, no time; supplied by the UI). */
   finalizedOn: isoDateSchema.optional(),
+  /**
+   * Property and tenancies as they were when the statement was finalised (T-49.1). A final
+   * statement is always computed from this snapshot, so later edits to the property or tenancies
+   * cannot change what was sent. Set by the repository, never by the UI.
+   */
+  snapshot: z.object({ property: propertySchema, tenancies: z.array(tenancySchema) }).optional(),
 });
 
 export type StatementDraft = z.output<typeof statementDraftSchema>;

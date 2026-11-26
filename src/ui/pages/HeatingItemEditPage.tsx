@@ -44,14 +44,7 @@ export function HeatingItemEditPage() {
   const { statementId = '', itemId } = useParams();
   const repository = useRepository();
   const data = useLoad(
-    async () => {
-      const draft = await repository.getStatement(statementId);
-      return {
-        draft,
-        property: await repository.getProperty(draft.propertyId),
-        tenancies: await repository.listTenancies(draft.propertyId),
-      };
-    },
+    () => repository.loadStatementContext(statementId),
     `${statementId}/${itemId ?? 'neu'}`,
   );
 

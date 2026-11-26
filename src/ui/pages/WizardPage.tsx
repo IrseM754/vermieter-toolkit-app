@@ -25,14 +25,7 @@ export function WizardPage() {
   const repository = useRepository();
   const index = stepIndex(step);
   const data = useLoad(
-    async (): Promise<WizardData> => {
-      const draft = await repository.getStatement(statementId);
-      return {
-        draft,
-        property: await repository.getProperty(draft.propertyId),
-        tenancies: await repository.listTenancies(draft.propertyId),
-      };
-    },
+    (): Promise<WizardData> => repository.loadStatementContext(statementId),
     `${statementId}/${step ?? ''}`,
   );
 
