@@ -475,6 +475,61 @@ describe('review findings 9 and 10 (T-22.9, T-22.10)', () => {
     expect(codes(validateStatement(input, { today }))).toContain('key.fixedAmountsNoVacancyShare');
   });
 
+  it('a billed tenancy without an entry in a provider result → error (T-49.3)', () => {
+    const input = {
+      ...base(),
+      costItems: [heating([{ party: { kind: 'tenancy', tenancyId: 'A' }, amount: 1000 }], 1000)],
+    };
+    const issues = validateStatement(input, { today });
+    const missing = issues.filter((i) => i.code === 'key.fixedAmountsMissingTenancy');
+    expect(missing.map((i) => i.tenancyId)).toEqual(['B']);
+    expect(canFinalize(issues)).toBe(false);
+    // An explicit 0 is a valid entry.
+    const withZero = {
+      ...input,
+      costItems: [
+        heating(
+          [
+            { party: { kind: 'tenancy', tenancyId: 'A' }, amount: 1000 },
+            { party: { kind: 'tenancy', tenancyId: 'B' }, amount: 0 },
+          ],
+          1000,
+        ),
+      ],
+    };
+    expect(codes(validateStatement(withZero, { today }))).not.toContain(
+      'key.fixedAmountsMissingTenancy',
+    );
+  });
+
+  it('provider results: missing-entry errors match exactly the billed tenancies left out (property)', () => {
+    fc.assert(
+      fc.property(fc.subarray(['A', 'B']), (present) => {
+        const amounts = present.map((id) => ({
+          party: { kind: 'tenancy' as const, tenancyId: id },
+          amount: 500,
+        }));
+        const input = {
+          ...base(),
+          costItems: [
+            heating(
+              [
+                ...amounts,
+                { party: { kind: 'landlord' as const }, amount: 1000 - 500 * present.length },
+              ],
+              1000,
+            ),
+          ],
+        };
+        const flagged = validateStatement(input, { today })
+          .filter((i) => i.code === 'key.fixedAmountsMissingTenancy')
+          .map((i) => i.tenancyId)
+          .sort();
+        expect(flagged).toEqual(['A', 'B'].filter((id) => !present.includes(id)));
+      }),
+    );
+  });
+
   it('no vacancy warning when there is no vacancy', () => {
     const input = {
       ...base(),

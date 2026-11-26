@@ -37,6 +37,7 @@ import {
 } from './legal/constants';
 import { addCents, formatEuro, ZERO_CENTS, type Cents } from './money';
 import { buildOccupancy, findOccupancyProblems } from './occupancy';
+import { tenancyRangeInPeriod } from './advances';
 import {
   computeStatement,
   exclusionReason,
@@ -371,6 +372,37 @@ function unitName(input: StatementInput, unitId: string): string {
   return unit ? `„${unit.label}“` : 'eine nicht (mehr) vorhandene Einheit';
 }
 
+/**
+ * Every billed tenancy needs an entry in a provider result (T-49.3, review H3). A tenancy added
+ * after the result was entered would otherwise silently pay no heating at all, while the total
+ * still matches. 0 is a valid entry; a missing one is not.
+ */
+function checkFixedAmountsMissingTenancy(input: StatementInput): ValidationIssue[] {
+  const billed = input.tenancies.filter(
+    (t) => t.ownUse !== true && tenancyRangeInPeriod(t, input.period) !== null,
+  );
+  const issues: ValidationIssue[] = [];
+  for (const item of input.costItems) {
+    if (item.key.type !== 'fixedAmounts' || exclusionReason(item) !== undefined) continue;
+    const key = item.key;
+    for (const tenancy of billed) {
+      const present = key.amounts.some(
+        (a) => a.party.kind === 'tenancy' && a.party.tenancyId === tenancy.id,
+      );
+      if (present) continue;
+      issues.push({
+        costItemId: item.id,
+        tenancyId: tenancy.id,
+        severity: 'error',
+        code: 'key.fixedAmountsMissingTenancy',
+        message: `„${item.label}“: Für ${tenancy.tenantNames.join(', ')} ist kein Einzelbetrag eingetragen. Bitte die Position öffnen und den Betrag laut Abrechnung eintragen (0, falls keiner).`,
+        rules: ['LR-07', 'LR-12'],
+      });
+    }
+  }
+  return issues;
+}
+
 function tenantName(input: StatementInput, tenancyId: string): string {
   const tenancy = input.tenancies.find((t) => t.id === tenancyId);
   return tenancy ? tenancy.tenantNames.join(', ') : 'ein nicht vorhandenes Mietverhältnis';
@@ -685,6 +717,7 @@ export function validateStatement(
     ...checkStructure(input),
     ...input.costItems.flatMap((item) => checkCostItem(item, input.period)),
     ...checkFixedAmountsVacancy(input),
+    ...checkFixedAmountsMissingTenancy(input),
     ...checkYearOverYear(input, options),
   ];
   const result = computeStatement(input);
