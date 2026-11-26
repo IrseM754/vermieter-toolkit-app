@@ -7,6 +7,8 @@ import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyEditPage } from './pages/PropertyEditPage';
 import { RepositoryProvider } from './repository';
 import { StartPage } from './pages/StartPage';
+import { TenanciesPage } from './pages/TenanciesPage';
+import { TenancyEditPage } from './pages/TenancyEditPage';
 import { WizardPage } from './pages/WizardPage';
 
 /**
@@ -22,6 +24,12 @@ export function App() {
             <Route path="objekte" element={<PropertiesPage />} />
             <Route path="objekte/neu" element={<PropertyEditPage />} />
             <Route path="objekte/:propertyId" element={<PropertyEditPage />} />
+            <Route path="objekte/:propertyId/mietverhaeltnisse" element={<TenanciesPage />} />
+            <Route path="objekte/:propertyId/mietverhaeltnisse/neu" element={<TenancyEditPage />} />
+            <Route
+              path="objekte/:propertyId/mietverhaeltnisse/:tenancyId"
+              element={<TenancyEditPage />}
+            />
             <Route path="abrechnung/neu" element={<WizardPage />} />
             <Route path="abrechnung/neu/:step" element={<WizardPage />} />
             <Route path="sicherung" element={<PlaceholderPage title="Datensicherung" />} />

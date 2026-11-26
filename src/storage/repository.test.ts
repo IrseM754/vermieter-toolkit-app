@@ -114,6 +114,19 @@ describe('tenancies', () => {
     await expect(repo.saveTenancy('nope', tenancy('t9', 'u1'))).rejects.toThrow(RepositoryError);
   });
 
+  it('rejects overlapping tenancies in the same unit, allows back-to-back ones (T-42a)', async () => {
+    await repo.saveProperty(property);
+    await repo.saveTenancy('p1', { ...tenancy('a', 'u1'), end: '2024-06-30' });
+    await expect(repo.saveTenancy('p1', tenancy('b', 'u1', '2024-06-30'))).rejects.toThrow(
+      /Überschneidung mit dem Mietverhältnis von Erika Mustermann \(ab 01\.01\.2020, bis 30\.06\.2024\)/,
+    );
+    await repo.saveTenancy('p1', tenancy('b', 'u1', '2024-07-01')); // starts the day after
+    await repo.saveTenancy('p1', tenancy('c', 'u2', '2024-01-01')); // other unit
+    // Editing a tenancy does not clash with itself
+    await repo.saveTenancy('p1', { ...tenancy('a', 'u1'), end: '2024-05-31' });
+    expect((await repo.listTenancies('p1')).map((t) => t.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
   it('rejects moving a tenancy to another property', async () => {
     await repo.saveProperty({ ...property, id: 'p2' });
     await repo.saveTenancy('p1', tenancy('t1', 'u1'));

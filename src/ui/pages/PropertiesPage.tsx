@@ -42,6 +42,9 @@ export function PropertiesPage() {
                   {p.units.length} {p.units.length === 1 ? 'Einheit' : 'Einheiten'},{' '}
                   {formatAreaM2(totalArea)} Wohnfläche
                 </p>
+                <p>
+                  <Link to={`/objekte/${p.id}/mietverhaeltnisse`}>Mietverhältnisse ({p.name})</Link>
+                </p>
               </li>
             );
           })}

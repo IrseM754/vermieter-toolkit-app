@@ -3,7 +3,9 @@
  * Every write is validated with the zod schemas; every read is re-validated, so corrupted or
  * outdated records surface as a RepositoryError instead of wrong numbers.
  */
+import { formatGermanDate, isoDate, overlap } from '../core/dates';
 import {
+  MAX_SUPPORTED_DATE,
   propertySchema,
   tenancySchema,
   type Property,
@@ -94,6 +96,21 @@ export function createRepository(db: VermieterDb) {
       const existing = await db.tenancies.get(tenancy.id);
       if (existing && existing.propertyId !== propertyId) {
         throw new RepositoryError('Mietverhältnis gehört zu einem anderen Objekt');
+      }
+      // Two tenancies in the same unit at the same time would make every statement fail (T-42a).
+      const siblings = await db.tenancies.where('propertyId').equals(propertyId).toArray();
+      const openEnd = isoDate(MAX_SUPPORTED_DATE);
+      const range = (t: Tenancy) => ({ start: t.start, end: t.end ?? openEnd });
+      for (const sibling of siblings) {
+        const other = sibling.data;
+        if (other.id === tenancy.id || other.unitId !== tenancy.unitId) continue;
+        const clash = overlap(range(tenancy), range(other));
+        if (clash) {
+          const until = other.end === null ? 'unbefristet' : `bis ${formatGermanDate(other.end)}`;
+          throw new RepositoryError(
+            `Überschneidung mit dem Mietverhältnis von ${other.tenantNames.join(', ')} (ab ${formatGermanDate(other.start)}, ${until}). In einer Einheit kann zur gleichen Zeit nur ein Mietverhältnis bestehen.`,
+          );
+        }
       }
       await db.tenancies.put({ id: tenancy.id, propertyId, data: tenancy });
       return tenancy;

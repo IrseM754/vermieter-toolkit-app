@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import {
+  formToTenancy,
+  newTenancyForm,
+  tenancyToForm,
+  type TenancyFormValues,
+} from './tenancyForm';
+import { arbUnitTenancies, year } from '../../../tests/builders';
+
+let counter = 0;
+const rowKey = () => `r${String(counter++)}`;
+
+const filled = (): TenancyFormValues => ({
+  ...newTenancyForm('u1', rowKey),
+  tenantNames: 'Erika Mustermann\n  Max Mustermann  \n',
+  start: '01.03.2024',
+  persons: [
+    { key: 'a', from: '', value: '2' },
+    { key: 'b', from: '01.10.2024', value: '3' },
+  ],
+  advances: [
+    { key: 'c', from: '', value: '150' },
+    { key: 'd', from: '15.01.2025', value: '175,50' },
+  ],
+});
+
+describe('formToTenancy', () => {
+  it('converts a complete form; first rows start with the tenancy', () => {
+    expect(formToTenancy(filled(), 't1')).toEqual({
+      ok: true,
+      tenancy: {
+        id: 't1',
+        unitId: 'u1',
+        tenantNames: ['Erika Mustermann', 'Max Mustermann'],
+        start: '2024-03-01',
+        end: null,
+        personCounts: [
+          { from: '2024-03-01', persons: 2 },
+          { from: '2024-10-01', persons: 3 },
+        ],
+        advancePayments: [
+          { from: '2024-03-01', monthly: 15000 },
+          { from: '2025-01-15', monthly: 17550 },
+        ],
+      },
+    });
+  });
+
+  it('sorts changes entered out of order', () => {
+    const values = {
+      ...filled(),
+      persons: [
+        { key: 'a', from: '', value: '1' },
+        { key: 'b', from: '01.12.2024', value: '3' },
+        { key: 'c', from: '01.06.2024', value: '2' },
+      ],
+    };
+    const result = formToTenancy(values, 't1');
+    expect(result.ok && result.tenancy.personCounts.map((p) => p.from)).toEqual([
+      '2024-03-01',
+      '2024-06-01',
+      '2024-12-01',
+    ]);
+  });
+
+  it('reports German errors per field', () => {
+    const values: TenancyFormValues = {
+      ...filled(),
+      tenantNames: ' \n ',
+      start: '2024-03-01', // ISO instead of German
+      end: '31.02.2025', // impossible date
+      persons: [
+        { key: 'a', from: '', value: 'zwei' },
+        { key: 'b', from: '01.10.2024', value: '3' },
+        { key: 'c', from: '01.10.2024', value: '4' },
+      ],
+      advances: [{ key: 'd', from: '', value: '1,234.56' }],
+    };
+    const result = formToTenancy(values, 't1');
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(Object.keys(result.errors).sort()).toEqual([
+      'advances.0.value',
+      'end',
+      'persons.0.value',
+      'persons.2.from', // duplicate date 01.10.2024
+      'start',
+      'tenantNames',
+    ]);
+  });
+
+  it('changes must lie inside the tenancy; duplicates are rejected', () => {
+    const values: TenancyFormValues = {
+      ...filled(),
+      end: '31.12.2024',
+      persons: [
+        { key: 'a', from: '', value: '1' },
+        { key: 'b', from: '01.03.2024', value: '2' }, // = start
+        { key: 'c', from: '01.01.2025', value: '2' }, // after end
+        { key: 'd', from: '01.06.2024', value: '2' },
+        { key: 'e', from: '01.06.2024', value: '3' }, // duplicate
+      ],
+      advances: [{ key: 'f', from: '', value: '0' }],
+    };
+    const result = formToTenancy(values, 't1');
+    expect(!result.ok && result.errors).toEqual({
+      'persons.1.from': 'Eine Änderung muss nach dem Mietbeginn liegen.',
+      'persons.2.from': 'Diese Änderung liegt nach dem Mietende.',
+      'persons.4.from': 'Für dieses Datum gibt es schon einen Eintrag.',
+    });
+  });
+
+  it('own use needs no advance payments', () => {
+    const result = formToTenancy({ ...filled(), ownUse: true, advances: [] }, 't1');
+    expect(result.ok && result.tenancy.ownUse).toBe(true);
+    expect(result.ok && result.tenancy.advancePayments).toEqual([]);
+  });
+});
+
+describe('tenancyToForm ↔ formToTenancy', () => {
+  it('round-trips random tenancies', () => {
+    fc.assert(
+      fc.property(arbUnitTenancies('u1', year(2024)), (tenancies) => {
+        for (const t of tenancies) {
+          const advances = t.advancePayments.length > 0;
+          const result = formToTenancy(tenancyToForm(t, rowKey), t.id);
+          expect(result).toEqual({ ok: true, tenancy: t });
+          expect(advances).toBe(true); // generator always gives advances; keeps the case explicit
+        }
+      }),
+    );
+  });
+});

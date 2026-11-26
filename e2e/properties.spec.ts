@@ -25,7 +25,7 @@ test('create a property with two units, with validation in German', async ({ pag
   await page.getByLabel('Wohnfläche in m²').nth(1).fill('40');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page).toHaveURL(/#\/objekte$/);
-  await expect(page.getByRole('link', { name: 'Musterhaus' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Musterhaus', exact: true })).toBeVisible();
   await expect(page.getByText('2 Einheiten, 100,50 m² Wohnfläche')).toBeVisible();
 
   // Stored locally: still there after a reload
@@ -36,12 +36,12 @@ test('create a property with two units, with validation in German', async ({ pag
 test('edit a property and delete it after confirmation', async ({ page }) => {
   await fillNewProperty(page);
   await page.getByRole('button', { name: 'Speichern' }).click();
-  await page.getByRole('link', { name: 'Musterhaus' }).click();
+  await page.getByRole('link', { name: 'Musterhaus', exact: true }).click();
 
   await expect(page.getByLabel('Wohnfläche in m²')).toHaveValue('60,50');
   await page.getByLabel('Bezeichnung Einheit 1').fill('Erdgeschoss');
   await page.getByRole('button', { name: 'Speichern' }).click();
-  await page.getByRole('link', { name: 'Musterhaus' }).click();
+  await page.getByRole('link', { name: 'Musterhaus', exact: true }).click();
   await expect(page.getByLabel('Bezeichnung Einheit 1')).toHaveValue('Erdgeschoss');
 
   await page.getByRole('button', { name: 'Objekt löschen …' }).click();
