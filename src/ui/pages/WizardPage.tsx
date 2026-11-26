@@ -2,6 +2,9 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { formatAreaM2 } from '../../core/area';
 import { tenancyRangeInPeriod } from '../../core/advances';
 import { formatGermanDate } from '../../core/dates';
+import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/constants';
+import { KEY_LABELS } from '../../core/lineBasis';
+import { formatEuro, sumCents } from '../../core/money';
 import type { Property, Tenancy } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
 import { useLoad, useRepository } from '../repository';
@@ -97,6 +100,8 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return <PropertyStep data={data} />;
     case 'mietverhaeltnisse':
       return <TenanciesStep data={data} />;
+    case 'kosten':
+      return <CostsStep data={data} />;
     default:
       return <p>Dieser Schritt wird gerade gebaut.</p>;
   }
@@ -190,6 +195,66 @@ function TenanciesStep({ data }: { data: WizardData }) {
       </table>
       <p>
         <Link to={`/objekte/${property.id}/mietverhaeltnisse`}>Mietverhältnisse bearbeiten</Link>
+      </p>
+    </>
+  );
+}
+
+const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
+  [...BETRKV_CATEGORIES, ...NON_ALLOCATABLE_CATEGORIES].map((c) => [c.key, c.label]),
+);
+
+function CostsStep({ data }: { data: WizardData }) {
+  const { draft } = data;
+  const items = draft.costItems;
+  const base = `/abrechnung/${draft.id}/kosten`;
+  return (
+    <>
+      <p>
+        Erfassen Sie jede Rechnung oder jeden Bescheid für das ganze Haus als eigene Position. Heiz-
+        und Warmwasserkosten aus einer Heizkostenabrechnung (z. B. ista, Techem) erfassen Sie im
+        nächsten Schritt.
+      </p>
+      {items.length === 0 ? (
+        <p className="muted">Noch keine Kostenposition erfasst.</p>
+      ) : (
+        <table className="data-table">
+          <caption>Kostenpositionen</caption>
+          <thead>
+            <tr>
+              <th scope="col">Bezeichnung</th>
+              <th scope="col">Kostenart</th>
+              <th scope="col">Schlüssel</th>
+              <th scope="col">Betrag</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <Link to={`${base}/${item.id}`}>{item.label}</Link>
+                  {!item.agreedInLease && <span className="muted"> (nicht vereinbart)</span>}
+                </td>
+                <td>{CATEGORY_LABELS[item.category] ?? item.category}</td>
+                <td>{KEY_LABELS[item.key.type]}</td>
+                <td className="amount">{formatEuro(item.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colSpan={3}>
+                Summe
+              </th>
+              <td className="amount">{formatEuro(sumCents(items.map((i) => i.amount)))}</td>
+            </tr>
+          </tfoot>
+        </table>
+      )}
+      <p>
+        <Link className="button" to={`${base}/neu`}>
+          Kostenposition hinzufügen
+        </Link>
       </p>
     </>
   );

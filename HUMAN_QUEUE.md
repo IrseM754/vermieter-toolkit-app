@@ -132,3 +132,14 @@ Question / what I need: Restore it yourself if you want it (git checkout -- .cla
 ideally adding "Agent" next to "Task" (see #9).
 My default if you don't answer: leave it missing and keep excluding it from commits.
 Answer:
+
+### #13 [open] Please read the help texts per cost category  (task T-43b, 2026-11-26)
+Context: The "Kosten erfassen" form shows a short German help text for each cost type
+(src/core/legal/categoryHelp.ts). I paraphrased them from § 2 Nr. 1–17 BetrKV as published on
+gesetze-im-internet.de, without examples from case law. For Nr. 15 (Kabel/Antenne) the text only
+says the allocation is "nur noch eingeschränkt möglich" and points to the hints on the Prüfung step.
+Question / what I need: Are the texts understandable for a non-technical landlord, and is anything
+misleading? Would you like everyday examples (e.g. Rauchwarnmelder for Nr. 17)? I left those out
+because I could only quote them from memory.
+My default if you don't answer: keep the statute-only paraphrases.
+Answer:

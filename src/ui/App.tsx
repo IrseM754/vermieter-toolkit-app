@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
+import { CostItemEditPage } from './pages/CostItemEditPage';
 import { AboutPage } from './pages/AboutPage';
 import { NewStatementPage } from './pages/NewStatementPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -36,6 +37,8 @@ export function App() {
             <Route path="abrechnung/neu" element={<NewStatementPage />} />
             <Route path="abrechnung/:statementId" element={<WizardPage />} />
             <Route path="abrechnung/:statementId/:step" element={<WizardPage />} />
+            <Route path="abrechnung/:statementId/kosten/neu" element={<CostItemEditPage />} />
+            <Route path="abrechnung/:statementId/kosten/:itemId" element={<CostItemEditPage />} />
             <Route path="sicherung" element={<PlaceholderPage title="Datensicherung" />} />
             <Route path="ueber" element={<AboutPage />} />
             <Route path="*" element={<NotFoundPage />} />

@@ -186,7 +186,7 @@ function antennaWarning(name: string, period: DateInterval): { code: string; mes
   };
 }
 
-function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] {
+export function checkCostItem(item: CostItem, period: DateInterval): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const ref = { costItemId: item.id };
   const name = `„${item.label}“`;

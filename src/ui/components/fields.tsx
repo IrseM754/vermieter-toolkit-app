@@ -71,17 +71,18 @@ interface SelectFieldProps {
   onChange: (value: string) => void;
   options: readonly { value: string; label: string }[];
   error?: string | undefined;
+  hint?: string | undefined;
 }
 
-export function SelectField({ label, value, onChange, options, error }: SelectFieldProps) {
+export function SelectField({ label, value, onChange, options, error, hint }: SelectFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} error={error}>
+    <FieldShell id={id} label={label} hint={hint} error={error}>
       <select
         id={id}
         value={value}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, undefined, error)}
+        aria-describedby={describedBy(id, hint, error)}
         onChange={(e) => {
           onChange(e.target.value);
         }}

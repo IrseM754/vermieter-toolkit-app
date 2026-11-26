@@ -71,7 +71,8 @@ function unitsFor(type: CostItem['key']['type']): KeyUnits | undefined {
   }
 }
 
-const KEY_LABELS: Record<CostItem['key']['type'], string> = {
+/** German name of each key type (Rechenweg, cost item list). */
+export const KEY_LABELS: Record<CostItem['key']['type'], string> = {
   area: 'Wohnfläche',
   persons: 'Personen',
   units: 'Wohneinheiten',
