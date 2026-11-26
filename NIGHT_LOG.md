@@ -62,3 +62,12 @@ Blocked: T-22.13b (→ HUMAN_QUEUE #11), T-03 needs you
 Tests: 477 unit/property + 31 e2e passing, coverage of src/core: 97.46 % statements, 93.47 % branches
 Notes for Wakom: New dependencies: pdfmake (runtime, MIT) and vite-plugin-pwa (dev, MIT); reasons in the commit messages. Please look at one demo PDF (→ #15). The e2e run now also builds the app once for the offline test (adds ~10 s).
 Next up: T-50c (objection-period line opt-in), T-51 cover letter, T-53 accessibility pass, T-54 MVP review
+
+## 2026-11-26 ~03:30–04:30
+Done: T-50c objection-period note opt-in (LR-13); T-51 editable letter (salutation, intro, closing, optional § 35a table); T-53 axe-core scan of every page (no violations); T-45b "Als Kopie neu bearbeiten" for final statements; T-49.21 focus return after dialogs
+Done: T-54 MVP review (fresh subagent) → 30 tasks T-54.1–30. Fixed: all 3 High (missing sender now blocks finalising; manual heating split shows both part calculations; letter date/texts editable after finalising) and T-54.6/.7/.8/.10/.13/.14/.16/.17/.20/.22/.23/.24/.26/.27/.28/.30
+Fixed bug: after finalising, the wizard page still showed "Entwurf löschen" until navigating away
+Blocked: T-22.13b (→ #11), T-03 needs you
+Tests: 496 unit/property + 36 e2e passing, coverage of src/core: ~97.8 % statements, 93.3 % branches (now enforced in npm run check)
+Notes for Wakom: New dev dependency @axe-core/playwright (MPL-2.0). New Prüfung checks: missing sender = error; no recorded lease categories = warning (the demo leases now record all categories). One e2e run failed once under load and passed in 3 reruns.
+Next up: T-54.4/.5 (plainer key text, rounding note), T-54.9 payment paragraph, T-54.11/.12 PDF content tests, T-55 MVP_STATUS.md
