@@ -122,7 +122,10 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-50b Render with pdfmake (new dependency) and download in wizard step 8; statementDate field in step 8
   - [ ] T-50c PDF: print the objection-period line only if the user opts in (LR-13 "not on PDF unless user wants it"); optional cover letter goes with T-51
 - [ ] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
-- [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement
+- [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement (split:)
+  - [x] T-52a About page: disclaimer, privacy, backup link, open rule count, open-source licences
+  - [ ] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
+  - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
 - [ ] T-53 Accessibility pass (labels, keyboard, contrast)
 - [ ] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks
 - [ ] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations

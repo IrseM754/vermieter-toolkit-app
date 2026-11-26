@@ -16,6 +16,10 @@ test('start page, navigation and disclaimer', async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/#\/ueber$/);
   await expect(page.getByRole('heading', { name: 'Datenschutz' })).toBeVisible();
+  await expect(page.getByText('pdfmake (PDF-Erstellung) – Lizenz MIT')).toBeVisible();
+  await expect(
+    page.getByText('Rechenregeln sind noch nicht rechtlich bestätigt', { exact: false }),
+  ).toBeVisible();
 });
 
 test('new statement without a property asks for one first', async ({ page }) => {
