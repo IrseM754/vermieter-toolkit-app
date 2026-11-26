@@ -62,7 +62,7 @@ function householdServices(doc: StatementDocument): Content[] {
   return [
     { text: 'Haushaltsnahe Dienstleistungen (§ 35a EStG)', style: 'heading' },
     {
-      text: 'In Ihren Kosten sind folgende Arbeitskosten enthalten, die Sie in Ihrer Steuererklärung angeben können:',
+      text: 'In Ihren Kosten sind folgende Arbeitskosten enthalten, die nach § 35a EStG begünstigt sein können. Ob und in welcher Höhe, klärt Ihre Steuerberatung.',
     },
     {
       table: {

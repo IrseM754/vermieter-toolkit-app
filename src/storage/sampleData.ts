@@ -24,7 +24,7 @@ export function createSampleBackup(year: number): Backup {
         zip: '12345',
         city: 'Musterstadt',
         landlord: {
-          name: 'Max Mustermann',
+          name: 'Paula Beispiel',
           street: 'Beispielweg 2',
           zip: '54321',
           city: 'Beispielstadt',

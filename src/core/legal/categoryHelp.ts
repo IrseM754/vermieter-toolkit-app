@@ -3,10 +3,16 @@
  *
  * LR-01: paraphrased from § 2 Nr. 1–17 BetrKV (statute text read on gesetze-im-internet.de,
  * 2026-11-25; Nr. 6 and Nr. 15 re-read 2026-11-26 for T-49.16). LR-05: § 1 Abs. 2 BetrKV for the non-allocatable categories. These are orientation
- * aids for the user, not legal advice. The Nr. 15 dates (30.06.2024, 01.12.2021) are the statute's own,
- * quoted in the LR-01 evidence; no other thresholds or deadlines are added.
+ * aids for the user, not legal advice. The Nr. 15 dates come from constants.ts (LR-01);
+ * no other thresholds or deadlines are added.
  */
-import type { BetrKvCategoryKey, NonAllocatableCategoryKey } from './constants';
+import { formatGermanDate, isoDate } from '../dates';
+import {
+  NR15_AB_NOT_FOR_INSTALLATIONS_FROM,
+  NR15_CABLE_FEES_ALLOCATABLE_UNTIL,
+  type BetrKvCategoryKey,
+  type NonAllocatableCategoryKey,
+} from './constants';
 
 export const CATEGORY_HELP: Readonly<
   Record<BetrKvCategoryKey | NonAllocatableCategoryKey, string>
@@ -38,8 +44,7 @@ export const CATEGORY_HELP: Readonly<
     'Gebäudeversicherungen gegen Feuer, Sturm, Wasser und weitere Elementarschäden, Glasversicherung, Haftpflichtversicherung für Gebäude, Öltank und Aufzug.',
   hauswart:
     'Vergütung, Sozialbeiträge und geldwerte Leistungen für den Hauswart. Nicht dazu gehören Reparaturen, Instandhaltung, Schönheitsreparaturen und Hausverwaltung, und keine Arbeiten, die schon unter einer anderen Kostenart abgerechnet werden (z. B. Reinigung, Gartenpflege).',
-  antenne_breitband:
-    'Gemeinschafts-Antenne (Betriebsstrom, regelmäßige Prüfung und Einstellung), Breitband-Verteilanlage (Betriebsstrom) oder Glasfaser-Hausnetz mit freier Anbieterwahl (Betriebsstrom, Bereitstellungsentgelt). Nutzungsentgelte, Urheberrechtsgebühren und laufende Kabel-Grundgebühren waren nur bis 30.06.2024 umlegbar. Für Antennen- und Breitbandanlagen, die ab 01.12.2021 errichtet wurden, gilt diese Nummer nicht.',
+  antenne_breitband: `Gemeinschafts-Antenne (Betriebsstrom, regelmäßige Prüfung und Einstellung), Breitband-Verteilanlage (Betriebsstrom) oder Glasfaser-Hausnetz mit freier Anbieterwahl (Betriebsstrom, Bereitstellungsentgelt). Nutzungsentgelte, Urheberrechtsgebühren und laufende Kabel-Grundgebühren waren nur bis ${formatGermanDate(isoDate(NR15_CABLE_FEES_ALLOCATABLE_UNTIL))} umlegbar. Für Antennen- und Breitbandanlagen, die ab ${formatGermanDate(isoDate(NR15_AB_NOT_FOR_INSTALLATIONS_FROM))} errichtet wurden, gilt diese Nummer nicht.`,
   waeschepflege:
     'Gemeinschaftliche Waschmaschinen und Trockner: Betriebsstrom, Überwachung, Pflege, Reinigung, Prüfung und Wasser, soweit nicht schon bei der Wasserversorgung erfasst.',
   sonstige:

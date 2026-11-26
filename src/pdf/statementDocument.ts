@@ -139,7 +139,7 @@ export function buildStatementDocument(input: {
       salutation,
       intro: letter.intro.trim(),
       propertyLine: `Mietobjekt: ${property.street}, ${property.zip} ${property.city}${unit ? `, ${unit.label}` : ''}`,
-      tenancyLine: `Ihr Anteil am Zeitraum: ${range(statement.range)} (${String(statement.daysInPeriod)} Tage)`,
+      tenancyLine: `Abrechnungszeitraum: ${range(period)}; davon Ihre Mietzeit: ${range(statement.range)} (${String(statement.daysInPeriod)} Tage)`,
       rows,
       totalShare: formatEuro(statement.totalShare),
       advancesLabel: advancesLabel(statement),

@@ -107,4 +107,15 @@ describe('PDF definition (T-50b)', () => {
     expect(statementPdfFileName('2025', [])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
     expect(statementPdfFileName('2025', ['  '])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
   });
+
+  it('contains no remote URL, image or font reference (T-54.30, no external requests)', () => {
+    for (const doc of documents) {
+      for (const draft of [true, false]) {
+        const definition = statementPdfDefinition(doc, { draft });
+        expect(definition.images).toBeUndefined();
+        const json = JSON.stringify(definition);
+        expect(json).not.toMatch(/https?:|\/\//);
+      }
+    }
+  });
 });

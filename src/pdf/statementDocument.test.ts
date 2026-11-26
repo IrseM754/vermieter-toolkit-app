@@ -60,7 +60,7 @@ describe('statement document (T-50a)', () => {
       expect(doc.disclaimer).toBe(DISCLAIMER);
       expect(doc.date).toBe('15.02.2026');
       expect(doc.subject).toBe('Betriebskostenabrechnung für den Zeitraum 01.01.2025 – 31.12.2025');
-      expect(doc.sender[0]).toBe('Max Mustermann');
+      expect(doc.sender[0]).toBe('Paula Beispiel');
     }
   });
 
@@ -85,7 +85,7 @@ describe('statement document (T-50a)', () => {
       'Mietobjekt: Musterstraße 1, 12345 Musterstadt, Erdgeschoss',
     );
     expect(result.document.tenancyLine).toBe(
-      'Ihr Anteil am Zeitraum: 01.01.2025 – 31.12.2025 (365 Tage)',
+      'Abrechnungszeitraum: 01.01.2025 – 31.12.2025; davon Ihre Mietzeit: 01.01.2025 – 31.12.2025 (365 Tage)',
     );
     // The non-allocatable repair never appears on a tenant's statement.
     expect(result.document.rows.map((r) => r.label)).not.toContain('Reparatur Dachrinne');

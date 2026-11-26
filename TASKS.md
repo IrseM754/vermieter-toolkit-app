@@ -140,10 +140,10 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.10 (M10) Persist the objection-note choice in `letter`
   - [ ] T-54.11 (M11) Property tests for the PDF document over generated inputs and every key type; unit test per key type for describeLineBasis
   - [ ] T-54.12 (M12) e2e/unit check of PDF content (disclaimer per page, ENTWURF, rows, advances, result) for the 3-units/tenant-change/vacancy scenario
-  - [ ] T-54.13 (M13) categoryHelp Nr. 15 dates from the constants (NR15_*) with formatGermanDate + test
-  - [ ] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
+  - [x] T-54.13 (M13) categoryHelp Nr. 15 dates from the constants (NR15_*) with formatGermanDate + test
+  - [x] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
   - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
-  - [ ] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
+  - [x] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
   - [ ] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
   - [ ] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
   - [ ] T-54.19 (L19) DIN 5008 form B address positions for window envelopes
@@ -153,11 +153,11 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
   - [ ] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
   - [ ] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
-  - [ ] T-54.26 (L26) BackupPage: revoke the object URL after a delay
+  - [x] T-54.26 (L26) BackupPage: revoke the object URL after a delay
   - [ ] T-54.27 (L27) Coverage thresholds in vitest config; clarify the 95 % metric
-  - [ ] T-54.28 (L28) Demo: landlord name different from the tenants
+  - [x] T-54.28 (L28) Demo: landlord name different from the tenants
   - [ ] T-54.29 (L29) While rules are VERIFY: confirm before creating final PDFs
-  - [ ] T-54.30 (L30) Unit test: PDF definition contains no http URLs, images or remote fonts
+  - [x] T-54.30 (L30) Unit test: PDF definition contains no http URLs, images or remote fonts
 - [ ] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
 
 ## Phase 5 — Post-MVP

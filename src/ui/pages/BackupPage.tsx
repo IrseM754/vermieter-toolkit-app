@@ -39,7 +39,10 @@ export function BackupPage() {
       link.href = url;
       link.download = backupFileName(today);
       link.click();
-      URL.revokeObjectURL(url);
+      // Revoking at once can abort the download in some browsers (T-54.26).
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 30_000);
       setExportStatus(`Gespeichert als ${backupFileName(today)}. ${backupSummary(backup)}`);
     } catch (error) {
       setExportStatus(`Die Sicherung konnte nicht erstellt werden: ${errorMessage(error)}`);
