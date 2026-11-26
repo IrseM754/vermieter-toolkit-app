@@ -278,3 +278,22 @@ legend {
 .category-list .field {
   margin-bottom: var(--space-1);
 }
+
+/* Wizard summaries (T-43a) */
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--space-3) 0;
+}
+.data-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-muted);
+  vertical-align: top;
+}

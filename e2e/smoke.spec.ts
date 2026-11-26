@@ -18,22 +18,11 @@ test('start page, navigation and disclaimer', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Datenschutz' })).toBeVisible();
 });
 
-test('wizard: eight steps, forward and back', async ({ page }) => {
+test('new statement without a property asks for one first', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Neue Abrechnung beginnen' }).click();
-  await expect(page).toHaveURL(/#\/abrechnung\/neu\/objekt$/);
-  const steps = page.getByRole('navigation', { name: 'Schritte der Abrechnung' }).getByRole('link');
-  await expect(steps).toHaveCount(8);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    'Schritt 1 von 8: Objekt & Einheiten',
-  );
-
-  await page.getByRole('link', { name: 'Weiter' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    'Schritt 2 von 8: Mietverhältnisse im Zeitraum',
-  );
-  await page.getByRole('link', { name: 'Zurück' }).click();
-  await expect(page).toHaveURL(/objekt$/);
+  await expect(page).toHaveURL(/#\/abrechnung\/neu$/);
+  await expect(page.getByRole('link', { name: 'Objekt anlegen' })).toBeVisible();
 });
 
 test('unknown pages show a German not-found page', async ({ page }) => {

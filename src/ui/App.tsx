@@ -1,12 +1,14 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
 import { AboutPage } from './pages/AboutPage';
+import { NewStatementPage } from './pages/NewStatementPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyEditPage } from './pages/PropertyEditPage';
 import { RepositoryProvider } from './repository';
 import { StartPage } from './pages/StartPage';
+import { StatementsPage } from './pages/StatementsPage';
 import { TenanciesPage } from './pages/TenanciesPage';
 import { TenancyEditPage } from './pages/TenancyEditPage';
 import { WizardPage } from './pages/WizardPage';
@@ -30,8 +32,10 @@ export function App() {
               path="objekte/:propertyId/mietverhaeltnisse/:tenancyId"
               element={<TenancyEditPage />}
             />
-            <Route path="abrechnung/neu" element={<WizardPage />} />
-            <Route path="abrechnung/neu/:step" element={<WizardPage />} />
+            <Route path="abrechnungen" element={<StatementsPage />} />
+            <Route path="abrechnung/neu" element={<NewStatementPage />} />
+            <Route path="abrechnung/:statementId" element={<WizardPage />} />
+            <Route path="abrechnung/:statementId/:step" element={<WizardPage />} />
             <Route path="sicherung" element={<PlaceholderPage title="Datensicherung" />} />
             <Route path="ueber" element={<AboutPage />} />
             <Route path="*" element={<NotFoundPage />} />

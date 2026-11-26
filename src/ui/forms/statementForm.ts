@@ -1,0 +1,85 @@
+/**
+ * "Neue Abrechnung" form (T-43a): property + billing period → a new statement draft.
+ * Pure; `today` is passed in by the page.
+ */
+import {
+  addDays,
+  formatGermanDate,
+  makeDate,
+  parseGermanDate,
+  type DateInterval,
+  type IsoDate,
+} from '../../core/dates';
+import type { StatementDraft } from '../../storage/schema';
+import type { FormErrors } from './propertyForm';
+
+export interface NewStatementValues {
+  propertyId: string;
+  start: string;
+  end: string;
+}
+
+/** Default: the previous calendar year, the most common billing period. */
+export function newStatementDefaults(today: IsoDate, propertyId: string): NewStatementValues {
+  const year = Number(today.slice(0, 4)) - 1;
+  return {
+    propertyId,
+    start: formatGermanDate(makeDate(year, 1, 1)),
+    end: formatGermanDate(makeDate(year, 12, 31)),
+  };
+}
+
+/** "Abrechnung 2025" for a calendar year, otherwise "Abrechnung 01.07.2024 – 30.06.2025". */
+export function statementTitle(period: DateInterval): string {
+  const year = period.start.slice(0, 4);
+  const isCalendarYear =
+    period.start.endsWith('-01-01') && period.end === makeDate(Number(year), 12, 31);
+  return isCalendarYear
+    ? `Abrechnung ${year}`
+    : `Abrechnung ${formatGermanDate(period.start)} – ${formatGermanDate(period.end)}`;
+}
+
+export type NewStatementResult =
+  { ok: true; draft: StatementDraft } | { ok: false; errors: FormErrors };
+
+const DATE_HINT = 'Bitte ein Datum im Format TT.MM.JJJJ angeben, z. B. 01.01.2025.';
+
+export function formToNewStatement(
+  values: NewStatementValues,
+  statementId: string,
+): NewStatementResult {
+  const errors: FormErrors = {};
+  if (values.propertyId === '') errors.propertyId = 'Bitte ein Objekt auswählen.';
+  const start = parseGermanDate(values.start);
+  const end = parseGermanDate(values.end);
+  if (start === null) errors.start = DATE_HINT;
+  if (end === null) errors.end = DATE_HINT;
+  if (start !== null && end !== null && end < start) {
+    errors.end = 'Das Ende des Zeitraums liegt vor dem Beginn.';
+  }
+  // A period of more than 12 months is reported on the "Prüfung" step (LR-02); here only obvious
+  // typos are caught (e.g. a wrong year), so nothing silently gets a multi-year period.
+  if (start !== null && end !== null && end > addDays(start, 2 * 366)) {
+    errors.end = 'Der Zeitraum ist länger als zwei Jahre. Bitte die Jahreszahlen prüfen.';
+  }
+  if (Object.keys(errors).length > 0 || start === null || end === null) {
+    return { ok: false, errors };
+  }
+  const period = { start, end };
+  return {
+    ok: true,
+    draft: {
+      id: statementId,
+      propertyId: values.propertyId,
+      title: statementTitle(period),
+      period,
+      costItems: [],
+      status: 'draft',
+    },
+  };
+}
+
+/** Today's date in the user's local time zone (UI only; core never reads the clock). */
+export function localToday(now: Date): IsoDate {
+  return makeDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}

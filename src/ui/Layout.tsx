@@ -4,7 +4,7 @@ import { DISCLAIMER } from '../core/texts';
 const NAV = [
   { to: '/', label: 'Start', end: true },
   { to: '/objekte', label: 'Objekte', end: false },
-  { to: '/abrechnung/neu', label: 'Neue Abrechnung', end: false },
+  { to: '/abrechnungen', label: 'Abrechnungen', end: false },
   { to: '/sicherung', label: 'Datensicherung', end: false },
   { to: '/ueber', label: 'Über', end: false },
 ] as const;

@@ -79,7 +79,9 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-42 Mietverhältnisse screens incl. person counts, advance-payment history (split:)
   - [x] T-42a Tenancy list per unit + form (names, dates, own use, person-count and advance history), overlap check on save
   - [x] T-42b Lease categories checklist (= T-22.4b) and forwarding address (mailingAddress) in the tenancy form
-- [ ] T-43 Kosten erfassen: category picker with German help texts, umlagefähig check, key picker
+- [ ] T-43 Kosten erfassen: category picker with German help texts, umlagefähig check, key picker (split:)
+  - [x] T-43a Statement drafts: start a new statement (property + period), list of statements, wizard bound to a draft (/abrechnung/:id/:step); steps 1–2 summarise property and tenancies with links to edit
+  - [ ] T-43b Cost items: list in the draft, add/edit/remove item (category with help text from § 2 BetrKV, label, amount, key incl. per-unit values, lease flag, § 35a labour part); live validation messages per item
 - [ ] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
 - [ ] T-45 Prüfung screen showing validation results; block finalise on errors
 - [ ] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
