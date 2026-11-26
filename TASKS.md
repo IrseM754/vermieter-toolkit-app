@@ -89,8 +89,8 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-44c Vorauszahlungen & Zahlungen step: scheduled advances (Soll) per tenancy with month breakdown, optional amount actually received (advancesReceived, LR-15)
 - [x] T-45 Prüfung screen showing validation results; block finalise on errors
   - [ ] T-45b Correcting a finalised statement: today it is locked for good. Offer "Als Kopie neu bearbeiten" (new draft with the same data, title "… (Korrektur)"), keep the final one unchanged
-- [ ] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
-- [ ] T-47 "Regel noch nicht geprüft" banner for VERIFY rules
+- [x] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
+- [x] T-47 "Regel noch nicht geprüft" banner for VERIFY rules
 - [ ] T-48 Demo mode with sample data; e2e test walking the whole wizard
 - [ ] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
 

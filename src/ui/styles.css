@@ -335,3 +335,32 @@ legend {
   font-size: 0.85em;
   color: #6b4700;
 }
+
+/* Ergebnis (T-46) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dev-warning {
+  border-left: 4px solid #9a6700;
+}
+.result-row th,
+.result-row td {
+  font-size: 1.1em;
+}
+.basis {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0;
+}
+.basis dt {
+  font-weight: 600;
+}
+.basis dd {
+  margin: 0;
+}

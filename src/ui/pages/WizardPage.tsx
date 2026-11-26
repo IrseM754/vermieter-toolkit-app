@@ -10,6 +10,7 @@ import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
 import { useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
+import { ResultStep } from './ResultStep';
 import { ReviewStep } from './ReviewStep';
 import { stepIndex, WIZARD_STEPS } from '../wizardSteps';
 
@@ -112,6 +113,8 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return <CostsStep data={data} />;
     case 'heizkosten':
       return <HeatingStep data={data} />;
+    case 'ergebnis':
+      return <ResultStep draft={data.draft} property={data.property} />;
     case 'pruefung':
       return <ReviewStep draft={data.draft} />;
     case 'vorauszahlungen':

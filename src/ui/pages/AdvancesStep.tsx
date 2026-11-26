@@ -5,6 +5,7 @@ import { formatGermanDate } from '../../core/dates';
 import type { Property, Tenancy } from '../../core/domain';
 import { formatEuro } from '../../core/money';
 import type { StatementDraft } from '../../storage/schema';
+import { RuleWarning } from '../components/RuleWarning';
 import { TextField } from '../components/TextField';
 import { advancesToForm, formToAdvancesReceived } from '../forms/advancesForm';
 import type { FormErrors } from '../forms/propertyForm';
@@ -85,6 +86,7 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
         void save();
       }}
     >
+      <RuleWarning rules={['LR-15']} />
       <p>
         Abgezogen werden die vereinbarten Vorauszahlungen (Soll) für die Tage im Zeitraum. Hat ein
         Mieter tatsächlich mehr oder weniger gezahlt, können Sie den erhaltenen Betrag eintragen; er

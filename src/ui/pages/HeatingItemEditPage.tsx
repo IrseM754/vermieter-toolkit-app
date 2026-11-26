@@ -11,6 +11,7 @@ import { formatEuro, parseEuro, sumCents } from '../../core/money';
 import { checkCostItem } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
 import { CheckboxField, SelectField, TextAreaField } from '../components/fields';
+import { RuleWarning } from '../components/RuleWarning';
 import { TextField } from '../components/TextField';
 import {
   emptyHeatingForm,
@@ -199,6 +200,9 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
 
         <fieldset className="card">
           <legend>Wie wird verteilt?</legend>
+          <RuleWarning
+            rules={values.method === 'manual' ? ['LR-07', 'LR-06'] : ['LR-07', 'LR-12']}
+          />
           <SelectField
             label="Verfahren"
             value={values.method}
