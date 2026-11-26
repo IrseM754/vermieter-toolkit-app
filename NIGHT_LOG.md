@@ -33,3 +33,12 @@ Blocked: T-22.13b invoice-period pro-rata — needs LR-16 (→ HUMAN_QUEUE #11)
 Tests: 365 unit/property + 5 e2e passing, coverage of src/core: 97.06 % statements, 93.03 % branches
 Notes for Wakom: .claude/settings.json was not copied by the move and is not restored (→ #12). New legal rule LR-16 is from memory, marked VERIFY (→ #11).
 Next up: T-41 Objekt & Einheiten screens, T-42 Mietverhältnisse, T-43 Kosten erfassen
+
+## 2026-11-26 ~01:00–01:16
+Done: T-41 Objekt & Einheiten screens (list, create/edit with units and landlord address, confirmed delete); strict German area parsing (core/area.ts)
+Done: T-42a Mietverhältnisse screens (per-unit list, form with person-count and advance history, own use); repository now rejects overlapping tenancies in a unit
+Done: T-42b lease-category checklist and forwarding address in the tenancy form (closes T-22.4b)
+Blocked: T-22.13b still waits for LR-16 (→ HUMAN_QUEUE #11)
+Tests: 398 unit/property + 12 e2e passing, coverage of src/core: 97.12 % statements, 93.01 % branches
+Notes for Wakom: Two property e2e selectors were made exact because a new link also contained "Musterhaus" (test intent unchanged). No new dependencies.
+Next up: T-43 Kosten erfassen (needs statement-draft selection: property + period), then T-44–T-48
