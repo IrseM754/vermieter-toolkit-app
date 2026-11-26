@@ -128,7 +128,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
 - [x] T-53 Accessibility pass (labels, keyboard, contrast)
 - [x] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks (findings below, 2026-11-26)
-  - [ ] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
+  - [x] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
   - [ ] T-54.2 (H2) Manual heating split: per-part amounts and bases in the Rechenweg/PDF (supersedes T-22.3b)
   - [ ] T-54.3 (H3) Letter date, letter texts and objection-note choice editable after finalising (they change no number); confirm dialog says what is locked
   - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise

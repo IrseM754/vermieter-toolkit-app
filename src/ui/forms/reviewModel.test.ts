@@ -62,6 +62,9 @@ describe('review model (T-45)', () => {
       '/objekte/p1?zurueck=%2Fabrechnung%2Fs1%2Fpruefung',
     );
     expect(issueLink(issue('error', { code: 'period.tooLong' }), draft)).toBeUndefined();
+    expect(issueLink(issue('error', { code: 'property.noSender' }), draft)?.to).toBe(
+      '/objekte/p1?zurueck=%2Fabrechnung%2Fs1%2Fpruefung',
+    );
   });
 
   it('marks rules that are still VERIFY', () => {

@@ -734,6 +734,23 @@ function checkExcludedByLease(statements: readonly TenancyStatement[]): Validati
   );
 }
 
+/**
+ * The letter needs a sender (T-54.1, review H1). A final statement freezes the property, so a
+ * missing sender must block finalising; otherwise no PDF could ever be created for it.
+ */
+export function checkSender(input: StatementInput): ValidationIssue[] {
+  if (input.property.landlord !== undefined) return [];
+  return [
+    {
+      severity: 'error',
+      code: 'property.noSender',
+      message:
+        'Für das Schreiben an die Mieter fehlt der Absender (Ihr Name und Ihre Anschrift). Bitte beim Objekt eintragen.',
+      rules: [],
+    },
+  ];
+}
+
 const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 
 export function validateStatement(
@@ -744,6 +761,7 @@ export function validateStatement(
     ...checkPeriod(input.period),
     ...checkDeadline(input.period, options.today),
     ...checkStructure(input),
+    ...checkSender(input),
     ...input.costItems.flatMap((item) => checkCostItem(item, input.period)),
     ...checkFixedAmountsVacancy(input),
     ...checkFixedAmountsMissingTenancy(input),

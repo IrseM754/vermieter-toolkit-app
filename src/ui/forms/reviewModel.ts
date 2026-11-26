@@ -58,6 +58,9 @@ export function issueLink(issue: ValidationIssue, draft: StatementDraft): IssueL
       label: 'Mietverhältnis bearbeiten',
     };
   }
+  if (issue.code === 'property.noSender') {
+    return { to: withReturn(`/objekte/${draft.propertyId}`, back), label: 'Absender eintragen' };
+  }
   if (issue.unitId !== undefined) {
     return { to: withReturn(`/objekte/${draft.propertyId}`, back), label: 'Objekt bearbeiten' };
   }

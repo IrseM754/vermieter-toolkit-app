@@ -23,10 +23,19 @@ const today = d('2026-03-01');
 
 function base(): StatementInput {
   return {
-    property: makeProperty([
-      { id: 'u1', areaCentiM2: 6000 },
-      { id: 'u2', areaCentiM2: 4000 },
-    ]),
+    property: {
+      ...makeProperty([
+        { id: 'u1', areaCentiM2: 6000 },
+        { id: 'u2', areaCentiM2: 4000 },
+      ]),
+      // A complete statement has a sender (T-54.1).
+      landlord: {
+        name: 'Erika Vermieterin',
+        street: 'Musterstraße 1',
+        zip: '12345',
+        city: 'Musterstadt',
+      },
+    },
     period: year(2025),
     tenancies: [
       makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 10000 }),
@@ -44,6 +53,16 @@ describe('a clean statement', () => {
     expect(codes(issues)).toEqual(['deadline.info']);
     expect(issues[0]?.message).toContain('31.12.2026');
     expect(canFinalize(issues)).toBe(true);
+  });
+});
+
+describe('sender (T-54.1)', () => {
+  it('a missing sender is an error that blocks finalising', () => {
+    const property = { ...base().property };
+    delete property.landlord;
+    const issues = validateStatement({ ...base(), property }, { today });
+    expect(codes(issues)).toContain('property.noSender');
+    expect(canFinalize(issues)).toBe(false);
   });
 });
 

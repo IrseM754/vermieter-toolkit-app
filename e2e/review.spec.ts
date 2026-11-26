@@ -8,6 +8,10 @@ async function setUp(page: Page) {
   await page.getByLabel('Ort', { exact: true }).fill('Musterstadt');
   await page.getByLabel('Bezeichnung Einheit 1').fill('EG');
   await page.getByLabel('Wohnfläche in m²').first().fill('60');
+  await page.getByLabel('Name (Absender)').fill('Erika Vermieterin');
+  await page.getByLabel('Straße und Hausnummer (Absender)').fill('Musterstraße 2');
+  await page.getByLabel('PLZ (Absender)').fill('12345');
+  await page.getByLabel('Ort (Absender)').fill('Musterstadt');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await page.getByRole('link', { name: 'Mietverhältnisse (Musterhaus)' }).click();
   await page.getByRole('link', { name: 'Neues Mietverhältnis' }).click();
@@ -26,6 +30,30 @@ async function newStatement(page: Page, start: string, end: string) {
   await page.getByRole('button', { name: 'Abrechnung anlegen' }).click();
   await expect(page).toHaveURL(/objekt$/);
 }
+
+test('review: a missing sender blocks finalising (T-54.1)', async ({ page }) => {
+  await page.goto('/#/objekte/neu');
+  await page.getByLabel('Name des Objekts').fill('Musterhaus');
+  await page.getByLabel('Straße und Hausnummer', { exact: true }).fill('Musterstraße 1');
+  await page.getByLabel('PLZ', { exact: true }).fill('12345');
+  await page.getByLabel('Ort', { exact: true }).fill('Musterstadt');
+  await page.getByLabel('Bezeichnung Einheit 1').fill('EG');
+  await page.getByLabel('Wohnfläche in m²').first().fill('60');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('link', { name: 'Mietverhältnisse (Musterhaus)' })).toBeVisible();
+  await newStatement(page, '01.01.2024', '31.12.2024');
+  await page.getByRole('link', { name: 'Prüfung' }).click();
+  const issue = page.getByRole('listitem').filter({ hasText: 'fehlt der Absender' });
+  await expect(issue).toBeVisible();
+  await issue.getByRole('link', { name: 'Absender eintragen' }).click();
+  await page.getByLabel('Name (Absender)').fill('Erika Vermieterin');
+  await page.getByLabel('Straße und Hausnummer (Absender)').fill('Musterstraße 2');
+  await page.getByLabel('PLZ (Absender)').fill('12345');
+  await page.getByLabel('Ort (Absender)').fill('Musterstadt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page).toHaveURL(/pruefung$/);
+  await expect(page.getByText('fehlt der Absender', { exact: false })).toHaveCount(0);
+});
 
 test('review: errors block finalising', async ({ page }) => {
   await setUp(page);

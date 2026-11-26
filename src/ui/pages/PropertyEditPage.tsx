@@ -216,7 +216,7 @@ function PropertyForm({
           className="card"
           aria-describedby={errors.landlord ? 'landlord-error' : undefined}
         >
-          <legend>Absender auf der Abrechnung (optional)</legend>
+          <legend>Absender auf der Abrechnung (für das PDF nötig)</legend>
           <p className="field-hint">Ihr Name und Ihre Anschrift als Vermieter.</p>
           {errors.landlord && (
             <p id="landlord-error" className="field-error">
@@ -224,7 +224,7 @@ function PropertyForm({
             </p>
           )}
           <TextField
-            label="Name"
+            label="Name (Absender)"
             value={values.landlordName}
             onChange={set('landlordName')}
             autoComplete="name"

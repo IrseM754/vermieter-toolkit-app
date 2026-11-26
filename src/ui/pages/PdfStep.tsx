@@ -120,9 +120,13 @@ export function PdfStep({
       {noSender && (
         <p className="error-box">
           Für das Schreiben fehlt der Absender.{' '}
-          <Link to={withReturn(`/objekte/${property.id}`, `/abrechnung/${draft.id}/pdf`)}>
-            Absender beim Objekt eintragen
-          </Link>
+          {isFinal ? (
+            'Die abgeschlossene Abrechnung kann nicht mehr geändert werden. Legen Sie unten mit „Als Kopie neu bearbeiten“ eine Korrektur an und tragen Sie den Absender beim Objekt ein.'
+          ) : (
+            <Link to={withReturn(`/objekte/${property.id}`, `/abrechnung/${draft.id}/pdf`)}>
+              Absender beim Objekt eintragen
+            </Link>
+          )}
         </p>
       )}
       <fieldset disabled={isFinal} className="bare-fieldset">
