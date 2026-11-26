@@ -2,6 +2,7 @@ import { withReturn } from '../returnPath';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { formatAreaM2 } from '../../core/area';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { tenancyRangeInPeriod } from '../../core/advances';
 import { formatGermanDate } from '../../core/dates';
 import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/constants';
@@ -113,7 +114,7 @@ export function WizardPage() {
 function DeleteDraft({ draft }: { draft: WizardData['draft'] }) {
   const repository = useRepository();
   const navigate = useNavigate();
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm, confirmTrigger] = useConfirmDialog();
   const [error, setError] = useState<string>();
   async function remove() {
     try {
@@ -128,6 +129,7 @@ function DeleteDraft({ draft }: { draft: WizardData['draft'] }) {
       <h2 id="delete-draft-title">Entwurf löschen</h2>
       {!confirm ? (
         <button
+          ref={confirmTrigger}
           type="button"
           className="button secondary"
           onClick={() => {

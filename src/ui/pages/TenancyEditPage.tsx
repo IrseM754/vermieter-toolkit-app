@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { CostCategory, Property } from '../../core/domain';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { BETRKV_CATEGORIES } from '../../core/legal/constants';
 import { ChangeRowsEditor } from '../components/ChangeRowsEditor';
 import { FormErrorSummary } from '../components/FormErrorSummary';
@@ -76,7 +77,7 @@ function TenancyForm({
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete, confirmDeleteTrigger] = useConfirmDialog();
   const [usedIn, setUsedIn] = useState<string[]>([]);
   const warnings = tenancyFormWarnings(values);
   const list = `/objekte/${property.id}/mietverhaeltnisse`;
@@ -311,6 +312,7 @@ function TenancyForm({
           <h2 id="delete-title">Mietverhältnis löschen</h2>
           {!confirmDelete ? (
             <button
+              ref={confirmDeleteTrigger}
               type="button"
               className="button secondary"
               onClick={() => {

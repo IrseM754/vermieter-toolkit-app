@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { TextField } from '../components/TextField';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { FormErrorSummary } from '../components/FormErrorSummary';
 import {
   emptyUnit,
@@ -66,7 +67,7 @@ function PropertyForm({
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete, confirmDeleteTrigger] = useConfirmDialog();
 
   const set = (field: Exclude<keyof PropertyFormValues, 'units'>) => (value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -263,6 +264,7 @@ function PropertyForm({
           <h2 id="delete-title">Objekt löschen</h2>
           {!confirmDelete ? (
             <button
+              ref={confirmDeleteTrigger}
               type="button"
               className="button secondary"
               onClick={() => {

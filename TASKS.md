@@ -114,7 +114,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.18 (L6, L7, L8) Unique issue keys; Ergebnis error lists problems; PDF step explains it is not available yet
   - [x] T-49.19 (L9, L10, L11) Tenancy form: warn on empty lease category list, on discarding advances with Eigennutzung, persons hint and 0 warning
   - [x] T-49.20 (L12) More e2e: edits after finalising, override → Ergebnis, unit removal with direct key, keyboard-only cost item, no-foreign-requests over the demo wizard
-  - [ ] T-49.21 Return focus to the trigger button after a confirm dialog is cancelled (follow-up of T-49.17)
+  - [x] T-49.21 Return focus to the trigger button after a confirm dialog is cancelled (follow-up of T-49.17)
 
 ## Phase 4 — PDF & polish
 - [x] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)

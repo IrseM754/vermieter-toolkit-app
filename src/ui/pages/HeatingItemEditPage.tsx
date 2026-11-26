@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Property } from '../../core/domain';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import {
   BETRKV_CATEGORIES,
   HEATING_CONSUMPTION_SHARE_MAX_PERCENT,
@@ -100,7 +101,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete, confirmDeleteTrigger] = useConfirmDialog();
   const back = `/abrechnung/${draft.id}/heizkosten`;
   const readOnly = draft.status === 'final';
   const units = property.units;
@@ -340,6 +341,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
           <h2 id="delete-title">Position löschen</h2>
           {!confirmDelete ? (
             <button
+              ref={confirmDeleteTrigger}
               type="button"
               className="button secondary"
               onClick={() => {

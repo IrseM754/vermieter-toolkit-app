@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Property } from '../../core/domain';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { CATEGORY_HELP } from '../../core/legal/categoryHelp';
 import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/constants';
 import { checkCostItem } from '../../core/validation';
@@ -89,7 +90,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete, confirmDeleteTrigger] = useConfirmDialog();
   const back = `/abrechnung/${draft.id}/kosten`;
   const readOnly = draft.status === 'final';
   const units = property.units;
@@ -305,6 +306,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
           <h2 id="delete-title">Kostenposition löschen</h2>
           {!confirmDelete ? (
             <button
+              ref={confirmDeleteTrigger}
               type="button"
               className="button secondary"
               onClick={() => {

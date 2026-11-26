@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { addSampleData, hasSampleData, SAMPLE_PROPERTY_ID } from '../../storage/sampleData';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { localToday } from '../forms/statementForm';
 import { errorMessage, useLoad, useRepository } from '../repository';
 import { WIZARD_STEPS } from '../wizardSteps';
@@ -28,7 +29,7 @@ function DemoCard() {
   const repository = useRepository();
   const navigate = useNavigate();
   const [version, setVersion] = useState(0);
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmRemove, setConfirmRemove, confirmRemoveTrigger] = useConfirmDialog();
   const [error, setError] = useState<string>();
   const loaded = useLoad(() => hasSampleData(repository), `demo/${String(version)}`);
   const year = Number(localToday(new Date()).slice(0, 4)) - 1;
@@ -83,6 +84,7 @@ function DemoCard() {
           </p>
           {!confirmRemove ? (
             <button
+              ref={confirmRemoveTrigger}
               type="button"
               className="button secondary"
               onClick={() => {

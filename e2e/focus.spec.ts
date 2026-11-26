@@ -16,4 +16,7 @@ test('focus moves to the error box and into confirm dialogs (T-49.17)', async ({
     .click();
   await page.getByRole('button', { name: 'Beispieldaten entfernen …' }).click();
   await expect(page.getByRole('button', { name: 'Behalten' })).toBeFocused();
+  // Cancelling returns the focus to the button that opened the dialog (T-49.21).
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Beispieldaten entfernen …' })).toBeFocused();
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatGermanDate } from '../../core/dates';
+import { useConfirmDialog } from '../components/useConfirmDialog';
 import { amountsByCategory, validateStatement } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
 import { localToday, previousStatement } from '../forms/statementForm';
@@ -19,7 +20,7 @@ export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
   const repository = useRepository();
   const [draft, setDraft] = useState(initialDraft);
   const [confirmed, setConfirmed] = useState(false);
-  const [askFinal, setAskFinal] = useState(false);
+  const [askFinal, setAskFinal, askFinalTrigger] = useConfirmDialog();
   const [saveError, setSaveError] = useState<string>();
   const today = localToday(new Date());
 
@@ -132,6 +133,7 @@ export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
             )}
             {!askFinal ? (
               <button
+                ref={askFinalTrigger}
                 type="button"
                 className="button"
                 disabled={!state.can}
