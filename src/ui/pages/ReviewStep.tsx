@@ -16,7 +16,14 @@ import {
 import { errorMessage, useLoad, useRepository } from '../repository';
 
 /** Wizard step 6 (T-45): all validation results; finalise only without errors. */
-export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
+export function ReviewStep({
+  draft: initialDraft,
+  onFinalized,
+}: {
+  draft: StatementDraft;
+  /** Called after the statement was finalised, so the wizard can reload. */
+  onFinalized?: () => void;
+}) {
   const repository = useRepository();
   const [draft, setDraft] = useState(initialDraft);
   const [confirmed, setConfirmed] = useState(false);
@@ -56,6 +63,7 @@ export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
     try {
       setDraft(await repository.saveStatement(finalizedDraft(draft, today)));
       setAskFinal(false);
+      onFinalized?.();
     } catch (error) {
       setSaveError(errorMessage(error));
     }

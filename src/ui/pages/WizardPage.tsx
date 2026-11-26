@@ -1,4 +1,5 @@
 import { withReturn } from '../returnPath';
+import { correctionCopy } from '../forms/statementForm';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { formatAreaM2 } from '../../core/area';
@@ -30,9 +31,11 @@ export function WizardPage() {
   const { statementId = '', step } = useParams();
   const repository = useRepository();
   const index = stepIndex(step);
+  // Bumped after finalising, so the whole page (deadline line, delete/correct section) reloads.
+  const [version, setVersion] = useState(0);
   const data = useLoad(
     (): Promise<WizardData> => repository.loadStatementContext(statementId),
-    `${statementId}/${step ?? ''}`,
+    `${statementId}/${step ?? ''}/${String(version)}`,
   );
 
   const base = `/abrechnung/${statementId}`;
@@ -89,7 +92,13 @@ export function WizardPage() {
         <h2 id="step-title">
           Schritt {index + 1} von {WIZARD_STEPS.length}: {current.title}
         </h2>
-        <StepContent slug={current.slug} data={data.data} />
+        <StepContent
+          slug={current.slug}
+          data={data.data}
+          onFinalized={() => {
+            setVersion((v) => v + 1);
+          }}
+        />
       </section>
       <div className="step-nav">
         {previous ? (
@@ -105,8 +114,51 @@ export function WizardPage() {
           </Link>
         ) : null}
       </div>
-      {data.data.draft.status !== 'final' && <DeleteDraft draft={data.data.draft} />}
+      {data.data.draft.status === 'final' ? (
+        <CorrectionCopy draft={data.data.draft} />
+      ) : (
+        <DeleteDraft draft={data.data.draft} />
+      )}
     </>
+  );
+}
+
+/** Correct a final statement as a new draft (T-45b); the final one stays as it was sent. */
+function CorrectionCopy({ draft }: { draft: WizardData['draft'] }) {
+  const repository = useRepository();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string>();
+  async function copy() {
+    try {
+      const saved = await repository.saveStatement(correctionCopy(draft, crypto.randomUUID()));
+      void navigate(`/abrechnung/${saved.id}/objekt`);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+  return (
+    <section className="card" aria-labelledby="correction-title">
+      <h2 id="correction-title">Fehler entdeckt?</h2>
+      <p>
+        Eine abgeschlossene Abrechnung bleibt so, wie sie verschickt wurde. Für eine Korrektur legen
+        Sie eine Kopie als neuen Entwurf an. Die Kopie verwendet die aktuellen Angaben zu Objekt und
+        Mietverhältnissen.
+      </p>
+      <button
+        type="button"
+        className="button secondary"
+        onClick={() => {
+          void copy();
+        }}
+      >
+        Als Kopie neu bearbeiten
+      </button>
+      {error && (
+        <p role="alert" className="error-text">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -174,7 +226,15 @@ function DeleteDraft({ draft }: { draft: WizardData['draft'] }) {
   );
 }
 
-function StepContent({ slug, data }: { slug: string; data: WizardData }) {
+function StepContent({
+  slug,
+  data,
+  onFinalized,
+}: {
+  slug: string;
+  data: WizardData;
+  onFinalized: () => void;
+}) {
   switch (slug) {
     case 'objekt':
       return <PropertyStep data={data} />;
@@ -187,7 +247,7 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
     case 'ergebnis':
       return <ResultStep draft={data.draft} property={data.property} />;
     case 'pruefung':
-      return <ReviewStep draft={data.draft} />;
+      return <ReviewStep draft={data.draft} onFinalized={onFinalized} />;
     case 'vorauszahlungen':
       return (
         <AdvancesStep draft={data.draft} property={data.property} tenancies={data.tenancies} />

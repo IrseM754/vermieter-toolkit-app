@@ -111,3 +111,22 @@ export function previousStatement(
     .sort((a, b) => (a.period.end < b.period.end ? 1 : a.period.end > b.period.end ? -1 : 0));
   return earlier.find((s) => s.status === 'final') ?? earlier[0];
 }
+
+/**
+ * A new draft to correct a finalised statement (T-45b). The final statement stays unchanged; the
+ * copy keeps period, costs, received payments and letter texts, and is computed from the current
+ * property and tenancies (no snapshot), so the user can fix those too.
+ */
+export function correctionCopy(final: StatementDraft, newId: string): StatementDraft {
+  const copy: StatementDraft = {
+    id: newId,
+    propertyId: final.propertyId,
+    title: `${final.title} (Korrektur)`.slice(0, 200),
+    period: final.period,
+    costItems: final.costItems,
+    status: 'draft',
+  };
+  if (final.advancesReceived !== undefined) copy.advancesReceived = final.advancesReceived;
+  if (final.letter !== undefined) copy.letter = final.letter;
+  return copy;
+}

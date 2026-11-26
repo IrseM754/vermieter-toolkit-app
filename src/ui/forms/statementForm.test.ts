@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from '../../core/dates';
 import { statementDraftSchema } from '../../storage/schema';
+import fc from 'fast-check';
+import { createSampleBackup } from '../../storage/sampleData';
 import {
+  correctionCopy,
   formToNewStatement,
   localToday,
   newStatementDefaults,
@@ -99,5 +102,46 @@ describe('new statement form (T-43a)', () => {
     expect(previousStatement(current, [draft2024, final2024, final2023])?.id).toBe('f24');
     expect(previousStatement(current, [draft2024])?.id).toBe('d24');
     expect(previousStatement(current, [current])).toBeUndefined();
+  });
+});
+
+describe('correction copy (T-45b)', () => {
+  const sample = createSampleBackup(2025).statements[0];
+  if (!sample) throw new Error('sample incomplete');
+  const final = statementDraftSchema.parse({
+    ...sample,
+    status: 'final',
+    finalizedOn: '2026-02-01',
+    statementDate: '2026-02-01',
+    advancesReceived: { t1: 90000 },
+    letter: { intro: 'Hallo', closing: 'Gruß', householdServices: false },
+    snapshot: { property: createSampleBackup(2025).properties[0], tenancies: [] },
+  });
+
+  it('is a valid draft with the same costs, payments and texts, without final data', () => {
+    const copy = correctionCopy(final, 'copy-1');
+    expect(statementDraftSchema.parse(copy)).toEqual(copy);
+    expect(copy).toMatchObject({
+      id: 'copy-1',
+      status: 'draft',
+      title: `${final.title} (Korrektur)`,
+      period: final.period,
+      costItems: final.costItems,
+      advancesReceived: { t1: 90000 },
+      letter: final.letter,
+    });
+    for (const gone of ['finalizedOn', 'statementDate', 'snapshot'] as const) {
+      expect(copy[gone]).toBeUndefined();
+    }
+  });
+
+  it('never exceeds the title limit (property)', () => {
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 200 }), (title) => {
+        const copy = correctionCopy({ ...final, title }, 'c');
+        expect(copy.title.length).toBeLessThanOrEqual(200);
+        expect(copy.title.startsWith(title.slice(0, 180))).toBe(true);
+      }),
+    );
   });
 });

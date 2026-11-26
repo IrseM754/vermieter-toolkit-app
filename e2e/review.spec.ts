@@ -97,3 +97,37 @@ test('review: warnings need confirmation, then the statement is locked', async (
   await page.getByRole('link', { name: 'Ergebnis' }).click();
   await expect(page.getByRole('region', { name: 'EG: Erika Mustermann' })).toBeVisible();
 });
+
+test('a final statement can be corrected as a new draft (T-45b)', async ({ page }) => {
+  await setUp(page);
+  await newStatement(page, '01.01.2024', '31.12.2024');
+  await page.getByRole('link', { name: 'Kosten erfassen', exact: true }).click();
+  await page.getByRole('link', { name: 'Kostenposition hinzufügen' }).click();
+  await page
+    .getByLabel('Kostenart')
+    .selectOption({ label: 'Nr. 1: Grundsteuer / laufende öffentliche Lasten' });
+  await page.getByLabel('Bezeichnung').fill('Grundsteuer 2024');
+  await page.getByLabel('Betrag für das ganze Haus in €').fill('300');
+  await page.getByLabel('Verteilerschlüssel').selectOption({ label: 'Wohnfläche' });
+  await page.getByLabel('Im Mietvertrag als umlegbar vereinbart').check();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('link', { name: 'Prüfung' }).click();
+  // The statement date in the past triggers no error; tick the warnings checkbox if shown.
+  await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText('Prüfung');
+  const confirm = page.getByLabel('Ich habe alle Hinweise gelesen und geprüft.');
+  if ((await confirm.count()) > 0) await confirm.check();
+  await page.getByRole('button', { name: 'Abrechnung abschließen …' }).click();
+  await page.getByRole('button', { name: 'Ja, abschließen' }).click();
+  await expect(page.getByRole('status')).toContainText('Abgeschlossen am');
+
+  await page.getByRole('button', { name: 'Als Kopie neu bearbeiten' }).click();
+  await expect(page).toHaveURL(/objekt$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abrechnung 2024 (Korrektur)');
+  await page.getByRole('link', { name: 'Kosten erfassen', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Grundsteuer 2024' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Kostenposition hinzufügen' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Abrechnungen', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: 'Abrechnung 2024', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrechnung 2024 (Korrektur)' })).toBeVisible();
+});

@@ -88,7 +88,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-44b Heizkosten: interim reading on tenant change (consumptionByParty key, LR-12) as a third method in the heating form
 - [x] T-44c Vorauszahlungen & Zahlungen step: scheduled advances (Soll) per tenancy with month breakdown, optional amount actually received (advancesReceived, LR-15)
 - [x] T-45 Prüfung screen showing validation results; block finalise on errors
-  - [ ] T-45b Correcting a finalised statement: today it is locked for good. Offer "Als Kopie neu bearbeiten" (new draft with the same data, title "… (Korrektur)"), keep the final one unchanged
+  - [x] T-45b Correcting a finalised statement: today it is locked for good. Offer "Als Kopie neu bearbeiten" (new draft with the same data, title "… (Korrektur)"), keep the final one unchanged
 - [x] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
 - [x] T-47 "Regel noch nicht geprüft" banner for VERIFY rules
 - [x] T-48 Demo mode with sample data; e2e test walking the whole wizard
