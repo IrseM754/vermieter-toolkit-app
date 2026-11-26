@@ -94,7 +94,8 @@ export function PdfStep({
         return;
       }
       const fileName = statementPdfFileName(
-        current.period.end.slice(0, 4),
+        current.period,
+        unitLabel.get(statement.tenancy.unitId) ?? '',
         statement.tenancy.tenantNames,
       );
       await downloadPdf(statementPdfDefinition(built.document, { draft: !isFinal }), fileName);

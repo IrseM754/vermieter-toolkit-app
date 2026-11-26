@@ -97,15 +97,20 @@ describe('PDF definition (T-50b)', () => {
     expect(statementPdfDefinition(doc, { draft: false }).watermark).toBeUndefined();
   });
 
-  it('builds safe file names', () => {
-    expect(statementPdfFileName('2025', ['Erika Mustermann', 'Max Mustermann'])).toBe(
-      'Betriebskostenabrechnung-2025-Mustermann.pdf',
+  it('builds safe, distinct file names (T-54.20)', () => {
+    const year2025 = { start: isoDate('2025-01-01'), end: isoDate('2025-12-31') };
+    expect(statementPdfFileName(year2025, 'EG', ['Erika Mustermann', 'Max Mustermann'])).toBe(
+      'Betriebskostenabrechnung-2025-EG-Mustermann.pdf',
     );
-    expect(statementPdfFileName('2025', ['Jörg Müller/Test'])).toBe(
-      'Betriebskostenabrechnung-2025-MüllerTest.pdf',
+    expect(statementPdfFileName(year2025, '1. Obergeschoss', ['José García/Test'])).toBe(
+      'Betriebskostenabrechnung-2025-1Obergeschoss-GarcíaTest.pdf',
     );
-    expect(statementPdfFileName('2025', [])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
-    expect(statementPdfFileName('2025', ['  '])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
+    expect(
+      statementPdfFileName({ start: isoDate('2024-07-01'), end: isoDate('2025-06-30') }, 'DG', []),
+    ).toBe('Betriebskostenabrechnung-2024-07_2025-06-DG-Mieter.pdf');
+    expect(statementPdfFileName(year2025, '', ['  '])).toBe(
+      'Betriebskostenabrechnung-2025-Mieter.pdf',
+    );
   });
 
   it('contains no remote URL, image or font reference (T-54.30, no external requests)', () => {

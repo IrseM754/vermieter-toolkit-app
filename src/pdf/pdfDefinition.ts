@@ -7,6 +7,7 @@
  * watermark so an unfinished statement is never mistaken for the final one.
  */
 import type { Content, TDocumentDefinitions, TableCell } from 'pdfmake/interfaces';
+import type { DateInterval } from '../core/dates';
 import type { StatementDocument } from './statementDocument';
 
 export interface PdfOptions {
@@ -136,12 +137,27 @@ export function statementPdfDefinition(
   };
 }
 
-/** File name for one tenant's PDF, e.g. "Betriebskostenabrechnung-2025-Mustermann.pdf". */
-export function statementPdfFileName(year: string, tenantNames: readonly string[]): string {
-  const name = (tenantNames[0] ?? 'Mieter')
-    .split(/\s+/)
-    .filter(Boolean)
-    .pop()
-    ?.replace(/[^A-Za-z0-9ÄÖÜäöüß-]/g, '');
-  return `Betriebskostenabrechnung-${year}-${name || 'Mieter'}.pdf`;
+/** Letters, digits and hyphens only (Unicode letters kept, e.g. "García"). */
+const fileSafe = (text: string) => text.replace(/[^\p{L}\p{N}-]+/gu, '');
+
+/**
+ * File name for one tenant's PDF (T-54.20): period, unit and surname, so two tenants with the same
+ * surname or a non-calendar period do not collide, e.g.
+ * "Betriebskostenabrechnung-2025-Erdgeschoss-Mustermann.pdf" or "…-2024-07_2025-06-…".
+ */
+export function statementPdfFileName(
+  period: DateInterval,
+  unitLabel: string,
+  tenantNames: readonly string[],
+): string {
+  const calendarYear =
+    period.start.slice(0, 4) === period.end.slice(0, 4) &&
+    period.start.endsWith('-01-01') &&
+    period.end.endsWith('-12-31');
+  const periodLabel = calendarYear
+    ? period.start.slice(0, 4)
+    : `${period.start.slice(0, 7)}_${period.end.slice(0, 7)}`;
+  const surname = fileSafe((tenantNames[0] ?? '').trim().split(/\s+/).pop() ?? '') || 'Mieter';
+  const unit = fileSafe(unitLabel);
+  return `Betriebskostenabrechnung-${periodLabel}${unit ? `-${unit}` : ''}-${surname}.pdf`;
 }

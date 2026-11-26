@@ -45,6 +45,9 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/core/**/*.ts'],
       exclude: ['src/core/**/*.test.ts'],
+      // SPEC §8: core coverage ≥ 95 % (statements and lines). Branches are held at their current
+      // level so they cannot drop unnoticed (T-54.27).
+      thresholds: { statements: 95, lines: 95, functions: 95, branches: 93 },
     },
   },
 });
