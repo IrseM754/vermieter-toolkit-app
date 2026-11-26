@@ -5,6 +5,7 @@ import { CATEGORY_HELP } from '../../core/legal/categoryHelp';
 import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/constants';
 import { checkCostItem } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
+import { RuleTag } from '../components/RuleWarning';
 import { CheckboxField, SelectField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import {
@@ -164,6 +165,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
           )}
           <fieldset className="card">
             <legend>Was wurde bezahlt?</legend>
+            <RuleTag rules={['LR-01', 'LR-05', 'LR-16']} />
             <SelectField
               label="Kostenart"
               value={values.category}
@@ -199,6 +201,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
 
           <fieldset className="card">
             <legend>Wie wird verteilt?</legend>
+            <RuleTag rules={['LR-06', 'LR-11']} />
             {values.keyType === 'kept' ? (
               <p>
                 Diese Position wird nach der Heizkostenabrechnung verteilt. Den Schlüssel ändern Sie
@@ -250,6 +253,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
 
           <fieldset className="card">
             <legend>Optional</legend>
+            <RuleTag rules={['LR-09']} />
             <TextField
               label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
               hint="Nur Lohn- und Fahrtkosten (z. B. Hausmeister, Reinigung, Gartenpflege), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."

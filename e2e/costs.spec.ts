@@ -27,6 +27,9 @@ test('add, edit and delete cost items with help texts and hints', async ({ page 
   await expect(page.getByText('Noch keine Kostenposition erfasst.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Kostenposition hinzufügen' }).click();
+  // Each form section names its unverified rules (T-49.16)
+  await expect(page.getByText('Regel noch nicht geprüft (LR-01, LR-05, LR-16)')).toBeVisible();
+  await expect(page.getByText('Regel noch nicht geprüft (LR-09)')).toBeVisible();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Bitte eine Kostenart auswählen.')).toBeVisible();
 
