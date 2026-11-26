@@ -127,7 +127,37 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
   - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
 - [x] T-53 Accessibility pass (labels, keyboard, contrast)
-- [ ] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks
+- [x] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks (findings below, 2026-11-26)
+  - [ ] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
+  - [ ] T-54.2 (H2) Manual heating split: per-part amounts and bases in the Rechenweg/PDF (supersedes T-22.3b)
+  - [ ] T-54.3 (H3) Letter date, letter texts and objection-note choice editable after finalising (they change no number); confirm dialog says what is locked
+  - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
+  - [ ] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share
+  - [ ] T-54.6 (M6) Provider heating: sentence "Die Heizkostenabrechnung des Messdienstes liegt bei" + reminder in step 8
+  - [ ] T-54.7 (M7) Prüfung warning when a tenancy has no recorded lease categories (LR-01)
+  - [ ] T-54.8 (M8) Step 8: warn when the letter date is after the deadline (with a Nachzahlung) or not after the period end
+  - [ ] T-54.9 (M9) Outcome-dependent payment paragraph (due date, landlord bank details entered by the user)
+  - [ ] T-54.10 (M10) Persist the objection-note choice in `letter`
+  - [ ] T-54.11 (M11) Property tests for the PDF document over generated inputs and every key type; unit test per key type for describeLineBasis
+  - [ ] T-54.12 (M12) e2e/unit check of PDF content (disclaimer per page, ENTWURF, rows, advances, result) for the 3-units/tenant-change/vacancy scenario
+  - [ ] T-54.13 (M13) categoryHelp Nr. 15 dates from the constants (NR15_*) with formatGermanDate + test
+  - [ ] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
+  - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
+  - [ ] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
+  - [ ] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
+  - [ ] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
+  - [ ] T-54.19 (L19) DIN 5008 form B address positions for window envelopes
+  - [ ] T-54.20 (L20) File names: unit label, full period, Unicode letters
+  - [ ] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick
+  - [ ] T-54.22 (L22) PdfStep: compare letter fields, not references, before saving
+  - [ ] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
+  - [ ] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
+  - [ ] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
+  - [ ] T-54.26 (L26) BackupPage: revoke the object URL after a delay
+  - [ ] T-54.27 (L27) Coverage thresholds in vitest config; clarify the 95 % metric
+  - [ ] T-54.28 (L28) Demo: landlord name different from the tenants
+  - [ ] T-54.29 (L29) While rules are VERIFY: confirm before creating final PDFs
+  - [ ] T-54.30 (L30) Unit test: PDF definition contains no http URLs, images or remote fonts
 - [ ] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
 
 ## Phase 5 — Post-MVP
