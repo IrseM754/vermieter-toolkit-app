@@ -6,7 +6,7 @@ import { describeLineBasis } from '../../core/lineBasis';
 import { formatEuro } from '../../core/money';
 import { computeStatement, type TenancyStatement } from '../../core/statement';
 import type { StatementDraft } from '../../storage/schema';
-import { advancesLabel, householdServicesTotal, outcomeText } from '../forms/resultModel';
+import { advancesLabel, householdServicesTotal, outcomeText } from '../../core/resultTexts';
 import { RuleWarning } from '../components/RuleWarning';
 import { useLoad, useRepository } from '../repository';
 
@@ -98,7 +98,7 @@ function TenancyResult({
           <tr>
             <th scope="col">Kosten</th>
             <th scope="col">Gesamt</th>
-            <th scope="col">Ihr Anteil</th>
+            <th scope="col">Anteil Mieter</th>
           </tr>
         </thead>
         <tbody>
@@ -119,7 +119,7 @@ function TenancyResult({
                       <dl className="basis">
                         <dt>Schlüssel</dt>
                         <dd>{basis.keyLabel}</dd>
-                        <dt>Ihr Anteil am Schlüssel</dt>
+                        <dt>Anteil am Schlüssel</dt>
                         <dd>{basis.tenancyPart}</dd>
                         {basis.total !== '' && (
                           <>
@@ -142,7 +142,7 @@ function TenancyResult({
         <tfoot>
           <tr>
             <th scope="row" colSpan={2}>
-              Summe Ihrer Kosten
+              Summe Kosten Mieter
             </th>
             <td className="amount">{formatEuro(statement.totalShare)}</td>
           </tr>

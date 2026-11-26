@@ -105,7 +105,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-49.9 (M7, M8) Heating manual split: warn on tenant change in a unit (LR-12); drop HKV advice; warn/require separate Nr. 4 / Nr. 5 items for manual split
   - [x] T-49.10 (M9) § 35a hint without "Ablesung" (→ HUMAN_QUEUE #14)
   - [ ] T-49.11 (M10, M11) Show objection period (LR-13) on Ergebnis and the deadline (LR-03) in the wizard header and the statement list
-  - [ ] T-49.12 (M12) Ergebnis wording: "Anteil Mieter" etc. instead of "Ihr" in tenant cards; switch UI to core/resultTexts, delete ui/forms/resultModel
+  - [x] T-49.12 (M12) Ergebnis wording: "Anteil Mieter" etc. instead of "Ihr" in tenant cards; switch UI to core/resultTexts, delete ui/forms/resultModel
   - [ ] T-49.13 (M13) Return to the wizard step after editing property/tenancy from the wizard (?zurueck=)
   - [ ] T-49.14 (M14) Backup export/import UI on Datensicherung (storage side done in T-31) + navigator.storage.persist()
   - [ ] T-49.15 (M15) Delete drafts; warn on duplicate/overlapping period; year-over-year prefers final statements

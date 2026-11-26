@@ -54,7 +54,7 @@ test('result per tenant with Rechenweg and the landlord share', async ({ page })
 
   const erika = page.getByRole('region', { name: 'EG: Erika Mustermann' });
   await expect(erika.getByText('01.01.2025 – 31.12.2025 (365 Tage)')).toBeVisible();
-  await expect(erika.getByRole('row', { name: /Summe Ihrer Kosten.*600,00 €/ })).toBeVisible();
+  await expect(erika.getByRole('row', { name: /Summe Kosten Mieter.*600,00 €/ })).toBeVisible();
   await expect(
     erika.getByRole('row', { name: /Abzüglich Vorauszahlungen laut Vertrag.*1\.200,00 €/ }),
   ).toBeVisible();
@@ -65,7 +65,7 @@ test('result per tenant with Rechenweg and the landlord share', async ({ page })
 
   const max = page.getByRole('region', { name: 'OG: Max Mustermann' });
   await expect(max.getByText('01.07.2025 – 31.12.2025 (184 Tage)')).toBeVisible();
-  await expect(max.getByRole('row', { name: /Summe Ihrer Kosten.*201,64 €/ })).toBeVisible();
+  await expect(max.getByRole('row', { name: /Summe Kosten Mieter.*201,64 €/ })).toBeVisible();
   await expect(max.getByRole('row', { name: /Ergebnis.*Guthaben 98,36 €/ })).toBeVisible();
 
   await expect(
