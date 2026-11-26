@@ -145,7 +145,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
   - [x] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
   - [x] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
-  - [ ] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
+  - [x] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
   - [ ] T-54.19 (L19) DIN 5008 form B address positions for window envelopes
   - [x] T-54.20 (L20) File names: unit label, full period, Unicode letters
   - [ ] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick

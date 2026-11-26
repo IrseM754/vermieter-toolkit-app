@@ -245,6 +245,50 @@ describe('heatingSplit key (review finding 3, T-22.3, LR-07)', () => {
     ]);
   });
 
+  it('each heating-split share is within two cents of its exact share (property, T-54.18)', () => {
+    fc.assert(
+      fc.property(
+        arbUnitTenancies('u1', year(2025)),
+        arbUnitTenancies('u2', year(2025)),
+        fc.integer({ min: 0, max: 10_000_000 }),
+        fc.integer({ min: 0, max: 100 }),
+        fc.integer({ min: 1, max: 1000 }),
+        (t1, t2, amount, percent, consumption) => {
+          const ts = [...t1, ...t2];
+          const result = allocateCostItem(
+            makeCostItem({
+              id: 'h',
+              amount,
+              key: {
+                type: 'heatingSplit',
+                consumptionPercent: percent,
+                byUnit: { u1: consumption, u2: consumption + 7 },
+              },
+            }),
+            property,
+            buildOccupancy(property, ts, year(2025)),
+            new Set(ts.map((t) => t.id)),
+          );
+          if (!result.ok) return;
+          for (const share of result.shares) {
+            const parts = share.parts ?? [];
+            const c = parts.find((p) => p.basis === 'consumption');
+            const a = parts.find((p) => p.basis === 'area');
+            if (!c || !a) continue;
+            // exact = amount × (p/100 × cw/CW + (100−p)/100 × aw/AW), as one fraction
+            const den = 100n * c.totalWeight * a.totalWeight;
+            const num =
+              BigInt(amount) *
+              (BigInt(percent) * c.weight * a.totalWeight +
+                BigInt(100 - percent) * a.weight * c.totalWeight);
+            const diff = BigInt(share.amount) * den - num;
+            expect((diff < 0n ? -diff : diff) < 2n * den).toBe(true);
+          }
+        },
+      ),
+    );
+  });
+
   it('parts add up per party and per part (property, T-54.2)', () => {
     fc.assert(
       fc.property(

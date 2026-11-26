@@ -4,6 +4,8 @@
  * Rounding happens once per cost item: segment weights are summed per party first, then the item
  * amount is split across parties with the largest remainder method. So the parties' shares always
  * add up exactly to the item amount, and each is within one cent of its exact share.
+ * Exception: the manual heating split rounds twice (first the two parts, then each part), so a
+ * share there is within two cents of its exact share (T-54.18, property-tested).
  */
 import { allocateByWeights } from './allocation';
 import { partyKey, type CostItem, type PartyRef, type Property } from './domain';
