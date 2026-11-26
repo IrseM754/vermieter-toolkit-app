@@ -11,6 +11,8 @@ import {
   type DateInterval,
   type IsoDate,
 } from '../../core/dates';
+import type { CostItem } from '../../core/domain';
+import { cents } from '../../core/money';
 import type { StatementDraft } from '../../storage/schema';
 import type { FormErrors } from './propertyForm';
 
@@ -129,4 +131,47 @@ export function correctionCopy(final: StatementDraft, newId: string): StatementD
   if (final.advancesReceived !== undefined) copy.advancesReceived = final.advancesReceived;
   if (final.letter !== undefined) copy.letter = final.letter;
   return copy;
+}
+
+/**
+ * Cost items of last year's statement as a starting point (T-43d). Category, label, key and lease
+ * flag are kept; every amount is set to 0 and every per-year value (consumption, readings, provider
+ * amounts, § 35a labour, provider %) is cleared, so nothing from last year can slip into this year's
+ * numbers unnoticed. Prüfung reports the 0-€ items until the user enters this year's amounts.
+ */
+export function copiedCostItems(previous: StatementDraft, newId: () => string): CostItem[] {
+  return previous.costItems.map((item) => {
+    const copy: CostItem = {
+      id: newId(),
+      category: item.category,
+      label: item.label,
+      amount: cents(0),
+      key: clearedKey(item.key),
+      agreedInLease: item.agreedInLease,
+    };
+    if (item.note !== undefined) copy.note = item.note;
+    return copy;
+  });
+}
+
+function clearedKey(key: CostItem['key']): CostItem['key'] {
+  switch (key.type) {
+    case 'consumption':
+      return { type: 'consumption', byUnit: {} };
+    case 'heatingSplit':
+      return { ...key, byUnit: {} };
+    case 'fixedAmounts':
+      // The schema needs at least one party; keep last year's parties with 0 so nothing carries over.
+      return {
+        type: 'fixedAmounts',
+        amounts: key.amounts.map((a) => ({ party: a.party, amount: cents(0) })),
+      };
+    case 'consumptionByParty':
+      return {
+        type: 'consumptionByParty',
+        readings: key.readings.map((r) => ({ party: r.party, value: 0 })),
+      };
+    default:
+      return key;
+  }
 }

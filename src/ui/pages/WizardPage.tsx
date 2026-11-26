@@ -16,6 +16,7 @@ import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { statementDeadline } from '../../core/validation';
 import { errorMessage, useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
+import { CopyLastYearCosts } from './CopyLastYearCosts';
 import { PdfStep } from './PdfStep';
 import { ResultStep } from './ResultStep';
 import { ReviewStep } from './ReviewStep';
@@ -241,7 +242,7 @@ function StepContent({
     case 'mietverhaeltnisse':
       return <TenanciesStep data={data} />;
     case 'kosten':
-      return <CostsStep data={data} />;
+      return <CostsStep data={data} onChanged={onFinalized} />;
     case 'heizkosten':
       return <HeatingStep data={data} />;
     case 'ergebnis':
@@ -369,7 +370,7 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
   [...BETRKV_CATEGORIES, ...NON_ALLOCATABLE_CATEGORIES].map((c) => [c.key, c.label]),
 );
 
-function CostsStep({ data }: { data: WizardData }) {
+function CostsStep({ data, onChanged }: { data: WizardData; onChanged: () => void }) {
   const { draft } = data;
   const items = draft.costItems.filter((item) => !isHeatingCategory(item.category));
   const base = `/abrechnung/${draft.id}/kosten`;
@@ -415,6 +416,9 @@ function CostsStep({ data }: { data: WizardData }) {
             </tr>
           </tfoot>
         </table>
+      )}
+      {draft.status !== 'final' && draft.costItems.length === 0 && (
+        <CopyLastYearCosts draft={draft} onCopied={onChanged} />
       )}
       {draft.status !== 'final' && (
         <p>

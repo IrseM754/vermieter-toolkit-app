@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from '../../core/dates';
+import { cents } from '../../core/money';
 import { statementDraftSchema } from '../../storage/schema';
 import fc from 'fast-check';
 import { createSampleBackup } from '../../storage/sampleData';
 import {
+  copiedCostItems,
   correctionCopy,
   formToNewStatement,
   localToday,
@@ -142,6 +144,60 @@ describe('correction copy (T-45b)', () => {
         expect(copy.title.length).toBeLessThanOrEqual(200);
         expect(copy.title.startsWith(title.slice(0, 180))).toBe(true);
       }),
+    );
+  });
+});
+
+describe('cost items from last year (T-43d)', () => {
+  const previous = createSampleBackup(2025).statements[0];
+  if (!previous) throw new Error('sample incomplete');
+
+  it('keeps category, label, key type and lease flag; clears amounts and yearly values', () => {
+    let n = 0;
+    const copied = copiedCostItems(previous, () => `new-${String(n++)}`);
+    expect(copied).toHaveLength(previous.costItems.length);
+    copied.forEach((item, i) => {
+      const old = previous.costItems[i];
+      if (!old) throw new Error('length');
+      expect(item.id).toBe(`new-${String(i)}`);
+      expect([item.category, item.label, item.key.type, item.agreedInLease]).toEqual([
+        old.category,
+        old.label,
+        old.key.type,
+        old.agreedInLease,
+      ]);
+      expect(item.amount).toBe(0);
+      expect(item.householdServicesLabour).toBeUndefined();
+      expect(item.consumptionSharePercent).toBeUndefined();
+      if (item.key.type === 'fixedAmounts') {
+        expect(item.key.amounts.length).toBeGreaterThan(0);
+        expect(item.key.amounts.every((a) => a.amount === 0)).toBe(true);
+      }
+      if (item.key.type === 'consumption' || item.key.type === 'heatingSplit') {
+        expect(item.key.byUnit).toEqual({});
+      }
+    });
+    // still a valid statement draft
+    expect(() =>
+      statementDraftSchema.parse({ ...previous, id: 'x', costItems: copied }),
+    ).not.toThrow();
+  });
+
+  it('never carries an amount over (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: -1_000_000, max: 10_000_000 }), { maxLength: 20 }),
+        (amounts) => {
+          const items = previous.costItems.map((c, i) => ({
+            ...c,
+            amount: cents(amounts[i] ?? c.amount),
+          }));
+          const copied = copiedCostItems({ ...previous, costItems: items }, () =>
+            crypto.randomUUID(),
+          );
+          expect(copied.every((c) => c.amount === 0)).toBe(true);
+        },
+      ),
     );
   });
 });
