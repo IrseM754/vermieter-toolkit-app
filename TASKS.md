@@ -92,7 +92,28 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
 - [x] T-47 "Regel noch nicht geprüft" banner for VERIFY rules
 - [x] T-48 Demo mode with sample data; e2e test walking the whole wizard
-- [ ] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
+- [x] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
+  Phase 3 review findings (2026-11-26), highest first:
+  - [ ] T-49.1 (H1) Freeze finalised statements: store a snapshot (property, tenancies, input) on finalise; render final statements from it
+  - [ ] T-49.2 (H2) Tenancy delete/edit used by statements: warn or block ("wird in Abrechnung 2024 verwendet"); no silent breakage of final statements
+  - [ ] T-49.3 (H3) Validation: billed tenancy in the period without an entry in a fixedAmounts item → warn/error key.fixedAmountsMissingTenancy (unit + property test)
+  - [ ] T-49.4 (M1) Cost/heating item pages and Vorauszahlungen read-only for final statements (+ e2e)
+  - [ ] T-49.5 (M2) "Tatsächlich erhalten" = sum for the whole period; warn on implausible values (≈ one month, <50 % / >150 % of Soll)
+  - [ ] T-49.6 (M3) Whole-number inputs: accept dots only as thousands groups ("12.5" must be rejected, not become 125)
+  - [ ] T-49.7 (M4) Mietverhältnisse step: conditional vacancy wording + RuleWarning LR-11
+  - [ ] T-49.8 (M5, M6) Cost form: no preselected key (user confirms the lease key, LR-06); lease checkbox not pre-ticked for Nr. 15/17, default from agreedCategories
+  - [ ] T-49.9 (M7, M8) Heating manual split: warn on tenant change in a unit (LR-12); drop HKV advice; warn/require separate Nr. 4 / Nr. 5 items for manual split
+  - [ ] T-49.10 (M9) § 35a hint without "Ablesung" (→ HUMAN_QUEUE #14)
+  - [ ] T-49.11 (M10, M11) Show objection period (LR-13) on Ergebnis and the deadline (LR-03) in the wizard header and the statement list
+  - [ ] T-49.12 (M12) Ergebnis wording: "Anteil Mieter" etc. instead of "Ihr" in tenant cards; switch UI to core/resultTexts, delete ui/forms/resultModel
+  - [ ] T-49.13 (M13) Return to the wizard step after editing property/tenancy from the wizard (?zurueck=)
+  - [ ] T-49.14 (M14) Backup export/import UI on Datensicherung (storage side done in T-31) + navigator.storage.persist()
+  - [ ] T-49.15 (M15) Delete drafts; warn on duplicate/overlapping period; year-over-year prefers final statements
+  - [ ] T-49.16 (L1, L2) RuleWarnings on the cost form fieldsets; category help texts closer to statute (Nr. 6, Nr. 15)
+  - [ ] T-49.17 (L3, L4, L5) Focus management after failed submit and in confirm dialogs; group errors linked to inputs; darker focus outline
+  - [ ] T-49.18 (L6, L7, L8) Unique issue keys; Ergebnis error lists problems; PDF step explains it is not available yet
+  - [ ] T-49.19 (L9, L10, L11) Tenancy form: warn on empty lease category list, on discarding advances with Eigennutzung, persons hint and 0 warning
+  - [ ] T-49.20 (L12) More e2e: edits after finalising, override → Ergebnis, unit removal with direct key, keyboard-only cost item, no-foreign-requests over the demo wizard
 
 ## Phase 4 — PDF & polish
 - [ ] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)

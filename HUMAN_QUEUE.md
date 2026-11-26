@@ -143,3 +143,12 @@ misleading? Would you like everyday examples (e.g. Rauchwarnmelder for Nr. 17)? 
 because I could only quote them from memory.
 My default if you don't answer: keep the statute-only paraphrases.
 Answer:
+
+### #14 [open] § 35a EStG: do meter reading / billing services count?  (task T-49.10, 2026-11-26)
+Context: The Phase 3 review noted that the heating form's § 35a hint said "z. B. Wartung, Ablesung
+(Lohnanteil)". LR-09 names no reading or billing services, and the reviewer recalls (unverified)
+that the tax authorities do not accept Ablese- und Abrechnungsdienste. I cannot verify tax guidance.
+Question / what I need: Should the app mention any examples for heating at all? Which ones are safe?
+My default if you don't answer: the hint names no examples beyond those in LR-09 ("Ablesung" removed).
+Answer:
+
