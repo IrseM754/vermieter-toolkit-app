@@ -36,6 +36,7 @@ test('add, edit and delete cost items with help texts and hints', async ({ page 
   await expect(page.getByText('vor allem die Grundsteuer', { exact: false })).toBeVisible();
   await page.getByLabel('Bezeichnung').fill('Grundsteuer 2025');
   await page.getByLabel('Betrag für das ganze Haus in €').fill('480,00');
+  await page.getByLabel('Verteilerschlüssel').selectOption({ label: 'Wohnfläche' });
   await page.getByRole('button', { name: 'Speichern' }).click();
 
   await expect(page).toHaveURL(/kosten$/);

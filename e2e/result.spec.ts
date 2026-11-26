@@ -46,6 +46,7 @@ test('result per tenant with Rechenweg and the landlord share', async ({ page })
     .selectOption({ label: 'Nr. 1: Grundsteuer / laufende öffentliche Lasten' });
   await page.getByLabel('Bezeichnung').fill('Grundsteuer 2025');
   await page.getByLabel('Betrag für das ganze Haus in €').fill('1.000');
+  await page.getByLabel('Verteilerschlüssel').selectOption({ label: 'Wohnfläche' });
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page).toHaveURL(/kosten$/);
 

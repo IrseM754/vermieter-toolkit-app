@@ -10,6 +10,7 @@ import {
   formToCostItem,
   KEY_OPTIONS,
   SIMPLE_KEY_TYPES,
+  withCategory,
 } from './costItemForm';
 
 const units: Unit[] = [
@@ -23,6 +24,8 @@ function filled(overrides: Partial<ReturnType<typeof emptyCostItemForm>> = {}) {
     category: 'grundsteuer',
     label: 'Grundsteuer 2025',
     amount: '1.234,56',
+    keyType: 'area' as const,
+    agreedInLease: true,
     ...overrides,
   };
 }
@@ -40,7 +43,7 @@ describe('category help texts (T-43b, LR-01/LR-05)', () => {
 });
 
 describe('cost item form (T-43b)', () => {
-  it('builds an item with the default area key', () => {
+  it('builds an item with the chosen area key', () => {
     expect(formToCostItem(filled(), units)).toEqual({
       ok: true,
       item: {
@@ -67,6 +70,32 @@ describe('cost item form (T-43b)', () => {
         note: 'Gutschrift',
         agreedInLease: false,
       },
+    });
+  });
+
+  it('a new item has no key and no lease confirmation until the user chooses (T-49.8)', () => {
+    const fresh = emptyCostItemForm('c1', units);
+    expect(fresh.keyType).toBe('');
+    expect(fresh.agreedInLease).toBe(false);
+    const result = formToCostItem({ ...filled(), keyType: '' }, units);
+    expect(result).toEqual({
+      ok: false,
+      errors: {
+        keyType: 'Bitte den Verteilerschlüssel wählen, der im Mietvertrag vereinbart ist.',
+      },
+    });
+  });
+
+  it('lease box default follows the category for new items only (T-49.8)', () => {
+    const fresh = emptyCostItemForm('c1', units);
+    expect(withCategory(fresh, 'grundsteuer', true).agreedInLease).toBe(true);
+    expect(withCategory(fresh, 'sonstige', true).agreedInLease).toBe(false);
+    expect(withCategory(fresh, 'antenne_breitband', true).agreedInLease).toBe(false);
+    expect(withCategory(fresh, 'verwaltung', true).agreedInLease).toBe(false);
+    const existing = { ...fresh, agreedInLease: true };
+    expect(withCategory(existing, 'sonstige', false)).toEqual({
+      ...existing,
+      category: 'sonstige',
     });
   });
 

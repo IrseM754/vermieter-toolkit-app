@@ -12,6 +12,7 @@ import {
   emptyCostItemForm,
   formToCostItem,
   KEY_OPTIONS,
+  withCategory,
   type CostItemFormValues,
 } from '../forms/costItemForm';
 import { isHeatingCategory } from '../forms/heatingForm';
@@ -166,7 +167,9 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
             <SelectField
               label="Kostenart"
               value={values.category}
-              onChange={set('category')}
+              onChange={(v) => {
+                setValues((old) => withCategory(old, v, isNew));
+              }}
               options={categoryOptions}
               error={errors.category}
               hint={help}
@@ -209,7 +212,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
                   onChange={(v) => {
                     set('keyType')(v as CostItemFormValues['keyType']);
                   }}
-                  options={KEY_OPTIONS}
+                  options={[{ value: '', label: 'Bitte wählen …' }, ...KEY_OPTIONS]}
                   error={errors.keyType}
                   hint={keyHint}
                 />

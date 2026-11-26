@@ -7,6 +7,7 @@
  */
 import { costItemSchema, type CostItem, type DistributionKey, type Unit } from '../../core/domain';
 import { formatEuro, parseEuro, type Cents } from '../../core/money';
+import { BETRKV_CATEGORIES, CATEGORIES_REQUIRING_CONFIRMATION } from '../../core/legal/constants';
 import type { FormErrors } from './propertyForm';
 import { parseWholeNumber } from './wholeNumber';
 
@@ -61,7 +62,8 @@ export interface CostItemFormValues {
   label: string;
   amount: string;
   /** 'kept' = a heating key edited elsewhere; it is stored unchanged in `keptKey`. */
-  keyType: SimpleKeyType | 'kept';
+  /** '' = not chosen yet: the user must pick the key the lease agrees (LR-06, T-49.8). */
+  keyType: SimpleKeyType | 'kept' | '';
   keptKey?: DistributionKey;
   directUnitId: string;
   /** unitId → typed value, for consumption and customRatio. */
@@ -81,10 +83,10 @@ export function emptyCostItemForm(id: string, units: readonly Unit[]): CostItemF
     category: '',
     label: '',
     amount: '',
-    keyType: 'area',
+    keyType: '',
     directUnitId: units[0]?.id ?? '',
     unitValues: Object.fromEntries(units.map((u) => [u.id, ''])),
-    agreedInLease: true,
+    agreedInLease: false,
     labour: '',
     note: '',
   };
@@ -97,6 +99,24 @@ function isSimpleKeyType(type: string): type is SimpleKeyType {
 /** Plain amount without the euro sign, e.g. "1.234,56". */
 function amountText(value: Cents): string {
   return formatEuro(value, { withSymbol: false });
+}
+
+/**
+ * Category picked for a NEW item (T-49.8, review M6): the lease box starts unticked for the
+ * categories LR-01 says always need confirmation (Nr. 15, Nr. 17) and for non-operating costs,
+ * ticked for the other § 2 BetrKV categories. Existing items keep what the user chose.
+ */
+export function withCategory(
+  values: CostItemFormValues,
+  category: string,
+  isNew: boolean,
+): CostItemFormValues {
+  if (!isNew) return { ...values, category };
+  const known = BETRKV_CATEGORIES.some((c) => c.key === category);
+  const needsConfirmation = (CATEGORIES_REQUIRING_CONFIRMATION as readonly string[]).includes(
+    category,
+  );
+  return { ...values, category, agreedInLease: known && !needsConfirmation };
 }
 
 export function costItemToForm(item: CostItem, units: readonly Unit[]): CostItemFormValues {
@@ -153,6 +173,9 @@ function buildKey(
   errors: FormErrors,
 ): DistributionKey | undefined {
   switch (values.keyType) {
+    case '':
+      errors.keyType = 'Bitte den Verteilerschlüssel wählen, der im Mietvertrag vereinbart ist.';
+      return undefined;
     case 'kept':
       return values.keptKey;
     case 'direct':

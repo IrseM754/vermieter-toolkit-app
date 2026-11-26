@@ -45,6 +45,7 @@ test('review: warnings need confirmation, then the statement is locked', async (
   await page.getByLabel('Kostenart').selectOption({ label: 'Nr. 7: Aufzug' });
   await page.getByLabel('Bezeichnung').fill('Aufzugwartung');
   await page.getByLabel('Betrag für das ganze Haus in €').fill('600');
+  await page.getByLabel('Verteilerschlüssel').selectOption({ label: 'Wohnfläche' });
   await page.getByLabel('Im Mietvertrag als umlegbar vereinbart').uncheck();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page).toHaveURL(/kosten$/);
