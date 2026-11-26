@@ -273,3 +273,8 @@ legend {
   padding-top: 2rem;
   font-weight: 600;
 }
+
+/* Lease categories (T-42b) */
+.category-list .field {
+  margin-bottom: var(--space-1);
+}

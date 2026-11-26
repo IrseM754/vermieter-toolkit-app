@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { Property } from '../../core/domain';
+import type { CostCategory, Property } from '../../core/domain';
+import { BETRKV_CATEGORIES } from '../../core/legal/constants';
 import { ChangeRowsEditor } from '../components/ChangeRowsEditor';
 import { CheckboxField, SelectField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
@@ -189,6 +190,73 @@ function TenancyForm({
             newKey={newId}
             addLabel="Änderung der Vorauszahlung hinzufügen"
           />
+        )}
+
+        {!values.ownUse && (
+          <fieldset className="card">
+            <legend>Laut Mietvertrag umlegbare Kosten</legend>
+            <CheckboxField
+              label="Ich habe im Mietvertrag nachgesehen, welche Kosten umgelegt werden dürfen"
+              hint="Solange das nicht angekreuzt ist, gelten alle Kostenarten als vereinbart. Bitte im Mietvertrag prüfen: Nur dort genannte Kosten dürfen abgerechnet werden."
+              checked={values.leaseCategoriesRecorded}
+              onChange={set('leaseCategoriesRecorded')}
+            />
+            {values.leaseCategoriesRecorded && (
+              <div role="group" aria-label="Kostenarten laut Mietvertrag" className="category-list">
+                {BETRKV_CATEGORIES.map((c) => {
+                  const key = c.key as CostCategory;
+                  return (
+                    <CheckboxField
+                      key={c.key}
+                      label={`Nr. ${String(c.nr)} ${c.label}`}
+                      checked={values.leaseCategories.includes(key)}
+                      onChange={(checked) => {
+                        setValues((v) => ({
+                          ...v,
+                          leaseCategories: checked
+                            ? [...v.leaseCategories, key]
+                            : v.leaseCategories.filter((k) => k !== key),
+                        }));
+                      }}
+                    />
+                  );
+                })}
+                <p className="field-hint">
+                  Nicht angekreuzte Kosten tragen Sie für diesen Mieter selbst. Die anderen Mieter
+                  zahlen dadurch nicht mehr.
+                </p>
+              </div>
+            )}
+          </fieldset>
+        )}
+
+        {!values.ownUse && (
+          <fieldset className="card">
+            <legend>Neue Anschrift nach Auszug (optional)</legend>
+            <p className="field-hint">
+              Wohin die Abrechnung geschickt werden soll, wenn der Mieter nicht mehr in der Wohnung
+              wohnt.
+            </p>
+            {errors.mailing && <p className="field-error">{errors.mailing}</p>}
+            <TextField
+              label="Straße und Hausnummer (neue Anschrift)"
+              value={values.mailingStreet}
+              onChange={set('mailingStreet')}
+            />
+            <div className="field-row">
+              <TextField
+                label="PLZ (neue Anschrift)"
+                inputMode="numeric"
+                value={values.mailingZip}
+                onChange={set('mailingZip')}
+              />
+              <TextField
+                label="Ort (neue Anschrift)"
+                value={values.mailingCity}
+                onChange={set('mailingCity')}
+              />
+            </div>
+          </fieldset>
         )}
 
         <div className="step-nav">

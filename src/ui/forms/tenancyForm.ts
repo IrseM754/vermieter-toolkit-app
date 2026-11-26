@@ -6,7 +6,7 @@
  * sorted by date when saving, so the user may add changes in any order.
  */
 import { formatGermanDate, parseGermanDate, type IsoDate } from '../../core/dates';
-import { tenancySchema, type Tenancy } from '../../core/domain';
+import { tenancySchema, type CostCategory, type Tenancy } from '../../core/domain';
 import { formatEuro, parseEuro } from '../../core/money';
 import type { FormErrors } from './propertyForm';
 
@@ -25,6 +25,13 @@ export interface TenancyFormValues {
   ownUse: boolean;
   persons: ChangeRow[];
   advances: ChangeRow[];
+  /** T-42b / T-22.4: false = not recorded yet (every category counts as agreed). */
+  leaseCategoriesRecorded: boolean;
+  leaseCategories: CostCategory[];
+  /** Forwarding address after moving out; all three or none. */
+  mailingStreet: string;
+  mailingZip: string;
+  mailingCity: string;
 }
 
 export type TenancyFormResult = { ok: true; tenancy: Tenancy } | { ok: false; errors: FormErrors };
@@ -38,6 +45,11 @@ export function newTenancyForm(unitId: string, rowKey: () => string): TenancyFor
     ownUse: false,
     persons: [{ key: rowKey(), from: '', value: '1' }],
     advances: [{ key: rowKey(), from: '', value: '' }],
+    leaseCategoriesRecorded: false,
+    leaseCategories: [],
+    mailingStreet: '',
+    mailingZip: '',
+    mailingCity: '',
   };
 }
 
@@ -55,6 +67,11 @@ export function tenancyToForm(tenancy: Tenancy, rowKey: () => string): TenancyFo
     end: tenancy.end === null ? '' : formatGermanDate(tenancy.end),
     ownUse: tenancy.ownUse === true,
     persons: rows(tenancy.personCounts, (p) => String(p.persons)),
+    leaseCategoriesRecorded: tenancy.agreedCategories !== undefined,
+    leaseCategories: tenancy.agreedCategories ?? [],
+    mailingStreet: tenancy.mailingAddress?.street ?? '',
+    mailingZip: tenancy.mailingAddress?.zip ?? '',
+    mailingCity: tenancy.mailingAddress?.city ?? '',
     advances: rows(tenancy.advancePayments, (a) => formatEuro(a.monthly, { withSymbol: false })),
   };
 }
@@ -137,6 +154,14 @@ export function formToTenancy(values: TenancyFormValues, tenancyId: string): Ten
     ? []
     : parseRows('advances', values.advances, start, end, parseMonthly, errors);
 
+  const mailing = [values.mailingStreet, values.mailingZip, values.mailingCity].map((v) =>
+    v.trim(),
+  );
+  const mailingFilled = mailing.filter((v) => v !== '').length;
+  if (mailingFilled > 0 && mailingFilled < 3) {
+    errors.mailing = 'Bitte die neue Anschrift vollständig ausfüllen oder ganz leer lassen.';
+  }
+
   if (Object.keys(errors).length > 0 || start === null) return { ok: false, errors };
 
   const parsed = tenancySchema.safeParse({
@@ -148,6 +173,10 @@ export function formToTenancy(values: TenancyFormValues, tenancyId: string): Ten
     personCounts: persons.map((p) => ({ from: p.from, persons: p.value })),
     advancePayments: advances.map((a) => ({ from: a.from, monthly: a.value })),
     ...(values.ownUse ? { ownUse: true } : {}),
+    ...(values.leaseCategoriesRecorded ? { agreedCategories: [...values.leaseCategories] } : {}),
+    ...(mailingFilled === 3
+      ? { mailingAddress: { street: mailing[0], zip: mailing[1], city: mailing[2] } }
+      : {}),
   });
   if (!parsed.success) {
     return { ok: false, errors: { form: 'Die Angaben sind unvollständig. Bitte prüfen.' } };

@@ -86,3 +86,25 @@ test('own use hides the advance payments', async ({ page }) => {
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('region', { name: 'EG' })).toContainText('Eigennutzung');
 });
+
+test('lease categories and forwarding address are stored (T-42b)', async ({ page }) => {
+  await createProperty(page);
+  await addTenancy(page, 'Erika Mustermann', '01.01.2020', '31.12.2024');
+  await page.getByLabel(/Ich habe im Mietvertrag nachgesehen/).check();
+  const group = page.getByRole('group', { name: 'Kostenarten laut Mietvertrag' });
+  await group.getByLabel('Nr. 1 Grundsteuer / laufende öffentliche Lasten').check();
+  await group.getByLabel('Nr. 4 Heizung').check();
+  await page.getByLabel('Ort (neue Anschrift)').fill('Neustadt');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(
+    page.getByText('Bitte die neue Anschrift vollständig ausfüllen oder ganz leer lassen.'),
+  ).toBeVisible();
+  await page.getByLabel('Straße und Hausnummer (neue Anschrift)').fill('Neue Straße 3');
+  await page.getByLabel('PLZ (neue Anschrift)').fill('11111');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  await page.getByRole('link', { name: 'Erika Mustermann' }).click();
+  await expect(group.getByLabel('Nr. 4 Heizung')).toBeChecked();
+  await expect(group.getByLabel('Nr. 2 Wasserversorgung')).not.toBeChecked();
+  await expect(page.getByLabel('PLZ (neue Anschrift)')).toHaveValue('11111');
+});

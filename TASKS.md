@@ -41,7 +41,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       for heating; tie consumptionSharePercent to the key
   - [ ] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
 - [x] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
-  - [ ] T-22.4b UI: tenancy form asks which categories the lease passes on (checklist, default = not recorded); show a hint while a tenancy has no list
+  - [x] T-22.4b UI: tenancy form asks which categories the lease passes on (checklist, default = not recorded); show a hint while a tenancy has no list
 - [x] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
 - [x] T-22.6 [med, LR-03/14] Use the earlier (conservative) deadline until LR-14 is confirmed
 - [x] T-22.7 [med, LR-01] Nr. 15 cut-off dates as constants; antenna warning depends on period;
@@ -76,9 +76,9 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 ## Phase 3 — UI (German)
 - [x] T-40 App shell, routing, layout, design tokens; Playwright set up with one smoke test
 - [x] T-41 Objekt & Einheiten screens (CRUD)
-- [ ] T-42 Mietverhältnisse screens incl. person counts, advance-payment history (split:)
+- [x] T-42 Mietverhältnisse screens incl. person counts, advance-payment history (split:)
   - [x] T-42a Tenancy list per unit + form (names, dates, own use, person-count and advance history), overlap check on save
-  - [ ] T-42b Lease categories checklist (= T-22.4b) and forwarding address (mailingAddress) in the tenancy form
+  - [x] T-42b Lease categories checklist (= T-22.4b) and forwarding address (mailingAddress) in the tenancy form
 - [ ] T-43 Kosten erfassen: category picker with German help texts, umlagefähig check, key picker
 - [ ] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
 - [ ] T-45 Prüfung screen showing validation results; block finalise on errors

@@ -118,6 +118,51 @@ describe('formToTenancy', () => {
   });
 });
 
+describe('lease categories and forwarding address (T-42b)', () => {
+  it('not recorded → no list; recorded → exactly the ticked categories', () => {
+    const notRecorded = formToTenancy(filled(), 't1');
+    expect(notRecorded.ok && notRecorded.tenancy.agreedCategories).toBeUndefined();
+    const recorded = formToTenancy(
+      { ...filled(), leaseCategoriesRecorded: true, leaseCategories: ['grundsteuer', 'heizung'] },
+      't1',
+    );
+    expect(recorded.ok && recorded.tenancy.agreedCategories).toEqual(['grundsteuer', 'heizung']);
+    // Recorded but nothing ticked is a valid (if unusual) lease: nothing is passed on
+    const empty = formToTenancy({ ...filled(), leaseCategoriesRecorded: true }, 't1');
+    expect(empty.ok && empty.tenancy.agreedCategories).toEqual([]);
+  });
+
+  it('forwarding address is all or nothing', () => {
+    const partial = formToTenancy({ ...filled(), mailingCity: 'Neustadt' }, 't1');
+    expect(!partial.ok && partial.errors.mailing).toBeTruthy();
+    const full = formToTenancy(
+      { ...filled(), mailingStreet: 'Neue Straße 3', mailingZip: '11111', mailingCity: 'Neustadt' },
+      't1',
+    );
+    expect(full.ok && full.tenancy.mailingAddress).toEqual({
+      street: 'Neue Straße 3',
+      zip: '11111',
+      city: 'Neustadt',
+    });
+  });
+
+  it('round-trips both fields', () => {
+    const first = formToTenancy(
+      {
+        ...filled(),
+        leaseCategoriesRecorded: true,
+        leaseCategories: ['wasserversorgung'],
+        mailingStreet: 'Neue Straße 3',
+        mailingZip: '11111',
+        mailingCity: 'Neustadt',
+      },
+      't1',
+    );
+    if (!first.ok) throw new Error('unexpected errors');
+    expect(formToTenancy(tenancyToForm(first.tenancy, rowKey), 't1')).toEqual(first);
+  });
+});
+
 describe('tenancyToForm ↔ formToTenancy', () => {
   it('round-trips random tenancies', () => {
     fc.assert(
