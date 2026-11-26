@@ -36,7 +36,14 @@ test('advances: scheduled amount per tenancy and the amount actually received', 
   await received.fill('-1');
   await page.getByRole('button', { name: 'Zahlungen speichern' }).click();
   await expect(page.getByText('Bitte einen Betrag ab 0 angeben', { exact: false })).toBeVisible();
+  await received.fill('150');
+  await expect(
+    page.getByText('Das ist der Betrag für einen Monat.', { exact: false }),
+  ).toBeVisible();
   await received.fill('900');
+  await expect(page.getByText('Das ist der Betrag für einen Monat.', { exact: false })).toHaveCount(
+    0,
+  );
   await page.getByRole('button', { name: 'Zahlungen speichern' }).click();
   await expect(page.getByRole('status')).toHaveText('Gespeichert.');
 

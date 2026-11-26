@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { cents } from '../../core/money';
-import { advancesToForm, formToAdvancesReceived } from './advancesForm';
+import { advancesToForm, formToAdvancesReceived, receivedAmountHint } from './advancesForm';
 
 describe('advances received form (T-44c)', () => {
   it('empty fields mean "use the scheduled amount"', () => {
@@ -44,6 +44,29 @@ describe('advances received form (T-44c)', () => {
           });
         },
       ),
+    );
+  });
+});
+
+describe('received amount hint (T-49.5)', () => {
+  const s = cents(180000);
+  const monthly = [cents(15000)];
+  it('flags a single monthly amount', () => {
+    expect(receivedAmountHint(cents(15000), s, monthly)).toMatch(/Betrag für einen Monat/);
+  });
+  it('flags large deviations, accepts plausible ones', () => {
+    expect(receivedAmountHint(cents(89999), s, monthly)).toMatch(/Weicht stark/);
+    expect(receivedAmountHint(cents(270001), s, monthly)).toMatch(/Weicht stark/);
+    expect(receivedAmountHint(cents(90000), s, monthly)).toBeUndefined();
+    expect(receivedAmountHint(cents(165000), s, monthly)).toBeUndefined();
+    expect(receivedAmountHint(cents(270000), s, monthly)).toBeUndefined();
+    expect(receivedAmountHint(cents(0), cents(0), [])).toBeUndefined();
+  });
+  it('never flags the scheduled amount itself (property)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10_000_000 }), (n) => {
+        expect(receivedAmountHint(cents(n), cents(n), [cents(n)])).toBeUndefined();
+      }),
     );
   });
 });

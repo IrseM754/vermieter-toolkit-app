@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { summarizeAdvances, tenancyRangeInPeriod } from '../../core/advances';
 import { formatGermanDate } from '../../core/dates';
 import type { Property, Tenancy } from '../../core/domain';
-import { formatEuro } from '../../core/money';
+import { formatEuro, parseEuro } from '../../core/money';
 import type { StatementDraft } from '../../storage/schema';
 import { RuleWarning } from '../components/RuleWarning';
 import { TextField } from '../components/TextField';
-import { advancesToForm, formToAdvancesReceived } from '../forms/advancesForm';
+import { advancesToForm, formToAdvancesReceived, receivedAmountHint } from '../forms/advancesForm';
 import type { FormErrors } from '../forms/propertyForm';
 import { errorMessage, useRepository } from '../repository';
 
@@ -96,6 +96,14 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
         </p>
         {billed.map((tenancy) => {
           const summary = summarizeAdvances(tenancy, period);
+          const typed = parseEuro(values[tenancy.id] ?? '');
+          const hint = typed.ok
+            ? receivedAmountHint(
+                typed.value,
+                summary.scheduled,
+                tenancy.advancePayments.map((a) => a.monthly),
+              )
+            : undefined;
           const range = tenancyRangeInPeriod(tenancy, period);
           const name = tenancy.tenantNames.join(', ');
           return (
@@ -127,7 +135,7 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
               </details>
               <TextField
                 label={`Tatsächlich erhalten von ${name} in € (optional)`}
-                hint="Leer lassen, wenn alles wie vereinbart gezahlt wurde."
+                hint="Summe aller Vorauszahlungen, die im ganzen Zeitraum eingegangen sind, nicht der Monatsbetrag. Leer lassen, wenn alles wie vereinbart gezahlt wurde."
                 value={values[tenancy.id] ?? ''}
                 onChange={(v) => {
                   setStatus(undefined);
@@ -136,6 +144,11 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
                 error={errors[tenancy.id]}
                 inputMode="decimal"
               />
+              {hint && (
+                <p className="field-warning" role="status">
+                  {hint}
+                </p>
+              )}
             </section>
           );
         })}

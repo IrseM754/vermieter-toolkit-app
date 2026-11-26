@@ -47,3 +47,22 @@ export function formToAdvancesReceived(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, advancesReceived: Object.keys(result).length > 0 ? result : undefined };
 }
+
+/**
+ * Plausibility hint for an entered "received" amount (T-49.5, review M2). Not an error: the tenant
+ * may really have paid much less. The thresholds are a typing-mistake heuristic, not legal values.
+ */
+export function receivedAmountHint(
+  received: Cents,
+  scheduled: Cents,
+  monthlyAmounts: readonly Cents[],
+): string | undefined {
+  if (scheduled <= 0) return undefined;
+  if (received !== scheduled && monthlyAmounts.includes(received)) {
+    return `Das ist der Betrag für einen Monat. Bitte die Summe aller Zahlungen im Zeitraum eintragen (laut Vertrag ${formatEuro(scheduled)}).`;
+  }
+  if (2 * received < scheduled || 2 * received > 3 * scheduled) {
+    return `Weicht stark vom vereinbarten Betrag ab (${formatEuro(scheduled)}). Bitte prüfen, ob die Summe für den ganzen Zeitraum eingetragen ist.`;
+  }
+  return undefined;
+}

@@ -372,3 +372,10 @@ legend {
   margin: 0;
   min-width: 0;
 }
+
+.field-warning {
+  color: var(--color-warn-text);
+  background: var(--color-warn-bg);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+}
