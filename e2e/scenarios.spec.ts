@@ -120,3 +120,24 @@ test('removing a unit that a direct-key item uses is reported in Prüfung', asyn
   await expect(page.getByRole('heading', { name: 'Fehler', exact: true })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Wasser OG' })).not.toHaveCount(0);
 });
+
+test('the letter texts can be edited and are kept with the statement (T-51)', async ({ page }) => {
+  await loadDemo(page);
+  await page.goto(page.url().replace(/objekt$/, 'pdf'));
+  const intro = page.getByLabel('Einleitung des Schreibens');
+  await expect(intro).toHaveValue(/hiermit erhalten Sie/);
+  await intro.fill('Anbei die Abrechnung für das vergangene Jahr.');
+  await page.getByLabel('Grußformel').fill('Viele Grüße');
+  const downloadPromise = page.waitForEvent('download');
+  await page
+    .getByRole('button', { name: /^PDF für .* herunterladen$/ })
+    .first()
+    .click();
+  await downloadPromise;
+
+  await page.reload();
+  await expect(page.getByLabel('Einleitung des Schreibens')).toHaveValue(
+    'Anbei die Abrechnung für das vergangene Jahr.',
+  );
+  await expect(page.getByLabel('Grußformel')).toHaveValue('Viele Grüße');
+});

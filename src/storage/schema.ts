@@ -27,6 +27,15 @@ export const statementDraftSchema = z.object({
   advancesReceived: z.record(idSchema, nonNegativeCentsSchema).optional(),
   /** Date printed on the statement letter; set by the UI (core has no clock). */
   statementDate: isoDateSchema.optional(),
+  /** Editable texts of the statement letter (T-51); defaults are used when absent. */
+  letter: z
+    .object({
+      intro: z.string().max(2000),
+      closing: z.string().max(1000),
+      /** LR-09: include the § 35a table in the letter. */
+      householdServices: z.boolean(),
+    })
+    .optional(),
   status: z.enum(['draft', 'final']),
   /** Set when the user finalises the statement (date only, no time; supplied by the UI). */
   finalizedOn: isoDateSchema.optional(),

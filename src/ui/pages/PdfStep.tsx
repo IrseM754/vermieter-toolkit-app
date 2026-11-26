@@ -5,10 +5,14 @@ import { computeStatement, type TenancyStatement } from '../../core/statement';
 import { DISCLAIMER } from '../../core/texts';
 import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefinition';
 import { downloadPdf } from '../../pdf/renderPdf';
-import { buildStatementDocument } from '../../pdf/statementDocument';
+import {
+  buildStatementDocument,
+  DEFAULT_LETTER,
+  type LetterTexts,
+} from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
 import { RuleWarning } from '../components/RuleWarning';
-import { CheckboxField } from '../components/fields';
+import { CheckboxField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import { documentProblem, parseStatementDate, statementDateField } from '../forms/pdfStepModel';
 import { localToday } from '../forms/statementForm';
@@ -35,6 +39,7 @@ export function PdfStep({
   const [dateError, setDateError] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [objectionNote, setObjectionNote] = useState(false);
+  const [letter, setLetter] = useState<LetterTexts>(() => initialDraft.letter ?? DEFAULT_LETTER);
   const data = useLoad(
     async () => computeStatement(await repository.loadStatementInput(initialDraft.id)),
     `pdf/${initialDraft.id}`,
@@ -68,8 +73,12 @@ export function PdfStep({
     setDateError(undefined);
     let current = draft;
     try {
-      if (!isFinal && current.statementDate !== parsed.date) {
-        current = await repository.saveStatement({ ...current, statementDate: parsed.date });
+      if (!isFinal && (current.statementDate !== parsed.date || current.letter !== letter)) {
+        current = await repository.saveStatement({
+          ...current,
+          statementDate: parsed.date,
+          letter,
+        });
         setDraft(current);
       }
       const built = buildStatementDocument({
@@ -79,6 +88,7 @@ export function PdfStep({
         costItems: current.costItems,
         statementDate: isFinal ? current.statementDate : parsed.date,
         includeObjectionNote: objectionNote,
+        letter: isFinal ? current.letter : letter,
       });
       if (!built.ok) {
         setStatus(documentProblem(built.reason));
@@ -122,6 +132,30 @@ export function PdfStep({
           value={dateText}
           onChange={setDateText}
           error={dateError}
+        />
+        <TextAreaField
+          label="Einleitung des Schreibens"
+          hint="Steht nach der Anrede „Guten Tag …,“ vor der Aufstellung."
+          rows={4}
+          value={letter.intro}
+          onChange={(intro) => {
+            setLetter((l) => ({ ...l, intro }));
+          }}
+        />
+        <TextField
+          label="Grußformel"
+          value={letter.closing}
+          onChange={(closing) => {
+            setLetter((l) => ({ ...l, closing }));
+          }}
+        />
+        <CheckboxField
+          label="Aufstellung der haushaltsnahen Dienstleistungen (§ 35a EStG) beifügen"
+          hint="Nur wenn bei Kostenpositionen Arbeitskosten eingetragen sind."
+          checked={letter.householdServices}
+          onChange={(householdServices) => {
+            setLetter((l) => ({ ...l, householdServices }));
+          }}
         />
       </fieldset>
       <CheckboxField

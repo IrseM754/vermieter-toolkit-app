@@ -34,11 +34,28 @@ export interface CostRow {
   share: string;
 }
 
+/** Editable parts of the letter (T-51). */
+export interface LetterTexts {
+  intro: string;
+  closing: string;
+  householdServices: boolean;
+}
+
+export const DEFAULT_LETTER: LetterTexts = {
+  intro:
+    'hiermit erhalten Sie die Abrechnung der Betriebskosten für den oben genannten Zeitraum. Die Aufstellung zeigt für jede Kostenart die Gesamtkosten, den Verteilerschlüssel und die Berechnung Ihres Anteils.',
+  closing: 'Mit freundlichen Grüßen',
+  householdServices: true,
+};
+
 export interface StatementDocument {
   sender: string[];
   recipient: string[];
   date: string;
   subject: string;
+  /** "Guten Tag Erika Mustermann und Max Mustermann," */
+  salutation: string;
+  intro: string;
   propertyLine: string;
   tenancyLine: string;
   rows: CostRow[];
@@ -54,6 +71,9 @@ export interface StatementDocument {
   householdServicesTotal: string | undefined;
   /** LR-13, only if the user opted in. */
   objectionNote?: string;
+  closing: string;
+  /** Landlord's name under the closing. */
+  signature: string;
   disclaimer: string;
 }
 
@@ -75,6 +95,8 @@ export function buildStatementDocument(input: {
   statementDate: IsoDate | undefined;
   /** LR-13: print the tenant's objection period (default: no). */
   includeObjectionNote?: boolean;
+  /** T-51: editable texts; DEFAULT_LETTER when absent. */
+  letter?: LetterTexts | undefined;
 }): BuildDocumentResult {
   const { statement, property, period, statementDate } = input;
   const sender = senderAddressLines(property);
@@ -99,7 +121,14 @@ export function buildStatementDocument(input: {
   }
 
   const unit = property.units.find((u) => u.id === statement.tenancy.unitId);
-  const labour = householdServicesTotal(statement);
+  const letter = input.letter ?? DEFAULT_LETTER;
+  const labour = letter.householdServices ? householdServicesTotal(statement) : undefined;
+  const names = statement.tenancy.tenantNames;
+  const salutation = `Guten Tag ${
+    names.length <= 1
+      ? (names[0] ?? '')
+      : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}`
+  },`;
   return {
     ok: true,
     document: {
@@ -107,6 +136,8 @@ export function buildStatementDocument(input: {
       recipient: recipientAddressLines(statement.tenancy, property),
       date: formatGermanDate(statementDate),
       subject: `Betriebskostenabrechnung für den Zeitraum ${range(period)}`,
+      salutation,
+      intro: letter.intro.trim(),
       propertyLine: `Mietobjekt: ${property.street}, ${property.zip} ${property.city}${unit ? `, ${unit.label}` : ''}`,
       tenancyLine: `Ihr Anteil am Zeitraum: ${range(statement.range)} (${String(statement.daysInPeriod)} Tage)`,
       rows,
@@ -118,7 +149,7 @@ export function buildStatementDocument(input: {
         (e) =>
           `${e.label}: Ihr Anteil von ${formatEuro(e.share)} wird nicht berechnet, weil der Mietvertrag diese Kosten nicht vorsieht.`,
       ),
-      householdServices: statement.householdServices.map((h) => ({
+      householdServices: (letter.householdServices ? statement.householdServices : []).map((h) => ({
         label: h.label,
         amount: formatEuro(h.amount),
       })),
@@ -128,6 +159,8 @@ export function buildStatementDocument(input: {
             objectionNote: `Einwendungen gegen diese Abrechnung können Sie bis zum Ablauf des ${String(OBJECTION_PERIOD_MONTHS)}. Monats nach Zugang der Abrechnung mitteilen (§ 556 Abs. 3 BGB).`,
           }
         : {}),
+      closing: letter.closing.trim(),
+      signature: sender[0] ?? '',
       disclaimer: DISCLAIMER,
     },
   };

@@ -93,6 +93,8 @@ export function statementPdfDefinition(
     { stack: doc.recipient.map((line) => ({ text: line })), margin: [0, 0, 0, 24] },
     { text: doc.date, alignment: 'right', margin: [0, 0, 0, 16] },
     { text: doc.subject, style: 'title' },
+    { text: doc.salutation, margin: [0, 0, 0, 6] },
+    ...(doc.intro === '' ? [] : [{ text: doc.intro, margin: [0, 0, 0, 8] } satisfies Content]),
     { text: doc.propertyLine },
     { text: doc.tenancyLine, margin: [0, 0, 0, 8] },
     costTable(doc),
@@ -102,6 +104,8 @@ export function statementPdfDefinition(
     ...(doc.objectionNote === undefined
       ? []
       : [{ text: doc.objectionNote, margin: [0, 12, 0, 0] } satisfies Content]),
+    { text: doc.closing, margin: [0, 16, 0, 24] },
+    { text: doc.signature },
   ];
   return {
     info: { title: doc.subject },

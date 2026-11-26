@@ -121,7 +121,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-50a Renderer-independent document model per tenant (src/pdf/statementDocument.ts): LR-04 a–d per row, addresses, date, result, § 35a lines, disclaimer; refuses without sender/date
   - [x] T-50b Render with pdfmake (new dependency) and download in wizard step 8; statementDate field in step 8
   - [x] T-50c PDF: print the objection-period line only if the user opts in (LR-13 "not on PDF unless user wants it"); optional cover letter goes with T-51
-- [ ] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
+- [x] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
 - [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement (split:)
   - [x] T-52a About page: disclaimer, privacy, backup link, open rule count, open-source licences
   - [x] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e

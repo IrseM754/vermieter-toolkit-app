@@ -61,6 +61,9 @@ describe('PDF definition (T-50b)', () => {
         expect(all).toContain(part);
       }
       for (const line of doc.recipient) expect(all).toContain(line);
+      for (const part of [doc.salutation, doc.intro, doc.closing, doc.signature]) {
+        expect(all).toContain(part);
+      }
     }
   });
 

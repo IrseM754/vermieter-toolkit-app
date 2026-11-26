@@ -6,7 +6,7 @@ import { parseEuro, sumCents, type Cents } from '../core/money';
 import { computeStatement, type TenancyStatement } from '../core/statement';
 import { DISCLAIMER } from '../core/texts';
 import { createSampleBackup } from '../storage/sampleData';
-import { buildStatementDocument } from './statementDocument';
+import { buildStatementDocument, DEFAULT_LETTER } from './statementDocument';
 
 function sampleInput(year: number): StatementInput {
   const backup = createSampleBackup(year);
@@ -165,5 +165,57 @@ describe('statement document (T-50a)', () => {
     if (!without.ok || !withNote.ok) throw new Error('not built');
     expect(without.document.objectionNote).toBeUndefined();
     expect(withNote.document.objectionNote).toContain('12. Monats nach Zugang');
+  });
+
+  it('uses the default letter texts or the edited ones (T-51)', () => {
+    const statement = all.find((s) => s.householdServices.length > 0) ?? all[0];
+    if (!statement) throw new Error('no statement');
+    const base = {
+      statement,
+      property: input.property,
+      period: input.period,
+      costItems: input.costItems,
+      statementDate: isoDate('2026-02-15'),
+    };
+    const standard = buildStatementDocument(base);
+    if (!standard.ok) throw new Error('not built');
+    expect(standard.document.intro).toBe(DEFAULT_LETTER.intro);
+    expect(standard.document.closing).toBe('Mit freundlichen Grüßen');
+    expect(standard.document.signature).toBe(input.property.landlord?.name);
+
+    const edited = buildStatementDocument({
+      ...base,
+      letter: {
+        intro: '  Anbei die Abrechnung.  ',
+        closing: 'Viele Grüße',
+        householdServices: false,
+      },
+    });
+    if (!edited.ok) throw new Error('not built');
+    expect(edited.document.intro).toBe('Anbei die Abrechnung.');
+    expect(edited.document.closing).toBe('Viele Grüße');
+    expect(edited.document.householdServices).toEqual([]);
+    expect(edited.document.householdServicesTotal).toBeUndefined();
+  });
+
+  it('greets every tenant by name (T-51)', () => {
+    const statement = all[0];
+    if (!statement) throw new Error('no statement');
+    const greet = (tenantNames: string[]) => {
+      const built = buildStatementDocument({
+        statement: { ...statement, tenancy: { ...statement.tenancy, tenantNames } },
+        property: input.property,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: isoDate('2026-02-15'),
+      });
+      if (!built.ok) throw new Error('not built');
+      return built.document.salutation;
+    };
+    expect(greet(['Erika Mustermann'])).toBe('Guten Tag Erika Mustermann,');
+    expect(greet(['Erika Mustermann', 'Max Mustermann'])).toBe(
+      'Guten Tag Erika Mustermann und Max Mustermann,',
+    );
+    expect(greet(['A', 'B', 'C'])).toBe('Guten Tag A, B und C,');
   });
 });
