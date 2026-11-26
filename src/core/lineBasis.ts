@@ -103,10 +103,14 @@ export function describeLineBasis(
   item: CostItem,
   periodDays?: number,
 ): LineBasis {
+  const splitPercent =
+    item.key.type === 'heatingSplit' || item.key.type === 'consumptionByParty'
+      ? item.key.consumptionPercent
+      : undefined;
   const keyLabel =
-    item.key.type === 'heatingSplit'
-      ? `${String(item.key.consumptionPercent)} % Verbrauch, ${String(100 - item.key.consumptionPercent)} % Wohnfläche`
-      : KEY_LABELS[item.key.type];
+    splitPercent === undefined
+      ? KEY_LABELS[item.key.type]
+      : `${String(splitPercent)} % ${item.key.type === 'heatingSplit' ? 'Verbrauch' : 'nach Zählerwert je Mieter'}, ${String(100 - splitPercent)} % Wohnfläche`;
   const share = formatEuro(line.share);
   const units = unitsFor(item.key.type);
 
@@ -168,7 +172,7 @@ export function describeLineBasis(
       calculation: `${formatEuro(line.itemTotal)} × ${ownWeight} / ${totalWeight} = ${share}`,
     };
   }
-  if (item.key.type === 'consumptionByParty') {
+  if (item.key.type === 'consumptionByParty' && splitPercent === undefined) {
     const own = formatScaled(line.tenancyWeight);
     const total = formatScaled(line.totalWeight);
     return {
@@ -178,14 +182,14 @@ export function describeLineBasis(
       calculation: `${formatEuro(line.itemTotal)} × ${own} / ${total} = ${share}`,
     };
   }
-  if (item.key.type === 'heatingSplit') {
-    // LR-07 manual split (T-54.2): one calculation per part, then their sum.
+  if (splitPercent !== undefined) {
+    // LR-07 manual split (T-54.2, T-44b): one calculation per part, then their sum.
     const parts = line.parts ?? [];
     const described = parts.map((p) => {
-      const partUnits = unitsFor(p.basis);
+      const partUnits = p.basis === 'reading' ? undefined : unitsFor(p.basis);
       const scale = partUnits?.scale ?? 0;
-      const product = partUnits?.product ?? '';
-      const name = p.basis === 'consumption' ? 'Verbrauchsanteil' : 'Flächenanteil';
+      const product = partUnits?.product ?? (p.basis === 'reading' ? 'Zählerwerten' : '');
+      const name = p.basis === 'area' ? 'Flächenanteil' : 'Verbrauchsanteil';
       return {
         basis: `${name}: ${formatScaled(p.weight, scale)} von ${formatScaled(p.totalWeight, scale)} ${product}`,
         calculation: `${name} ${formatEuro(p.partTotal)} × ${formatScaled(p.weight, scale)} / ${formatScaled(p.totalWeight, scale)} = ${formatEuro(p.amount)}`,

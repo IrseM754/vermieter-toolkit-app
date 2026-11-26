@@ -485,7 +485,11 @@ describe('lease-agreed categories per tenancy (T-22.4)', () => {
 
 describe('consumption per tenancy (T-22.13a, § 9b HeizkostenV)', () => {
   // u1: A until 30.06., C from 01.07.; u2: B all year. Interim reading on the change in u1.
-  const input = (readings: { party: PartyRef; value: number }[], amount = 100000) => ({
+  const input = (
+    readings: { party: PartyRef; value: number }[],
+    amount = 100000,
+    consumptionPercent?: number,
+  ) => ({
     property: makeProperty([
       { id: 'u1', areaCentiM2: 6000 },
       { id: 'u2', areaCentiM2: 4000 },
@@ -501,7 +505,11 @@ describe('consumption per tenancy (T-22.13a, § 9b HeizkostenV)', () => {
         id: 'h',
         amount,
         category: 'heizung',
-        key: { type: 'consumptionByParty', readings },
+        key: {
+          type: 'consumptionByParty',
+          readings,
+          ...(consumptionPercent === undefined ? {} : { consumptionPercent }),
+        },
       }),
     ],
   });
@@ -556,6 +564,96 @@ describe('consumption per tenancy (T-22.13a, § 9b HeizkostenV)', () => {
       { kind: 'readingUnknownTenancy', tenancyId: 'X' },
       { kind: 'readingMissing', tenancyId: 'C' },
     ]);
+  });
+
+  it('with a percentage: readings for that part, the rest by area × days (T-44b, hand-calculated)', () => {
+    // 1.000,00 € at 70 %: consumption part 700,00 by readings 200/300/500 → 140,00/210,00/350,00.
+    // Area part 300,00 by m²-days: A 60 m² × 181 d = 1.086.000, C 60 m² × 184 d = 1.104.000,
+    // B 40 m² × 365 d = 1.460.000 of 3.650.000 → 89,26027… / 90,73972… / 120,00 → floors
+    // 89,26 + 90,73 + 120,00 = 299,99; the leftover cent goes to C (,9726 > ,0274) → 90,74.
+    const result = computeStatement(
+      input(
+        [
+          { party: t('A'), value: 200 },
+          { party: t('C'), value: 300 },
+          { party: t('B'), value: 500 },
+        ],
+        100000,
+        70,
+      ),
+    );
+    if (!result.ok) throw new Error('unexpected problems');
+    expect(result.tenancies.map((s) => [s.tenancy.id, s.totalShare])).toEqual([
+      ['A', 22926],
+      ['C', 30074],
+      ['B', 47000],
+    ]);
+    const parts = result.tenancies[0]?.lines[0]?.parts;
+    expect(parts?.map((p) => [p.basis, p.partTotal, p.amount])).toEqual([
+      ['reading', 70000, 14000],
+      ['area', 30000, 8926],
+    ]);
+  });
+
+  it('100 % equals the readings-only split, 0 % equals the area key (property)', () => {
+    fc.assert(
+      fc.property(
+        fc
+          .tuple(fc.nat(10_000), fc.nat(10_000), fc.nat(10_000))
+          .filter(([a, c, b]) => a + c + b > 0),
+        fc.integer({ min: 0, max: 10_000_000 }),
+        ([a, c, b], amount) => {
+          const readings = [
+            { party: t('A'), value: a },
+            { party: t('C'), value: c },
+            { party: t('B'), value: b },
+          ];
+          const totals = (r: ReturnType<typeof computeStatement>) => {
+            if (!r.ok) throw new Error('unexpected problems');
+            return r.tenancies.map((s) => s.totalShare);
+          };
+          expect(totals(computeStatement(input(readings, amount, 100)))).toEqual(
+            totals(computeStatement(input(readings, amount))),
+          );
+          const byArea = input(readings, amount);
+          const areaItem = byArea.costItems[0];
+          if (!areaItem) throw new Error('no item');
+          expect(totals(computeStatement(input(readings, amount, 0)))).toEqual(
+            totals(
+              computeStatement({ ...byArea, costItems: [{ ...areaItem, key: { type: 'area' } }] }),
+            ),
+          );
+        },
+      ),
+    );
+  });
+
+  it('with a percentage the parts always sum to the item (property)', () => {
+    fc.assert(
+      fc.property(
+        fc
+          .tuple(fc.nat(10_000), fc.nat(10_000), fc.nat(10_000))
+          .filter(([a, c, b]) => a + c + b > 0),
+        fc.integer({ min: -1_000_000, max: 10_000_000 }),
+        fc.integer({ min: 0, max: 100 }),
+        ([a, c, b], amount, percent) => {
+          const result = computeStatement(
+            input(
+              [
+                { party: t('A'), value: a },
+                { party: t('C'), value: c },
+                { party: t('B'), value: b },
+              ],
+              amount,
+              percent,
+            ),
+          );
+          if (!result.ok) throw new Error('unexpected problems');
+          const sum = result.tenancies.reduce((acc, s) => acc + s.totalShare, 0);
+          expect(sum + result.landlordTotal).toBe(amount);
+        },
+      ),
+    );
   });
 
   it('all readings zero is a problem', () => {

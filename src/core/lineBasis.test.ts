@@ -183,3 +183,47 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
     );
   });
 });
+
+describe('describeLineBasis: interim reading with a percentage (T-44b)', () => {
+  it('shows the reading part and the area part with their calculations', () => {
+    const item = makeCostItem({
+      id: 'h',
+      amount: 100000,
+      label: 'Heizung',
+      category: 'heizung',
+      key: {
+        type: 'consumptionByParty',
+        consumptionPercent: 70,
+        readings: [
+          { party: { kind: 'tenancy', tenancyId: 'A' }, value: 200 },
+          { party: { kind: 'tenancy', tenancyId: 'C' }, value: 300 },
+          { party: { kind: 'tenancy', tenancyId: 'B' }, value: 500 },
+        ],
+      },
+    });
+    const result = computeStatement({
+      property: makeProperty([
+        { id: 'u1', areaCentiM2: 6000 },
+        { id: 'u2', areaCentiM2: 4000 },
+      ]),
+      period: year(2025),
+      tenancies: [
+        makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', end: '2025-06-30' }),
+        makeTenancy({ id: 'C', unitId: 'u1', start: '2025-07-01' }),
+        makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01' }),
+      ],
+      costItems: [item],
+    });
+    if (!result.ok) throw new Error('unexpected problems');
+    const line = result.tenancies[0]?.lines[0];
+    if (!line) throw new Error('missing line');
+    const basis = describeLineBasis(line, item, 365);
+    expect(basis.keyLabel).toBe('70 % nach Zählerwert je Mieter, 30 % Wohnfläche');
+    expect(basis.tenancyPart).toBe(
+      'Verbrauchsanteil: 200 von 1.000 Zählerwerten; Flächenanteil: 10.860,00 von 36.500,00 m²-Tage',
+    );
+    expect(basis.calculation).toBe(
+      'Verbrauchsanteil 700,00 € × 200 / 1.000 = 140,00 € + Flächenanteil 300,00 € × 10.860,00 / 36.500,00 = 89,26 €; zusammen 229,26 €',
+    );
+  });
+});

@@ -23,7 +23,8 @@ import {
  * the weights used for it, so the Rechenweg can show both calculations.
  */
 export interface SplitPart {
-  readonly basis: 'consumption' | 'area';
+  /** consumption: per unit × days (heatingSplit); reading: per party, no days (T-44b). */
+  readonly basis: 'consumption' | 'reading' | 'area';
   /** Amount of this part for the whole building. */
   readonly partTotal: Cents;
   readonly totalWeight: bigint;
@@ -40,7 +41,7 @@ export interface PartyShare {
   readonly weight: bigint;
   /** Segment-level detail for the "Rechenweg"; empty for fixedAmounts. */
   readonly components: readonly SegmentWeight[];
-  /** Only for heatingSplit: consumption part and area part. */
+  /** Only for two-part heating splits: consumption part and area part. */
   readonly parts?: readonly SplitPart[];
 }
 
@@ -110,40 +111,61 @@ export function allocateCostItem(
 ): CostAllocationResult {
   const key = item.key;
   if (key.type === 'fixedAmounts') return allocateFixedAmounts(item, key.amounts, tenancyIds);
-  if (key.type === 'heatingSplit') return allocateHeatingSplit(item, key, property, segments);
-  if (key.type === 'consumptionByParty') return allocateByReadings(item, key.readings, tenancyIds);
+  if (key.type === 'heatingSplit') {
+    return allocateTwoParts(
+      item,
+      key.consumptionPercent,
+      'consumption',
+      property,
+      segments,
+      (part) =>
+        allocateWeighted(
+          item,
+          part,
+          { type: 'consumption', byUnit: key.byUnit },
+          property,
+          segments,
+        ),
+    );
+  }
+  if (key.type === 'consumptionByParty') {
+    const percent = key.consumptionPercent;
+    if (percent === undefined) {
+      return allocateByReadings(item, item.amount, key.readings, tenancyIds);
+    }
+    return allocateTwoParts(item, percent, 'reading', property, segments, (part) =>
+      allocateByReadings(item, part, key.readings, tenancyIds),
+    );
+  }
   return allocateWeighted(item, item.amount, key, property, segments);
 }
 
 /**
  * LR-07 manual heating entry: split the amount into a consumption part and an area part
  * (largest remainder over [p, 100 − p]), allocate each part with its own weights, then add the
- * parties' shares. Each part sums exactly, so the item does too.
+ * parties' shares. Each part sums exactly, so the item does too. The consumption part is per unit
+ * × days (heatingSplit) or per party reading (consumptionByParty with a percentage, T-44b).
  */
-function allocateHeatingSplit(
+function allocateTwoParts(
   item: CostItem,
-  key: Extract<CostItem['key'], { type: 'heatingSplit' }>,
+  consumptionPercent: number,
+  consumptionBasis: 'consumption' | 'reading',
   property: Property,
   segments: readonly OccupancySegment[],
+  allocateConsumption: (part: Cents) => CostAllocationResult,
 ): CostAllocationResult {
   const [consumptionPart = cents(0), areaPart = cents(0)] = allocateByWeights(item.amount, [
-    BigInt(key.consumptionPercent),
-    BigInt(100 - key.consumptionPercent),
+    BigInt(consumptionPercent),
+    BigInt(100 - consumptionPercent),
   ]);
   const parts = [
-    allocateWeighted(
-      item,
-      consumptionPart,
-      { type: 'consumption', byUnit: key.byUnit },
-      property,
-      segments,
-    ),
+    allocateConsumption(consumptionPart),
     allocateWeighted(item, areaPart, { type: 'area' }, property, segments),
   ];
   const problems = parts.flatMap((p) => (p.ok ? [] : p.problems));
   if (problems.length > 0) return { ok: false, item, problems };
 
-  const bases = ['consumption', 'area'] as const;
+  const bases = [consumptionBasis, 'area'] as const;
   const partTotals = [consumptionPart, areaPart];
   const merged = new Map<
     string,
@@ -187,6 +209,7 @@ function allocateHeatingSplit(
  */
 function allocateByReadings(
   item: CostItem,
+  amount: Cents,
   readings: readonly { party: PartyRef; value: number }[],
   tenancyIds: ReadonlySet<string>,
 ): CostAllocationResult {
@@ -206,7 +229,7 @@ function allocateByReadings(
     problems.push({ kind: 'allWeightsZero', keyType: 'consumptionByParty' });
   if (problems.length > 0) return { ok: false, item, problems };
 
-  const amounts = allocateByWeights(item.amount, weights);
+  const amounts = allocateByWeights(amount, weights);
   return {
     ok: true,
     item,

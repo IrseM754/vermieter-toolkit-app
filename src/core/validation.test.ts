@@ -291,6 +291,28 @@ describe('cost items', () => {
     expect(byCode('cost.heatingShareOutOfRange')).toEqual(['high']);
   });
 
+  it('interim reading with a percentage: no pure-consumption warning, share checked (T-44b)', () => {
+    const reading = (id: string, consumptionPercent?: number) =>
+      makeCostItem({
+        id,
+        amount: 100,
+        category: 'heizung',
+        label: 'Heizung',
+        key: {
+          type: 'consumptionByParty',
+          readings: [{ party: { kind: 'landlord' }, value: 1 }],
+          ...(consumptionPercent === undefined ? {} : { consumptionPercent }),
+        },
+      });
+    const issues = validateStatement(
+      withItems(reading('ok', 60), reading('low', 40), reading('pure')),
+      { today },
+    );
+    const byCode = (code: string) => issues.filter((i) => i.code === code).map((i) => i.costItemId);
+    expect(byCode('cost.heatingPureConsumption')).toEqual(['pure']);
+    expect(byCode('cost.heatingShareOutOfRange')).toEqual(['low']);
+  });
+
   it('year-over-year: more than doubled → warn', () => {
     const input = withItems(makeCostItem({ id: 'g', amount: 20001, category: 'grundsteuer' }));
     expect(

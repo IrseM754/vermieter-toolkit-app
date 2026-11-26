@@ -33,7 +33,11 @@ export type RefKey =
   | { type: 'direct'; unitId: string }
   | { type: 'heatingSplit'; consumptionPercent: number; byUnit: Record<string, number> }
   | { type: 'fixedAmounts'; amounts: { party: RefParty; amount: number }[] }
-  | { type: 'consumptionByParty'; readings: { party: RefParty; value: number }[] };
+  | {
+      type: 'consumptionByParty';
+      readings: { party: RefParty; value: number }[];
+      consumptionPercent?: number;
+    };
 export interface RefCostItem {
   id: string;
   category: string;
@@ -208,14 +212,39 @@ export function referenceStatement(input: RefInput): RefResult {
       const names = readings.map((r) =>
         r.party.kind === 'landlord' ? 'landlord' : `tenancy:${r.party.tenancyId}`,
       );
+      // T-44b: with a percentage, first cut the item into a readings part and an area part.
+      const pct = item.key.consumptionPercent;
+      const [readingsAmount = 0, areaAmount = 0] =
+        pct === undefined
+          ? [item.amount, 0]
+          : hamilton(item.amount, [BigInt(pct), BigInt(100 - pct)]);
       const amounts = hamilton(
-        item.amount,
+        readingsAmount,
         readings.map((r) => BigInt(r.value)),
       );
-      weightsForLabour = new Map(names.map((n, i) => [n, BigInt(readings[i]?.value ?? 0)]));
       names.forEach((n, i) => {
         bump(n, amounts[i] ?? 0);
       });
+      if (pct === undefined) {
+        weightsForLabour = new Map(names.map((n, i) => [n, BigInt(readings[i]?.value ?? 0)]));
+      } else {
+        // Area part: m² for every day each unit is occupied (vacancy → landlord), plain loop.
+        const areaDays = new Map<string, bigint>();
+        for (const unit of input.property.units) {
+          for (const day of days) {
+            const id = partyId(occupantOn(day, unit.id, input.tenancies));
+            areaDays.set(id, (areaDays.get(id) ?? 0n) + BigInt(unit.areaCentiM2));
+          }
+        }
+        const areaParties = [...areaDays.keys()];
+        const areaShares = hamilton(
+          areaAmount,
+          areaParties.map((p) => areaDays.get(p) ?? 0n),
+        );
+        areaParties.forEach((p, i) => {
+          bump(p, areaShares[i] ?? 0);
+        });
+      }
     } else if (item.key.type === 'fixedAmounts') {
       for (const { party, amount } of item.key.amounts) {
         if (party.kind === 'tenancy') {

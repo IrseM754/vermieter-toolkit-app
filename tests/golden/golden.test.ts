@@ -43,6 +43,20 @@ function coreResult(input: GoldenCaseInput['input']): RefResult {
 }
 
 if (process.env.UPDATE_GOLDEN === '1') {
+  it('case 14 matches the hand calculation in its description (interim reading, T-44b)', () => {
+    const file = JSON.parse(
+      readFileSync(fileFor('14-interim-reading-with-area-part'), 'utf8'),
+    ) as GoldenFile;
+    expect(
+      file.expected.tenancies.map((t) => [t.tenancyId, t.totalShare, t.advances, t.balance]),
+    ).toEqual([
+      ['a', 22926, 24000, -1074],
+      ['c', 30074, 30000, 74],
+      ['b', 47000, 48000, -1000],
+    ]);
+    expect(file.expected.landlordTotal).toBe(0);
+  });
+
   for (const c of GOLDEN_CASES) {
     const path = fileFor(c.name);
     const previous = existsSync(path)
@@ -63,7 +77,7 @@ if (process.env.UPDATE_GOLDEN === '1') {
 
 describe('golden cases', () => {
   it('there are exactly the expected golden files', () => {
-    expect(GOLDEN_CASES.length).toBe(13);
+    expect(GOLDEN_CASES.length).toBe(14);
     for (const c of GOLDEN_CASES) expect(existsSync(fileFor(c.name))).toBe(true);
   });
 

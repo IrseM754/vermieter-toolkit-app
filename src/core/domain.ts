@@ -221,6 +221,9 @@ export const distributionKeySchema = z.discriminatedUnion('type', [
         (rs) => new Set(rs.map((r) => partyKey(r.party))).size === rs.length,
         'Jede Partei darf nur einen Zählerwert haben',
       ),
+    // T-44b: with a percentage, only that part goes by the readings and the rest by Wohnfläche ×
+    // days, like heatingSplit (LR-07). Without it, 100 % goes by the readings.
+    consumptionPercent: z.number().int().min(0).max(100).optional(),
   }),
   // Fixed amounts per party, e.g. heating result from ista/Techem (LR-07, LR-12). Must sum to the item.
   z.object({

@@ -270,7 +270,8 @@ export function checkCostItem(item: CostItem, period: DateInterval): ValidationI
   }
   if (
     HEATING_CATEGORIES.includes(item.category) &&
-    (item.key.type === 'consumption' || item.key.type === 'consumptionByParty')
+    (item.key.type === 'consumption' ||
+      (item.key.type === 'consumptionByParty' && item.key.consumptionPercent === undefined))
   ) {
     issues.push({
       ...ref,
@@ -287,7 +288,10 @@ export function checkCostItem(item: CostItem, period: DateInterval): ValidationI
     });
   }
   const share =
-    item.key.type === 'heatingSplit' ? item.key.consumptionPercent : item.consumptionSharePercent;
+    item.key.type === 'heatingSplit' ||
+    (item.key.type === 'consumptionByParty' && item.key.consumptionPercent !== undefined)
+      ? item.key.consumptionPercent
+      : item.consumptionSharePercent;
   if (share !== undefined && HEATING_CATEGORIES.includes(item.category)) {
     if (
       share < HEATING_CONSUMPTION_SHARE_MIN_PERCENT ||

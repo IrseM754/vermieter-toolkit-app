@@ -599,4 +599,53 @@ export const GOLDEN_CASES: GoldenCaseInput[] = [
       ],
     },
   },
+  {
+    name: '14-interim-reading-with-area-part',
+    description:
+      'Tenant change in u1 on 30.06. with an interim meter reading (§ 9b HeizkostenV, LR-12); heating 1.000,00 split 70 % by the readings a 200 / c 300 / b 500 and 30 % by area × days (LR-07, T-44b). By hand: readings part 700,00 → 140,00 / 210,00 / 350,00; area part 300,00 by m²-days 1.086.000 / 1.104.000 / 1.460.000 → 89,26 / 90,74 (leftover cent) / 120,00. Totals a 229,26 vs advances 240,00 → Guthaben 10,74; c 300,74 vs 300,00 → Nachzahlung 0,74; b 470,00 vs 480,00 → Guthaben 10,00.',
+    input: {
+      property: property([
+        { id: 'u1', areaCentiM2: 6000 },
+        { id: 'u2', areaCentiM2: 4000 },
+      ]),
+      period: Y2025,
+      tenancies: [
+        tenancy(
+          'a',
+          'u1',
+          '2020-01-01',
+          '2025-06-30',
+          [{ from: '2020-01-01', persons: 1 }],
+          [{ from: '2020-01-01', monthly: 4000 }],
+        ),
+        tenancy(
+          'c',
+          'u1',
+          '2025-07-01',
+          null,
+          [{ from: '2025-07-01', persons: 2 }],
+          [{ from: '2025-07-01', monthly: 5000 }],
+        ),
+        tenancy(
+          'b',
+          'u2',
+          '2020-01-01',
+          null,
+          [{ from: '2020-01-01', persons: 1 }],
+          [{ from: '2020-01-01', monthly: 4000 }],
+        ),
+      ],
+      costItems: [
+        item('c1', 'heizung', 'Heizung (Zwischenablesung)', 100000, {
+          type: 'consumptionByParty',
+          consumptionPercent: 70,
+          readings: [
+            { party: { kind: 'tenancy', tenancyId: 'a' }, value: 200 },
+            { party: { kind: 'tenancy', tenancyId: 'c' }, value: 300 },
+            { party: { kind: 'tenancy', tenancyId: 'b' }, value: 500 },
+          ],
+        }),
+      ],
+    },
+  },
 ];

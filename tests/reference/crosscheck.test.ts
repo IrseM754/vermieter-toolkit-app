@@ -73,6 +73,8 @@ function readingsKey(
       })),
       { party: { kind: 'landlord' as const }, value: seed % 7 },
     ],
+    // T-44b: two out of three readings keys also split off an area part (0–100 %).
+    ...(seed % 3 === 0 ? {} : { consumptionPercent: (seed * 7) % 101 }),
   };
 }
 
