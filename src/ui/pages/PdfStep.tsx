@@ -7,12 +7,13 @@ import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefin
 import { downloadPdf } from '../../pdf/renderPdf';
 import { buildStatementDocument, DEFAULT_LETTER } from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
-import { RuleWarning } from '../components/RuleWarning';
+import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { CheckboxField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import {
   documentProblem,
   letterChanged,
+  letterDateWarnings,
   parseStatementDate,
   statementDateField,
   type LetterValues,
@@ -106,6 +107,14 @@ export function PdfStep({
   }
 
   const unitLabel = new Map(property.units.map((u) => [u.id, u.label]));
+  const parsedDate = parseStatementDate(dateText);
+  const dateWarnings = parsedDate.ok
+    ? letterDateWarnings(
+        parsedDate.date,
+        draft.period,
+        result.tenancies.some((t) => t.outcome === 'nachzahlung'),
+      )
+    : [];
   const noSender = !property.landlord;
 
   return (
@@ -143,6 +152,11 @@ export function PdfStep({
           onChange={setDateText}
           error={dateError}
         />
+        {dateWarnings.map((w) => (
+          <p key={w.text} className="field-warning" role="status">
+            {w.text} <RuleTag rules={w.rules} />
+          </p>
+        ))}
         <TextAreaField
           label="Einleitung des Schreibens"
           hint="Steht nach der Anrede „Guten Tag …,“ vor der Aufstellung."

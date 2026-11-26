@@ -155,6 +155,10 @@ test('letter date and texts stay editable after finalising (T-54.3)', async ({ p
 
   await page.goto(`${wizard}pdf`);
   await expect(page.getByText('Wasserzeichen „ENTWURF“', { exact: false })).toHaveCount(0);
+  await page.getByLabel('Datum des Schreibens').fill('01.01.2000');
+  await expect(
+    page.getByText('nicht nach dem Ende des Abrechnungszeitraums', { exact: false }),
+  ).toBeVisible();
   await page.getByLabel('Datum des Schreibens').fill('10.02.2030');
   await page
     .getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen')

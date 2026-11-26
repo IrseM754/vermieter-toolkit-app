@@ -1,7 +1,14 @@
 /**
  * PDF step (T-50b): the letter date and the messages when a document cannot be built. Pure.
  */
-import { formatGermanDate, parseGermanDate, type IsoDate } from '../../core/dates';
+import {
+  formatGermanDate,
+  parseGermanDate,
+  type DateInterval,
+  type IsoDate,
+} from '../../core/dates';
+import type { RuleId } from '../../core/legal/constants';
+import { statementDeadline } from '../../core/validation';
 import type { BuildDocumentResult } from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
 
@@ -46,4 +53,35 @@ export function letterChanged(draft: StatementDraft, date: IsoDate, letter: Lett
     stored.householdServices !== letter.householdServices ||
     (stored.objectionNote ?? false) !== (letter.objectionNote ?? false)
   );
+}
+
+export interface LetterDateWarning {
+  text: string;
+  rules: readonly RuleId[];
+}
+
+/**
+ * Plausibility of the letter date (T-54.8, review M8). The deadline check in Prüfung uses today; the
+ * letter date can differ, so it is checked here too. Warnings only: the user decides.
+ */
+export function letterDateWarnings(
+  date: IsoDate,
+  period: DateInterval,
+  hasNachzahlung: boolean,
+): LetterDateWarning[] {
+  const warnings: LetterDateWarning[] = [];
+  if (date <= period.end) {
+    warnings.push({
+      text: 'Das Datum liegt nicht nach dem Ende des Abrechnungszeitraums. Bitte prüfen.',
+      rules: ['LR-02'],
+    });
+  }
+  const deadline = statementDeadline(period);
+  if (date > deadline && hasNachzahlung) {
+    warnings.push({
+      text: `Das Datum liegt nach der Abrechnungsfrist (${formatGermanDate(deadline)}). Eine Nachzahlung kann dann in der Regel nicht mehr verlangt werden.`,
+      rules: ['LR-03', 'LR-14'],
+    });
+  }
+  return warnings;
 }

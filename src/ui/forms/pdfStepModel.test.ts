@@ -1,10 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { formatGermanDate, isoDate, makeDate } from '../../core/dates';
+import { addDays, formatGermanDate, isoDate, makeDate } from '../../core/dates';
+import { statementDeadline } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
 import {
   documentProblem,
   letterChanged,
+  letterDateWarnings,
   parseStatementDate,
   statementDateField,
 } from './pdfStepModel';
@@ -73,5 +75,32 @@ describe('PDF step model (T-50b)', () => {
       true,
     );
     expect(letterChanged(draft, isoDate('2026-02-01'), letter)).toBe(true);
+  });
+
+  it('warns about a letter date in the period or after the deadline with a Nachzahlung (T-54.8)', () => {
+    const period = { start: isoDate('2025-01-01'), end: isoDate('2025-12-31') };
+    const deadline = statementDeadline(period);
+    expect(letterDateWarnings(isoDate('2026-02-01'), period, true)).toEqual([]);
+    expect(letterDateWarnings(isoDate('2025-12-31'), period, false).map((w) => w.rules)).toEqual([
+      ['LR-02'],
+    ]);
+    const late = addDays(deadline, 1);
+    expect(letterDateWarnings(late, period, false)).toEqual([]);
+    expect(letterDateWarnings(late, period, true).map((w) => w.rules)).toEqual([
+      ['LR-03', 'LR-14'],
+    ]);
+    expect(letterDateWarnings(deadline, period, true)).toEqual([]);
+  });
+
+  it('never warns for dates between period end and deadline (property)', () => {
+    const period = { start: isoDate('2025-01-01'), end: isoDate('2025-12-31') };
+    const deadline = statementDeadline(period);
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 365 }), fc.boolean(), (offset, nachzahlung) => {
+        const date = addDays(period.end, offset);
+        if (date > deadline) return;
+        expect(letterDateWarnings(date, period, nachzahlung)).toEqual([]);
+      }),
+    );
   });
 });
