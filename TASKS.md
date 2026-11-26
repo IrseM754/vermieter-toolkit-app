@@ -131,8 +131,8 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
   - [x] T-54.2 (H2) Manual heating split: per-part amounts and bases in the Rechenweg/PDF (supersedes T-22.3b)
   - [x] T-54.3 (H3) Letter date, letter texts and objection-note choice editable after finalising (they change no number); confirm dialog says what is locked
-  - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
-  - [ ] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share
+  - [x] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
+  - [x] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share
   - [x] T-54.6 (M6) Provider heating: sentence "Die Heizkostenabrechnung des Messdienstes liegt bei" + reminder in step 8
   - [x] T-54.7 (M7) Prüfung warning when a tenancy has no recorded lease categories (LR-01)
   - [x] T-54.8 (M8) Step 8: warn when the letter date is after the deadline (with a Nachzahlung) or not after the period end

@@ -85,7 +85,24 @@ export const KEY_LABELS: Record<CostItem['key']['type'], string> = {
   fixedAmounts: 'Einzelbetrag laut Abrechnung',
 };
 
-export function describeLineBasis(line: StatementLine, item: CostItem): LineBasis {
+/** Building totals named in the plain form (T-54.4). */
+const PLAIN_TOTAL: Partial<Record<CostItem['key']['type'], (total: bigint) => string>> = {
+  area: (t) => `${formatScaled(t, 2)} m² Gesamtfläche`,
+  units: (t) => `${formatScaled(t)} ${t === 1n ? 'Einheit' : 'Einheiten'}`,
+  mea: (t) => `${formatScaled(t)} MEA`,
+};
+
+/**
+ * `periodDays` (days of the billing period) enables the plain form "60,00 m² von 100,00 m²
+ * Gesamtfläche" for area, units and MEA when the tenancy covers the whole period (T-54.4, review
+ * M4). These keys count every unit for every day (vacancy stays with the landlord), so the total
+ * quantity is the total weight divided by the period days.
+ */
+export function describeLineBasis(
+  line: StatementLine,
+  item: CostItem,
+  periodDays?: number,
+): LineBasis {
   const keyLabel =
     item.key.type === 'heatingSplit'
       ? `${String(item.key.consumptionPercent)} % Verbrauch, ${String(100 - item.key.consumptionPercent)} % Wohnfläche`
@@ -120,6 +137,24 @@ export function describeLineBasis(line: StatementLine, item: CostItem): LineBasi
       const last = merged.at(-1);
       if (last?.quantity === c.quantity) last.days += c.segment.days;
       else merged.push({ quantity: c.quantity, days: c.segment.days });
+    }
+    const plainTotal = PLAIN_TOTAL[item.key.type];
+    const only = merged.length === 1 ? merged[0] : undefined;
+    if (
+      plainTotal &&
+      only &&
+      periodDays !== undefined &&
+      periodDays > 0 &&
+      only.days === periodDays &&
+      line.totalWeight % BigInt(periodDays) === 0n
+    ) {
+      const totalQuantity = line.totalWeight / BigInt(periodDays);
+      return {
+        keyLabel,
+        tenancyPart: units.quantity(only.quantity),
+        total: plainTotal(totalQuantity),
+        calculation: `${formatEuro(line.itemTotal)} × ${formatScaled(only.quantity, units.scale)} / ${formatScaled(totalQuantity, units.scale)} = ${share}`,
+      };
     }
     const parts = merged.map((m) =>
       item.key.type === 'direct' ? days(m.days) : `${units.quantity(m.quantity)} × ${days(m.days)}`,

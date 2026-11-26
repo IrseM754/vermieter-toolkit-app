@@ -8,7 +8,7 @@
  * the user asks for it (`includeObjectionNote`): the rule says "not on PDF unless user wants it".
  */
 import { recipientAddressLines, senderAddressLines } from '../core/addresses';
-import { formatGermanDate, type DateInterval, type IsoDate } from '../core/dates';
+import { daysInclusive, formatGermanDate, type DateInterval, type IsoDate } from '../core/dates';
 import type { CostItem, Property } from '../core/domain';
 import {
   BETRKV_CATEGORIES,
@@ -114,11 +114,12 @@ export function buildStatementDocument(input: {
   if (statementDate === undefined) return { ok: false, reason: 'noStatementDate' };
 
   const items = new Map(input.costItems.map((c) => [c.id, c]));
+  const periodDays = daysInclusive(period);
   const rows: CostRow[] = [];
   for (const line of statement.lines) {
     const item = items.get(line.costItemId);
     if (item === undefined) return { ok: false, reason: 'unknownCostItem' };
-    const basis = describeLineBasis(line, item);
+    const basis = describeLineBasis(line, item, periodDays);
     rows.push({
       label: line.label,
       category: CATEGORY_LABELS[line.category] ?? line.category,

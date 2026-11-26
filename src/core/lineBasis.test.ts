@@ -87,6 +87,18 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
     costItems: items,
   });
   if (!result.ok) throw new Error('unexpected problems');
+  const lineOfRaw = (tenancyId: string, itemId: string) => {
+    const line = result.tenancies
+      .find((t) => t.tenancy.id === tenancyId)
+      ?.lines.find((l) => l.costItemId === itemId);
+    if (!line) throw new Error('missing line');
+    return line;
+  };
+  const itemOf = (itemId: string) => {
+    const item = items.find((i) => i.id === itemId);
+    if (!item) throw new Error('missing item');
+    return item;
+  };
   const lineOf = (tenancyId: string, itemId: string) => {
     const line = result.tenancies
       .find((t) => t.tenancy.id === tenancyId)
@@ -151,5 +163,23 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
       total: '365 Tage',
       calculation: '365,00 € × 181 / 365 = 181,00 €',
     });
+  });
+
+  it('area with the whole period: plain "m² von m² Gesamtfläche" (T-54.4)', () => {
+    // A lives in u1 all 365 days; total 36.500,00 m²-days / 365 = 100,00 m².
+    expect(describeLineBasis(lineOfRaw('A', 'gs'), itemOf('gs'), 365)).toEqual({
+      keyLabel: 'Wohnfläche',
+      tenancyPart: '60,00 m²',
+      total: '100,00 m² Gesamtfläche',
+      calculation: '1.000,00 € × 60,00 / 100,00 = 600,00 €',
+    });
+    // B only half the year: the detailed day form stays.
+    expect(describeLineBasis(lineOfRaw('B', 'gs'), itemOf('gs'), 365).tenancyPart).toBe(
+      '40,00 m² × 181 Tage = 7.240,00 m²-Tage',
+    );
+    // Persons is never shown in the plain form (counts change over time).
+    expect(describeLineBasis(lineOfRaw('A', 'm'), itemOf('m'), 365).tenancyPart).toContain(
+      'Personentage',
+    );
   });
 });

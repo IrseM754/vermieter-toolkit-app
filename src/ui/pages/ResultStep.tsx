@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { formatGermanDate } from '../../core/dates';
+import { daysInclusive, formatGermanDate } from '../../core/dates';
 import type { CostItem, Property } from '../../core/domain';
 import {
   BETRKV_CATEGORIES,
@@ -90,6 +90,7 @@ export function ResultStep({ draft, property }: { draft: StatementDraft; propert
             statement={statement}
             unit={unitLabel.get(statement.tenancy.unitId) ?? 'Einheit'}
             items={items}
+            periodDays={daysInclusive(result.period)}
           />
         ))}
       <p className="card" role="note">
@@ -112,10 +113,12 @@ function TenancyResult({
   statement,
   unit,
   items,
+  periodDays,
 }: {
   statement: TenancyStatement;
   unit: string;
   items: ReadonlyMap<string, CostItem>;
+  periodDays: number;
 }) {
   const id = `result-${statement.tenancy.id}`;
   const labour = householdServicesTotal(statement);
@@ -140,7 +143,7 @@ function TenancyResult({
         <tbody>
           {statement.lines.map((line) => {
             const item = items.get(line.costItemId);
-            const basis = item ? describeLineBasis(line, item) : undefined;
+            const basis = item ? describeLineBasis(line, item, periodDays) : undefined;
             return (
               <tr key={line.costItemId}>
                 <td>
