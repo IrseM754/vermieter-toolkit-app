@@ -8,6 +8,7 @@ import type { CostItem } from '../../core/domain';
 import { unverifiedRules, type RuleId } from '../../core/legal/constants';
 import type { Severity, ValidationIssue } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
+import { withReturn } from '../returnPath';
 import { isHeatingItem } from './heatingForm';
 
 export const SEVERITY_GROUPS: readonly { severity: Severity; title: string; intro: string }[] = [
@@ -49,14 +50,16 @@ export function issueLink(issue: ValidationIssue, draft: StatementDraft): IssueL
       ? { to: `${base}/heizkosten/${item.id}`, label: 'Position bearbeiten' }
       : { to: `${base}/kosten/${item.id}`, label: 'Position bearbeiten' };
   }
+  // Property and tenancy pages lead back to the Prüfung step after saving (T-49.13).
+  const back = `${base}/pruefung`;
   if (issue.tenancyId !== undefined) {
     return {
-      to: `/objekte/${draft.propertyId}/mietverhaeltnisse/${issue.tenancyId}`,
+      to: withReturn(`/objekte/${draft.propertyId}/mietverhaeltnisse/${issue.tenancyId}`, back),
       label: 'Mietverhältnis bearbeiten',
     };
   }
   if (issue.unitId !== undefined) {
-    return { to: `/objekte/${draft.propertyId}`, label: 'Objekt bearbeiten' };
+    return { to: withReturn(`/objekte/${draft.propertyId}`, back), label: 'Objekt bearbeiten' };
   }
   return undefined; // period and deadline issues: nothing to edit in the app
 }

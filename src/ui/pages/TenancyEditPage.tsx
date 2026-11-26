@@ -12,6 +12,7 @@ import {
   tenancyToForm,
   type TenancyFormValues,
 } from '../forms/tenancyForm';
+import { useReturnPath } from '../returnPath';
 import { errorMessage, useLoad, useRepository } from '../repository';
 
 const newId = () => crypto.randomUUID();
@@ -75,7 +76,9 @@ function TenancyForm({
   const [saveError, setSaveError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [usedIn, setUsedIn] = useState<string[]>([]);
-  const back = `/objekte/${property.id}/mietverhaeltnisse`;
+  const list = `/objekte/${property.id}/mietverhaeltnisse`;
+  // Opened from the wizard: go back there after saving or cancelling (T-49.13).
+  const back = useReturnPath() ?? list;
 
   const set =
     <K extends keyof TenancyFormValues>(field: K) =>
@@ -121,7 +124,7 @@ function TenancyForm({
   return (
     <>
       <p>
-        <Link to="/objekte">Objekte</Link> › <Link to={back}>{property.name}</Link>
+        <Link to="/objekte">Objekte</Link> › <Link to={list}>{property.name}</Link>
       </p>
       <h1>{isNew ? 'Neues Mietverhältnis' : 'Mietverhältnis bearbeiten'}</h1>
       <form

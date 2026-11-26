@@ -1,3 +1,4 @@
+import { withReturn } from '../returnPath';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { formatAreaM2 } from '../../core/area';
@@ -219,7 +220,10 @@ function PropertyStep({ data }: { data: WizardData }) {
         </tbody>
       </table>
       <p>
-        Stimmen die Angaben? <Link to={`/objekte/${property.id}`}>Objekt bearbeiten</Link>
+        Stimmen die Angaben?{' '}
+        <Link to={withReturn(`/objekte/${property.id}`, `/abrechnung/${data.draft.id}/objekt`)}>
+          Objekt bearbeiten
+        </Link>
       </p>
     </>
   );
@@ -282,7 +286,14 @@ function TenanciesStep({ data }: { data: WizardData }) {
         </tbody>
       </table>
       <p>
-        <Link to={`/objekte/${property.id}/mietverhaeltnisse`}>Mietverhältnisse bearbeiten</Link>
+        <Link
+          to={withReturn(
+            `/objekte/${property.id}/mietverhaeltnisse`,
+            `/abrechnung/${draft.id}/mietverhaeltnisse`,
+          )}
+        >
+          Mietverhältnisse bearbeiten
+        </Link>
       </p>
     </>
   );

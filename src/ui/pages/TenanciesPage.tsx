@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { formatGermanDate } from '../../core/dates';
 import type { Tenancy } from '../../core/domain';
 import { useLoad, useRepository } from '../repository';
+import { useReturnPath, withReturn } from '../returnPath';
 
 function periodText(t: Tenancy): string {
   return t.end === null
@@ -12,6 +13,7 @@ function periodText(t: Tenancy): string {
 export function TenanciesPage() {
   const { propertyId = '' } = useParams();
   const repository = useRepository();
+  const returnPath = useReturnPath();
   const data = useLoad(
     async () => ({
       property: await repository.getProperty(propertyId),
@@ -42,8 +44,13 @@ export function TenanciesPage() {
         <Link to={`/objekte/${property.id}`}>{property.name}</Link>
       </p>
       <h1>Mietverhältnisse – {property.name}</h1>
+      {returnPath && (
+        <p>
+          <Link to={returnPath}>Zurück zur Abrechnung</Link>
+        </p>
+      )}
       <p>
-        <Link className="button" to={`${base}/neu`}>
+        <Link className="button" to={withReturn(`${base}/neu`, returnPath)}>
           Neues Mietverhältnis
         </Link>
       </p>
@@ -58,7 +65,9 @@ export function TenanciesPage() {
               <ul className="plain-list">
                 {inUnit.map((t) => (
                   <li key={t.id}>
-                    <Link to={`${base}/${t.id}`}>{t.tenantNames.join(', ')}</Link>{' '}
+                    <Link to={withReturn(`${base}/${t.id}`, returnPath)}>
+                      {t.tenantNames.join(', ')}
+                    </Link>{' '}
                     <span className="muted">
                       {periodText(t)}
                       {t.ownUse === true ? ' · Eigennutzung' : ''}

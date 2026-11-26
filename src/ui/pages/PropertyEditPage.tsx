@@ -11,6 +11,7 @@ import {
   type UnitFormValues,
 } from '../forms/propertyForm';
 import { errorMessage, useLoad, useRepository } from '../repository';
+import { useReturnPath } from '../returnPath';
 
 const newId = () => crypto.randomUUID();
 
@@ -60,6 +61,7 @@ function PropertyForm({
 }) {
   const repository = useRepository();
   const navigate = useNavigate();
+  const returnPath = useReturnPath();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
@@ -85,7 +87,7 @@ function PropertyForm({
     setErrors({});
     try {
       await repository.saveProperty(result.property);
-      void navigate('/objekte');
+      void navigate(returnPath ?? '/objekte');
     } catch (error) {
       setSaveError(errorMessage(error));
     }
@@ -234,7 +236,7 @@ function PropertyForm({
         </fieldset>
 
         <div className="step-nav">
-          <Link className="button secondary" to="/objekte">
+          <Link className="button secondary" to={returnPath ?? '/objekte'}>
             Abbrechen
           </Link>
           <button type="submit" className="button">

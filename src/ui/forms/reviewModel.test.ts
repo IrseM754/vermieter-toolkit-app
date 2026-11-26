@@ -56,9 +56,11 @@ describe('review model (T-45)', () => {
     );
     expect(issueLink(issue('warn', { costItemId: 'gone' }), draft)).toBeUndefined();
     expect(issueLink(issue('warn', { tenancyId: 't1' }), draft)?.to).toBe(
-      '/objekte/p1/mietverhaeltnisse/t1',
+      '/objekte/p1/mietverhaeltnisse/t1?zurueck=%2Fabrechnung%2Fs1%2Fpruefung',
     );
-    expect(issueLink(issue('error', { unitId: 'u1' }), draft)?.to).toBe('/objekte/p1');
+    expect(issueLink(issue('error', { unitId: 'u1' }), draft)?.to).toBe(
+      '/objekte/p1?zurueck=%2Fabrechnung%2Fs1%2Fpruefung',
+    );
     expect(issueLink(issue('error', { code: 'period.tooLong' }), draft)).toBeUndefined();
   });
 
