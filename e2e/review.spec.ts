@@ -70,6 +70,17 @@ test('review: warnings need confirmation, then the statement is locked', async (
     page.getByText('Diese Abrechnung ist abgeschlossen und kann nicht mehr geändert werden.'),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kostenposition hinzufügen' })).toHaveCount(0);
+  // Read-only item page and payments step (T-49.4).
+  await page.getByRole('link', { name: 'Aufzugwartung' }).click();
+  await expect(page.getByLabel('Betrag für das ganze Haus in €')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Kostenposition löschen …' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Zurück' }).click();
+  await page.getByRole('link', { name: 'Vorauszahlungen & Zahlungen' }).click();
+  await expect(
+    page.getByLabel('Tatsächlich erhalten von Erika Mustermann in € (optional)'),
+  ).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Zahlungen speichern' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Abrechnungen', exact: true }).first().click();
   await expect(page.getByText('abgeschlossen · 1 Kostenposition')).toBeVisible();
 

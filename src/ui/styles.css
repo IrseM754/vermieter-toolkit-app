@@ -364,3 +364,11 @@ legend {
 .basis dd {
   margin: 0;
 }
+
+/* Read-only final statements (T-49.4) */
+.bare-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}

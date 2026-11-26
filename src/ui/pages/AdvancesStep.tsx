@@ -41,6 +41,7 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
   const repository = useRepository();
   const [draft, setDraft] = useState(initialDraft);
   const period = draft.period;
+  const readOnly = draft.status === 'final';
   const billed = tenancies.filter(
     (t) => t.ownUse !== true && tenancyRangeInPeriod(t, period) !== null,
   );
@@ -87,70 +88,75 @@ export function AdvancesStep({ draft: initialDraft, property, tenancies }: Props
       }}
     >
       <RuleWarning rules={['LR-15']} />
-      <p>
-        Abgezogen werden die vereinbarten Vorauszahlungen (Soll) für die Tage im Zeitraum. Hat ein
-        Mieter tatsächlich mehr oder weniger gezahlt, können Sie den erhaltenen Betrag eintragen; er
-        ersetzt dann das Soll. Die Vorauszahlungen selbst ändern Sie beim Mietverhältnis.
-      </p>
-      {billed.map((tenancy) => {
-        const summary = summarizeAdvances(tenancy, period);
-        const range = tenancyRangeInPeriod(tenancy, period);
-        const name = tenancy.tenantNames.join(', ');
-        return (
-          <section key={tenancy.id} className="card" aria-labelledby={`adv-${tenancy.id}`}>
-            <h3 id={`adv-${tenancy.id}`}>
-              {unitLabel.get(tenancy.unitId) ?? 'Einheit'}: {name}
-            </h3>
-            {range && (
-              <p className="muted">
-                Im Zeitraum: {formatGermanDate(range.start)} – {formatGermanDate(range.end)}
+      <fieldset disabled={readOnly} className="bare-fieldset">
+        <p>
+          Abgezogen werden die vereinbarten Vorauszahlungen (Soll) für die Tage im Zeitraum. Hat ein
+          Mieter tatsächlich mehr oder weniger gezahlt, können Sie den erhaltenen Betrag eintragen;
+          er ersetzt dann das Soll. Die Vorauszahlungen selbst ändern Sie beim Mietverhältnis.
+        </p>
+        {billed.map((tenancy) => {
+          const summary = summarizeAdvances(tenancy, period);
+          const range = tenancyRangeInPeriod(tenancy, period);
+          const name = tenancy.tenantNames.join(', ');
+          return (
+            <section key={tenancy.id} className="card" aria-labelledby={`adv-${tenancy.id}`}>
+              <h3 id={`adv-${tenancy.id}`}>
+                {unitLabel.get(tenancy.unitId) ?? 'Einheit'}: {name}
+              </h3>
+              {range && (
+                <p className="muted">
+                  Im Zeitraum: {formatGermanDate(range.start)} – {formatGermanDate(range.end)}
+                </p>
+              )}
+              <p>
+                Vorauszahlungen laut Vertrag (Soll):{' '}
+                <strong>{formatEuro(summary.scheduled)}</strong>
               </p>
-            )}
-            <p>
-              Vorauszahlungen laut Vertrag (Soll): <strong>{formatEuro(summary.scheduled)}</strong>
-            </p>
-            <details>
-              <summary>Monate anzeigen</summary>
-              <ul className="plain-list">
-                {summary.months.map((m) => (
-                  <li key={m.month}>
-                    {monthName(m.month)}: {formatEuro(m.amount)}
-                    {m.coveredDays < m.daysInMonth
-                      ? ` (${String(m.coveredDays)} von ${String(m.daysInMonth)} Tagen)`
-                      : ''}
-                  </li>
-                ))}
-              </ul>
-            </details>
-            <TextField
-              label={`Tatsächlich erhalten von ${name} in € (optional)`}
-              hint="Leer lassen, wenn alles wie vereinbart gezahlt wurde."
-              value={values[tenancy.id] ?? ''}
-              onChange={(v) => {
-                setStatus(undefined);
-                setValues((old) => ({ ...old, [tenancy.id]: v }));
-              }}
-              error={errors[tenancy.id]}
-              inputMode="decimal"
-            />
-          </section>
-        );
-      })}
-      <p>
-        <button type="submit" className="button">
-          Zahlungen speichern
-        </button>{' '}
-        {status?.kind === 'saved' && (
-          <span role="status" className="muted">
-            Gespeichert.
-          </span>
-        )}
-        {status?.kind === 'error' && (
-          <span role="alert" className="error-text">
-            {status.message}
-          </span>
-        )}
-      </p>
+              <details>
+                <summary>Monate anzeigen</summary>
+                <ul className="plain-list">
+                  {summary.months.map((m) => (
+                    <li key={m.month}>
+                      {monthName(m.month)}: {formatEuro(m.amount)}
+                      {m.coveredDays < m.daysInMonth
+                        ? ` (${String(m.coveredDays)} von ${String(m.daysInMonth)} Tagen)`
+                        : ''}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              <TextField
+                label={`Tatsächlich erhalten von ${name} in € (optional)`}
+                hint="Leer lassen, wenn alles wie vereinbart gezahlt wurde."
+                value={values[tenancy.id] ?? ''}
+                onChange={(v) => {
+                  setStatus(undefined);
+                  setValues((old) => ({ ...old, [tenancy.id]: v }));
+                }}
+                error={errors[tenancy.id]}
+                inputMode="decimal"
+              />
+            </section>
+          );
+        })}
+      </fieldset>
+      {!readOnly && (
+        <p>
+          <button type="submit" className="button">
+            Zahlungen speichern
+          </button>{' '}
+          {status?.kind === 'saved' && (
+            <span role="status" className="muted">
+              Gespeichert.
+            </span>
+          )}
+          {status?.kind === 'error' && (
+            <span role="alert" className="error-text">
+              {status.message}
+            </span>
+          )}
+        </p>
+      )}
     </form>
   );
 }

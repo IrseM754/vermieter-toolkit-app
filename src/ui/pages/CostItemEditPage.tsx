@@ -88,6 +88,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
   const [saveError, setSaveError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const back = `/abrechnung/${draft.id}/kosten`;
+  const readOnly = draft.status === 'final';
   const units = property.units;
   // Heating and hot water are entered on the "Heizkosten" step; an existing heating item that uses
   // a simple key can still be edited here.
@@ -142,6 +143,11 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
         <Link to={back}>Kosten</Link> › {draft.title}
       </p>
       <h1>{isNew ? 'Kostenposition hinzufügen' : 'Kostenposition bearbeiten'}</h1>
+      {readOnly && (
+        <p className="card" role="note">
+          Diese Abrechnung ist abgeschlossen. Die Angaben können nur noch angesehen werden.
+        </p>
+      )}
       <form
         noValidate
         onSubmit={(e) => {
@@ -149,137 +155,140 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
           void save();
         }}
       >
-        {(Object.keys(errors).length > 0 || saveError) && (
-          <div role="alert" className="error-box">
-            {saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
-          </div>
-        )}
-        <fieldset className="card">
-          <legend>Was wurde bezahlt?</legend>
-          <SelectField
-            label="Kostenart"
-            value={values.category}
-            onChange={set('category')}
-            options={categoryOptions}
-            error={errors.category}
-            hint={help}
-          />
-          <TextField
-            label="Bezeichnung"
-            hint="Wie auf der Rechnung, z. B. „Grundsteuer 2025“ oder „Müllabfuhr Stadtwerke“."
-            value={values.label}
-            onChange={set('label')}
-            error={errors.label}
-          />
-          <TextField
-            label="Betrag für das ganze Haus in €"
-            hint="Der Anteil, der auf den Abrechnungszeitraum entfällt. Gutschriften mit Minus, z. B. -25,00."
-            value={values.amount}
-            onChange={set('amount')}
-            error={errors.amount}
-            inputMode="decimal"
-          />
-          <CheckboxField
-            label="Im Mietvertrag als umlegbar vereinbart"
-            checked={values.agreedInLease}
-            onChange={set('agreedInLease')}
-            hint="Nur vereinbarte Betriebskosten dürfen umgelegt werden. Ohne Haken tragen Sie die Kosten selbst."
-          />
-        </fieldset>
+        <fieldset disabled={readOnly} className="bare-fieldset">
+          {(Object.keys(errors).length > 0 || saveError) && (
+            <div role="alert" className="error-box">
+              {saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
+            </div>
+          )}
+          <fieldset className="card">
+            <legend>Was wurde bezahlt?</legend>
+            <SelectField
+              label="Kostenart"
+              value={values.category}
+              onChange={set('category')}
+              options={categoryOptions}
+              error={errors.category}
+              hint={help}
+            />
+            <TextField
+              label="Bezeichnung"
+              hint="Wie auf der Rechnung, z. B. „Grundsteuer 2025“ oder „Müllabfuhr Stadtwerke“."
+              value={values.label}
+              onChange={set('label')}
+              error={errors.label}
+            />
+            <TextField
+              label="Betrag für das ganze Haus in €"
+              hint="Der Anteil, der auf den Abrechnungszeitraum entfällt. Gutschriften mit Minus, z. B. -25,00."
+              value={values.amount}
+              onChange={set('amount')}
+              error={errors.amount}
+              inputMode="decimal"
+            />
+            <CheckboxField
+              label="Im Mietvertrag als umlegbar vereinbart"
+              checked={values.agreedInLease}
+              onChange={set('agreedInLease')}
+              hint="Nur vereinbarte Betriebskosten dürfen umgelegt werden. Ohne Haken tragen Sie die Kosten selbst."
+            />
+          </fieldset>
 
-        <fieldset className="card">
-          <legend>Wie wird verteilt?</legend>
-          {values.keyType === 'kept' ? (
-            <p>
-              Diese Position wird nach der Heizkostenabrechnung verteilt. Den Schlüssel ändern Sie
-              im Schritt „Heizkosten“.
-            </p>
-          ) : (
-            <>
-              <SelectField
-                label="Verteilerschlüssel"
-                value={values.keyType}
-                onChange={(v) => {
-                  set('keyType')(v as CostItemFormValues['keyType']);
-                }}
-                options={KEY_OPTIONS}
-                error={errors.keyType}
-                hint={keyHint}
-              />
-              {values.keyType === 'direct' && (
+          <fieldset className="card">
+            <legend>Wie wird verteilt?</legend>
+            {values.keyType === 'kept' ? (
+              <p>
+                Diese Position wird nach der Heizkostenabrechnung verteilt. Den Schlüssel ändern Sie
+                im Schritt „Heizkosten“.
+              </p>
+            ) : (
+              <>
                 <SelectField
-                  label="Einheit"
-                  value={values.directUnitId}
-                  onChange={set('directUnitId')}
-                  options={units.map((u) => ({ value: u.id, label: u.label }))}
-                  error={errors.directUnitId}
+                  label="Verteilerschlüssel"
+                  value={values.keyType}
+                  onChange={(v) => {
+                    set('keyType')(v as CostItemFormValues['keyType']);
+                  }}
+                  options={KEY_OPTIONS}
+                  error={errors.keyType}
+                  hint={keyHint}
                 />
-              )}
-              {(values.keyType === 'consumption' || values.keyType === 'customRatio') && (
-                <div className="field-row">
-                  {units.map((u) => (
-                    <TextField
-                      key={u.id}
-                      label={`${values.keyType === 'consumption' ? 'Verbrauch' : 'Anteile'} ${u.label}`}
-                      value={values.unitValues[u.id] ?? ''}
-                      onChange={(v) => {
-                        setValues((old) => ({
-                          ...old,
-                          unitValues: { ...old.unitValues, [u.id]: v },
-                        }));
-                      }}
-                      error={errors[`unitValues.${u.id}`]}
-                      inputMode="numeric"
-                    />
-                  ))}
-                </div>
-              )}
-            </>
+                {values.keyType === 'direct' && (
+                  <SelectField
+                    label="Einheit"
+                    value={values.directUnitId}
+                    onChange={set('directUnitId')}
+                    options={units.map((u) => ({ value: u.id, label: u.label }))}
+                    error={errors.directUnitId}
+                  />
+                )}
+                {(values.keyType === 'consumption' || values.keyType === 'customRatio') && (
+                  <div className="field-row">
+                    {units.map((u) => (
+                      <TextField
+                        key={u.id}
+                        label={`${values.keyType === 'consumption' ? 'Verbrauch' : 'Anteile'} ${u.label}`}
+                        value={values.unitValues[u.id] ?? ''}
+                        onChange={(v) => {
+                          setValues((old) => ({
+                            ...old,
+                            unitValues: { ...old.unitValues, [u.id]: v },
+                          }));
+                        }}
+                        error={errors[`unitValues.${u.id}`]}
+                        inputMode="numeric"
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </fieldset>
+
+          <fieldset className="card">
+            <legend>Optional</legend>
+            <TextField
+              label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
+              hint="Nur Lohn- und Fahrtkosten (z. B. Hausmeister, Reinigung, Gartenpflege), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
+              value={values.labour}
+              onChange={set('labour')}
+              error={errors.labour}
+              inputMode="decimal"
+            />
+            <TextAreaField
+              label="Notiz (nur für Sie)"
+              value={values.note}
+              onChange={set('note')}
+              error={errors.note}
+            />
+          </fieldset>
+
+          {issues.length > 0 && (
+            <section className="card" aria-labelledby="item-hints">
+              <h2 id="item-hints">Hinweise zu dieser Position</h2>
+              <ul className="issue-list">
+                {issues.map((issue) => (
+                  <li key={issue.code} className={`issue issue-${issue.severity}`}>
+                    <strong>{SEVERITY_LABEL[issue.severity]}:</strong> {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </fieldset>
-
-        <fieldset className="card">
-          <legend>Optional</legend>
-          <TextField
-            label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
-            hint="Nur Lohn- und Fahrtkosten (z. B. Hausmeister, Reinigung, Gartenpflege), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
-            value={values.labour}
-            onChange={set('labour')}
-            error={errors.labour}
-            inputMode="decimal"
-          />
-          <TextAreaField
-            label="Notiz (nur für Sie)"
-            value={values.note}
-            onChange={set('note')}
-            error={errors.note}
-          />
-        </fieldset>
-
-        {issues.length > 0 && (
-          <section className="card" aria-labelledby="item-hints">
-            <h2 id="item-hints">Hinweise zu dieser Position</h2>
-            <ul className="issue-list">
-              {issues.map((issue) => (
-                <li key={issue.code} className={`issue issue-${issue.severity}`}>
-                  <strong>{SEVERITY_LABEL[issue.severity]}:</strong> {issue.message}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         <div className="step-nav">
           <Link className="button secondary" to={back}>
-            Abbrechen
+            {readOnly ? 'Zurück' : 'Abbrechen'}
           </Link>
-          <button type="submit" className="button">
-            Speichern
-          </button>
+          {!readOnly && (
+            <button type="submit" className="button">
+              Speichern
+            </button>
+          )}
         </div>
       </form>
 
-      {!isNew && (
+      {!isNew && !readOnly && (
         <section className="card danger-zone" aria-labelledby="delete-title">
           <h2 id="delete-title">Kostenposition löschen</h2>
           {!confirmDelete ? (

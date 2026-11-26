@@ -97,7 +97,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.1 (H1) Freeze finalised statements: store a snapshot (property, tenancies, input) on finalise; render final statements from it
   - [x] T-49.2 (H2) Tenancy delete/edit used by statements: warn or block ("wird in Abrechnung 2024 verwendet"); no silent breakage of final statements
   - [x] T-49.3 (H3) Validation: billed tenancy in the period without an entry in a fixedAmounts item → warn/error key.fixedAmountsMissingTenancy (unit + property test)
-  - [ ] T-49.4 (M1) Cost/heating item pages and Vorauszahlungen read-only for final statements (+ e2e)
+  - [x] T-49.4 (M1) Cost/heating item pages and Vorauszahlungen read-only for final statements (+ e2e)
   - [ ] T-49.5 (M2) "Tatsächlich erhalten" = sum for the whole period; warn on implausible values (≈ one month, <50 % / >150 % of Soll)
   - [ ] T-49.6 (M3) Whole-number inputs: accept dots only as thousands groups ("12.5" must be rejected, not become 125)
   - [ ] T-49.7 (M4) Mietverhältnisse step: conditional vacancy wording + RuleWarning LR-11

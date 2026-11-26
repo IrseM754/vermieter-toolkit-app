@@ -101,6 +101,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
   const [saveError, setSaveError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const back = `/abrechnung/${draft.id}/heizkosten`;
+  const readOnly = draft.status === 'final';
   const units = property.units;
 
   const set =
@@ -146,6 +147,11 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
         <Link to={back}>Heizkosten</Link> › {draft.title}
       </p>
       <h1>{isNew ? 'Heizkosten erfassen' : 'Heizkosten bearbeiten'}</h1>
+      {readOnly && (
+        <p className="card" role="note">
+          Diese Abrechnung ist abgeschlossen. Die Angaben können nur noch angesehen werden.
+        </p>
+      )}
       <form
         noValidate
         onSubmit={(e) => {
@@ -153,169 +159,172 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
           void save();
         }}
       >
-        {(Object.keys(errors).length > 0 || saveError) && (
-          <div role="alert" className="error-box">
-            {saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
-          </div>
-        )}
-        <fieldset className="card">
-          <legend>Welche Kosten?</legend>
-          <SelectField
-            label="Kostenart"
-            value={values.category}
-            onChange={(v) => {
-              set('category')(v as HeatingFormValues['category']);
-            }}
-            options={CATEGORY_OPTIONS}
-            hint={CATEGORY_HELP[values.category]}
-          />
-          <TextField
-            label="Bezeichnung"
-            hint="Z. B. „Heiz- und Warmwasserkosten laut ista 2025“."
-            value={values.label}
-            onChange={set('label')}
-            error={errors.label}
-          />
-          <TextField
-            label="Gesamtkosten für das ganze Haus in €"
-            hint="Wie in der Heizkostenabrechnung des Dienstleisters bzw. Ihren Rechnungen."
-            value={values.amount}
-            onChange={set('amount')}
-            error={errors.amount}
-            inputMode="decimal"
-          />
-          <CheckboxField
-            label="Im Mietvertrag als umlegbar vereinbart"
-            checked={values.agreedInLease}
-            onChange={set('agreedInLease')}
-          />
-        </fieldset>
+        <fieldset disabled={readOnly} className="bare-fieldset">
+          {(Object.keys(errors).length > 0 || saveError) && (
+            <div role="alert" className="error-box">
+              {saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
+            </div>
+          )}
+          <fieldset className="card">
+            <legend>Welche Kosten?</legend>
+            <SelectField
+              label="Kostenart"
+              value={values.category}
+              onChange={(v) => {
+                set('category')(v as HeatingFormValues['category']);
+              }}
+              options={CATEGORY_OPTIONS}
+              hint={CATEGORY_HELP[values.category]}
+            />
+            <TextField
+              label="Bezeichnung"
+              hint="Z. B. „Heiz- und Warmwasserkosten laut ista 2025“."
+              value={values.label}
+              onChange={set('label')}
+              error={errors.label}
+            />
+            <TextField
+              label="Gesamtkosten für das ganze Haus in €"
+              hint="Wie in der Heizkostenabrechnung des Dienstleisters bzw. Ihren Rechnungen."
+              value={values.amount}
+              onChange={set('amount')}
+              error={errors.amount}
+              inputMode="decimal"
+            />
+            <CheckboxField
+              label="Im Mietvertrag als umlegbar vereinbart"
+              checked={values.agreedInLease}
+              onChange={set('agreedInLease')}
+            />
+          </fieldset>
 
-        <fieldset className="card">
-          <legend>Wie wird verteilt?</legend>
-          <RuleWarning
-            rules={values.method === 'manual' ? ['LR-07', 'LR-06'] : ['LR-07', 'LR-12']}
-          />
-          <SelectField
-            label="Verfahren"
-            value={values.method}
-            onChange={(v) => {
-              set('method')(v as HeatingFormValues['method']);
-            }}
-            options={METHOD_OPTIONS}
-            hint={
-              values.method === 'provider'
-                ? 'Übertragen Sie den Betrag je Mieter aus der Abrechnung des Dienstleisters. Der Anteil für Leerstand oder Eigennutzung gehört in die Zeile „Vermieter“.'
-                : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Den Verbrauch je Einheit lesen Sie an den Zählern oder Heizkostenverteilern ab.`
-            }
-          />
-          {values.method === 'provider' ? (
-            <>
-              {errors.parties && (
-                <p className="field-error" role="alert">
-                  {errors.parties}
-                </p>
-              )}
-              {parties.map((p) => (
-                <TextField
-                  key={p.key}
-                  label={`Betrag ${p.label} in €`}
-                  value={values.partyAmounts[p.key] ?? ''}
-                  onChange={(v) => {
-                    setValues((old) => ({
-                      ...old,
-                      partyAmounts: { ...old.partyAmounts, [p.key]: v },
-                    }));
-                  }}
-                  error={errors[`party.${p.key}`]}
-                  inputMode="decimal"
-                />
-              ))}
-              <p className="muted" aria-live="polite">
-                Summe der Einzelbeträge: {formatEuro(sumCents(enteredParts))}
-              </p>
-              <TextField
-                label="Verbrauchsanteil laut Abrechnung in % (optional)"
-                hint={`Steht meist in der Abrechnung, z. B. „70 % Verbrauchskosten“. Erlaubt sind ${RANGE}.`}
-                value={values.providerSharePercent}
-                onChange={set('providerSharePercent')}
-                error={errors.providerSharePercent}
-                inputMode="numeric"
-              />
-            </>
-          ) : (
-            <>
-              <TextField
-                label="Anteil nach Verbrauch in %"
-                hint={`Zwischen ${RANGE} (Heizkostenverordnung).`}
-                value={values.consumptionPercent}
-                onChange={set('consumptionPercent')}
-                error={errors.consumptionPercent}
-                inputMode="numeric"
-              />
-              <div className="field-row">
-                {units.map((u) => (
+          <fieldset className="card">
+            <legend>Wie wird verteilt?</legend>
+            <RuleWarning
+              rules={values.method === 'manual' ? ['LR-07', 'LR-06'] : ['LR-07', 'LR-12']}
+            />
+            <SelectField
+              label="Verfahren"
+              value={values.method}
+              onChange={(v) => {
+                set('method')(v as HeatingFormValues['method']);
+              }}
+              options={METHOD_OPTIONS}
+              hint={
+                values.method === 'provider'
+                  ? 'Übertragen Sie den Betrag je Mieter aus der Abrechnung des Dienstleisters. Der Anteil für Leerstand oder Eigennutzung gehört in die Zeile „Vermieter“.'
+                  : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Den Verbrauch je Einheit lesen Sie an den Zählern oder Heizkostenverteilern ab.`
+              }
+            />
+            {values.method === 'provider' ? (
+              <>
+                {errors.parties && (
+                  <p className="field-error" role="alert">
+                    {errors.parties}
+                  </p>
+                )}
+                {parties.map((p) => (
                   <TextField
-                    key={u.id}
-                    label={`Verbrauch ${u.label}`}
-                    value={values.unitValues[u.id] ?? ''}
+                    key={p.key}
+                    label={`Betrag ${p.label} in €`}
+                    value={values.partyAmounts[p.key] ?? ''}
                     onChange={(v) => {
                       setValues((old) => ({
                         ...old,
-                        unitValues: { ...old.unitValues, [u.id]: v },
+                        partyAmounts: { ...old.partyAmounts, [p.key]: v },
                       }));
                     }}
-                    error={errors[`unitValues.${u.id}`]}
-                    inputMode="numeric"
+                    error={errors[`party.${p.key}`]}
+                    inputMode="decimal"
                   />
                 ))}
-              </div>
-            </>
+                <p className="muted" aria-live="polite">
+                  Summe der Einzelbeträge: {formatEuro(sumCents(enteredParts))}
+                </p>
+                <TextField
+                  label="Verbrauchsanteil laut Abrechnung in % (optional)"
+                  hint={`Steht meist in der Abrechnung, z. B. „70 % Verbrauchskosten“. Erlaubt sind ${RANGE}.`}
+                  value={values.providerSharePercent}
+                  onChange={set('providerSharePercent')}
+                  error={errors.providerSharePercent}
+                  inputMode="numeric"
+                />
+              </>
+            ) : (
+              <>
+                <TextField
+                  label="Anteil nach Verbrauch in %"
+                  hint={`Zwischen ${RANGE} (Heizkostenverordnung).`}
+                  value={values.consumptionPercent}
+                  onChange={set('consumptionPercent')}
+                  error={errors.consumptionPercent}
+                  inputMode="numeric"
+                />
+                <div className="field-row">
+                  {units.map((u) => (
+                    <TextField
+                      key={u.id}
+                      label={`Verbrauch ${u.label}`}
+                      value={values.unitValues[u.id] ?? ''}
+                      onChange={(v) => {
+                        setValues((old) => ({
+                          ...old,
+                          unitValues: { ...old.unitValues, [u.id]: v },
+                        }));
+                      }}
+                      error={errors[`unitValues.${u.id}`]}
+                      inputMode="numeric"
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </fieldset>
+
+          <fieldset className="card">
+            <legend>Optional</legend>
+            <TextField
+              label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
+              hint="Z. B. Wartung, Ablesung (Lohnanteil), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
+              value={values.labour}
+              onChange={set('labour')}
+              error={errors.labour}
+              inputMode="decimal"
+            />
+            <TextAreaField
+              label="Notiz (nur für Sie)"
+              value={values.note}
+              onChange={set('note')}
+              error={errors.note}
+            />
+          </fieldset>
+
+          {issues.length > 0 && (
+            <section className="card" aria-labelledby="item-hints">
+              <h2 id="item-hints">Hinweise zu dieser Position</h2>
+              <ul className="issue-list">
+                {issues.map((issue) => (
+                  <li key={issue.code} className={`issue issue-${issue.severity}`}>
+                    <strong>{SEVERITY_LABEL[issue.severity]}:</strong> {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </fieldset>
-
-        <fieldset className="card">
-          <legend>Optional</legend>
-          <TextField
-            label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
-            hint="Z. B. Wartung, Ablesung (Lohnanteil), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
-            value={values.labour}
-            onChange={set('labour')}
-            error={errors.labour}
-            inputMode="decimal"
-          />
-          <TextAreaField
-            label="Notiz (nur für Sie)"
-            value={values.note}
-            onChange={set('note')}
-            error={errors.note}
-          />
-        </fieldset>
-
-        {issues.length > 0 && (
-          <section className="card" aria-labelledby="item-hints">
-            <h2 id="item-hints">Hinweise zu dieser Position</h2>
-            <ul className="issue-list">
-              {issues.map((issue) => (
-                <li key={issue.code} className={`issue issue-${issue.severity}`}>
-                  <strong>{SEVERITY_LABEL[issue.severity]}:</strong> {issue.message}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         <div className="step-nav">
           <Link className="button secondary" to={back}>
-            Abbrechen
+            {readOnly ? 'Zurück' : 'Abbrechen'}
           </Link>
-          <button type="submit" className="button">
-            Speichern
-          </button>
+          {!readOnly && (
+            <button type="submit" className="button">
+              Speichern
+            </button>
+          )}
         </div>
       </form>
 
-      {!isNew && (
+      {!isNew && !readOnly && (
         <section className="card danger-zone" aria-labelledby="delete-title">
           <h2 id="delete-title">Position löschen</h2>
           {!confirmDelete ? (
