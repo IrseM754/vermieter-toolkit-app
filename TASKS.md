@@ -39,7 +39,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-22.2 [high] Unique ids for units, tenancies and cost items in statementInputSchema
 - [x] T-22.3 [high, LR-07] Mixed heating key (consumption % + area %); warn on pure consumption key
       for heating; tie consumptionSharePercent to the key
-  - [ ] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
+  - [x] T-22.3b Heating split: UI must explain the two parts in the Rechenweg (totalWeight is 0 for this key; components carry both bases)
 - [x] T-22.4 [high] Lease-agreed categories per tenancy instead of one flag per cost item
   - [x] T-22.4b UI: tenancy form asks which categories the lease passes on (checklist, default = not recorded); show a hint while a tenancy has no list
 - [x] T-22.5 [high, LR-11] Landlord own-use periods (Eigennutzung) with person counts
@@ -129,7 +129,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-53 Accessibility pass (labels, keyboard, contrast)
 - [x] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks (findings below, 2026-11-26)
   - [x] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
-  - [ ] T-54.2 (H2) Manual heating split: per-part amounts and bases in the Rechenweg/PDF (supersedes T-22.3b)
+  - [x] T-54.2 (H2) Manual heating split: per-part amounts and bases in the Rechenweg/PDF (supersedes T-22.3b)
   - [x] T-54.3 (H3) Letter date, letter texts and objection-note choice editable after finalising (they change no number); confirm dialog says what is locked
   - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
   - [ ] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share

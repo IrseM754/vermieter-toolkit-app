@@ -125,11 +125,29 @@ export function describeLineBasis(line: StatementLine, item: CostItem): LineBasi
     };
   }
   if (item.key.type === 'heatingSplit') {
+    // LR-07 manual split (T-54.2): one calculation per part, then their sum.
+    const parts = line.parts ?? [];
+    const described = parts.map((p) => {
+      const partUnits = unitsFor(p.basis);
+      const scale = partUnits?.scale ?? 0;
+      const product = partUnits?.product ?? '';
+      const name = p.basis === 'consumption' ? 'Verbrauchsanteil' : 'Flächenanteil';
+      return {
+        basis: `${name}: ${formatScaled(p.weight, scale)} von ${formatScaled(p.totalWeight, scale)} ${product}`,
+        calculation: `${name} ${formatEuro(p.partTotal)} × ${formatScaled(p.weight, scale)} / ${formatScaled(p.totalWeight, scale)} = ${formatEuro(p.amount)}`,
+      };
+    });
     return {
       keyLabel,
-      tenancyPart: 'Anteil nach Verbrauch und nach Wohnfläche, jeweils nach Tagen',
+      tenancyPart:
+        described.length > 0
+          ? described.map((d) => d.basis).join('; ')
+          : 'Anteil nach Verbrauch und nach Wohnfläche, jeweils nach Tagen',
       total: '',
-      calculation: `Gesamtkosten ${formatEuro(line.itemTotal)}, Ihr Anteil ${share}`,
+      calculation:
+        described.length > 0
+          ? `${described.map((d) => d.calculation).join(' + ')}; zusammen ${share}`
+          : `Gesamtkosten ${formatEuro(line.itemTotal)}, Ihr Anteil ${share}`,
     };
   }
   return {

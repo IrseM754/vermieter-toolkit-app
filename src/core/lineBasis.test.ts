@@ -46,6 +46,13 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
         ],
       },
     }),
+    makeCostItem({
+      id: 'ww',
+      amount: 100000,
+      label: 'Warmwasser',
+      category: 'warmwasser',
+      key: { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 300, u2: 100 } },
+    }),
   ];
   const result = computeStatement({
     property: makeProperty([
@@ -102,6 +109,19 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
       tenancyPart: 'Betrag laut Abrechnung des Dienstleisters',
       total: '',
       calculation: 'Ihr Anteil 250,00 € von 1.200,00 €',
+    });
+  });
+
+  it('heating split: both parts with their calculation (T-54.2)', () => {
+    // Parts 700,00 / 300,00 €. B: consumption 100 × 181 = 18.100 of 146.000 (A 109.500, vacancy
+    // 18.400) → 86,78 €; area 40 m² × 181 = 7.240,00 of 36.500,00 m²-days → 59,51 €; sum 146,29 €.
+    expect(lineOf('B', 'ww')).toEqual({
+      keyLabel: '70 % Verbrauch, 30 % Wohnfläche',
+      tenancyPart:
+        'Verbrauchsanteil: 18.100 von 146.000 Verbrauchstage; Flächenanteil: 7.240,00 von 36.500,00 m²-Tage',
+      total: '',
+      calculation:
+        'Verbrauchsanteil 700,00 € × 18.100 / 146.000 = 86,78 € + Flächenanteil 300,00 € × 7.240,00 / 36.500,00 = 59,51 €; zusammen 146,29 €',
     });
   });
 });

@@ -16,6 +16,21 @@ import {
   type WeightProblem,
 } from './weights';
 
+/**
+ * One part of a manual heating split (LR-07, T-54.2): the consumption part or the area part, with
+ * the weights used for it, so the Rechenweg can show both calculations.
+ */
+export interface SplitPart {
+  readonly basis: 'consumption' | 'area';
+  /** Amount of this part for the whole building. */
+  readonly partTotal: Cents;
+  readonly totalWeight: bigint;
+  /** This party's weight in this part. */
+  readonly weight: bigint;
+  /** This party's amount from this part. */
+  readonly amount: Cents;
+}
+
 export interface PartyShare {
   readonly party: PartyRef;
   readonly amount: Cents;
@@ -23,6 +38,8 @@ export interface PartyShare {
   readonly weight: bigint;
   /** Segment-level detail for the "Rechenweg"; empty for fixedAmounts. */
   readonly components: readonly SegmentWeight[];
+  /** Only for heatingSplit: consumption part and area part. */
+  readonly parts?: readonly SplitPart[];
 }
 
 export type CostAllocationProblem =
@@ -124,20 +141,29 @@ function allocateHeatingSplit(
   const problems = parts.flatMap((p) => (p.ok ? [] : p.problems));
   if (problems.length > 0) return { ok: false, item, problems };
 
+  const bases = ['consumption', 'area'] as const;
+  const partTotals = [consumptionPart, areaPart];
   const merged = new Map<
     string,
-    { party: PartyRef; amount: number; components: SegmentWeight[] }
+    { party: PartyRef; amount: number; components: SegmentWeight[]; parts: SplitPart[] }
   >();
-  for (const part of parts) {
-    if (!part.ok) continue;
+  parts.forEach((part, index) => {
+    if (!part.ok) return;
     for (const share of part.shares) {
       const k = partyKey(share.party);
-      const entry = merged.get(k) ?? { party: share.party, amount: 0, components: [] };
+      const entry = merged.get(k) ?? { party: share.party, amount: 0, components: [], parts: [] };
       entry.amount += share.amount;
       entry.components.push(...share.components);
+      entry.parts.push({
+        basis: bases[index] ?? 'area',
+        partTotal: partTotals[index] ?? cents(0),
+        totalWeight: part.totalWeight,
+        weight: share.weight,
+        amount: share.amount,
+      });
       merged.set(k, entry);
     }
-  }
+  });
   return {
     ok: true,
     item,
@@ -147,6 +173,7 @@ function allocateHeatingSplit(
       amount: cents(m.amount),
       weight: 0n,
       components: m.components,
+      parts: m.parts,
     })),
   };
 }

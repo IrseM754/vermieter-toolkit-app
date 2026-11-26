@@ -8,7 +8,12 @@
  */
 import { tenancyRangeInPeriod, summarizeAdvances, type AdvanceSummary } from './advances';
 import { allocateByWeights } from './allocation';
-import { allocateCostItem, type CostAllocationProblem, type PartyShare } from './costAllocation';
+import {
+  allocateCostItem,
+  type CostAllocationProblem,
+  type PartyShare,
+  type SplitPart,
+} from './costAllocation';
 import { daysInclusive, type DateInterval } from './dates';
 import {
   isNonAllocatableCategory,
@@ -46,6 +51,8 @@ export interface StatementLine {
   readonly share: Cents;
   /** Segment detail for "Rechenweg anzeigen". */
   readonly components: readonly SegmentWeight[];
+  /** Only for heatingSplit: consumption part and area part (T-54.2). */
+  readonly parts?: readonly SplitPart[];
 }
 
 export interface HouseholdServiceLine {
@@ -267,6 +274,7 @@ export function computeStatement(input: StatementInput): StatementResult {
         tenancyWeight: share.weight,
         share: share.amount,
         components: share.components,
+        ...(share.parts ? { parts: share.parts } : {}),
       });
       linesByParty.set(key, lines);
       const labourShare = labour.get(key);

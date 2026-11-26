@@ -218,6 +218,73 @@ describe('heatingSplit key (review finding 3, T-22.3, LR-07)', () => {
     ).toEqual({ 'tenancy:A': 70500, 'tenancy:B': 14629, landlord: 14871 });
   });
 
+  it('carries both parts with their weights for the Rechenweg (T-54.2)', () => {
+    const result = allocateCostItem(
+      makeCostItem({
+        id: 'h',
+        amount: 100000,
+        key: { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 300, u2: 100 } },
+      }),
+      property,
+      segments,
+      ids,
+    );
+    if (!result.ok) throw new Error('not ok');
+    const b = result.shares.find((s) => partyKey(s.party) === 'tenancy:B');
+    // Same numbers as above: B gets 86,78 from 700,00 (18100 of 146000) and 59,51 from 300,00
+    // (4000 m² × 181 days = 724000 of 3650000 in centi-m²-days).
+    expect(b?.parts).toEqual([
+      {
+        basis: 'consumption',
+        partTotal: 70000,
+        totalWeight: 146000n,
+        weight: 18100n,
+        amount: 8678,
+      },
+      { basis: 'area', partTotal: 30000, totalWeight: 3650000n, weight: 724000n, amount: 5951 },
+    ]);
+  });
+
+  it('parts add up per party and per part (property, T-54.2)', () => {
+    fc.assert(
+      fc.property(
+        arbUnitTenancies('u1', year(2025)),
+        arbUnitTenancies('u2', year(2025)),
+        fc.integer({ min: 0, max: 10_000_000 }),
+        fc.integer({ min: 0, max: 100 }),
+        fc.integer({ min: 1, max: 1000 }),
+        (t1, t2, amount, percent, consumption) => {
+          const p = property;
+          const ts = [...t1, ...t2];
+          const segs = buildOccupancy(p, ts, year(2025));
+          const byUnit = { u1: consumption, u2: consumption + 7 };
+          const result = allocateCostItem(
+            makeCostItem({
+              id: 'h',
+              amount,
+              key: { type: 'heatingSplit', consumptionPercent: percent, byUnit },
+            }),
+            p,
+            segs,
+            new Set(ts.map((t) => t.id)),
+          );
+          if (!result.ok) return;
+          for (const share of result.shares) {
+            const parts = share.parts ?? [];
+            expect(parts.reduce((sum, part) => sum + part.amount, 0)).toBe(share.amount);
+          }
+          for (const basis of ['consumption', 'area'] as const) {
+            const ofBasis = result.shares.flatMap((s) =>
+              (s.parts ?? []).filter((x) => x.basis === basis),
+            );
+            const total = ofBasis[0]?.partTotal ?? 0;
+            expect(ofBasis.reduce((sum, part) => sum + part.amount, 0)).toBe(total);
+          }
+        },
+      ),
+    );
+  });
+
   it('reports missing consumption values', () => {
     const result = allocateCostItem(
       makeCostItem({
