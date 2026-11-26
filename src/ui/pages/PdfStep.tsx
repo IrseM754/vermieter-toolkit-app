@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { formatGermanDate } from '../../core/dates';
 import type { Property } from '../../core/domain';
 import { computeStatement, type TenancyStatement } from '../../core/statement';
 import { DISCLAIMER } from '../../core/texts';
 import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefinition';
 import { downloadPdf } from '../../pdf/renderPdf';
-import { buildStatementDocument, DEFAULT_LETTER } from '../../pdf/statementDocument';
+import {
+  buildStatementDocument,
+  DEFAULT_CREDIT_TEXT,
+  DEFAULT_LETTER,
+} from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
 import { unverifiedRules } from '../../core/legal/constants';
 import { RuleTag, RuleWarning } from '../components/RuleWarning';
@@ -15,6 +20,7 @@ import {
   documentProblem,
   letterChanged,
   letterDateWarnings,
+  parseOptionalDueDate,
   parseStatementDate,
   printedRules,
   statementDateField,
@@ -45,6 +51,10 @@ export function PdfStep({
   const [status, setStatus] = useState<string>();
   const [letter, setLetter] = useState<LetterValues>(() => initialDraft.letter ?? DEFAULT_LETTER);
   const objectionNote = letter.objectionNote === true;
+  const [dueText, setDueText] = useState(() =>
+    initialDraft.letter?.dueDate ? formatGermanDate(initialDraft.letter.dueDate) : '',
+  );
+  const [dueError, setDueError] = useState<string>();
   const [created, setCreated] = useState<ReadonlySet<string>>(new Set());
   const [rulesAcknowledged, setRulesAcknowledged] = useState(false);
   const data = useLoad(
@@ -79,11 +89,23 @@ export function PdfStep({
       return;
     }
     setDateError(undefined);
+    const due = parseOptionalDueDate(dueText);
+    if (!due.ok) {
+      setDueError(due.error);
+      return;
+    }
+    setDueError(undefined);
+    const letterToUse: LetterValues = { ...letter };
+    if (due.date === undefined) delete letterToUse.dueDate;
+    else letterToUse.dueDate = due.date;
     let current = draft;
     try {
       // Date and texts may change after finalising too; they change no number (T-54.3).
-      if (letterChanged(current, parsed.date, letter)) {
-        current = await repository.saveLetter(current.id, { statementDate: parsed.date, letter });
+      if (letterChanged(current, parsed.date, letterToUse)) {
+        current = await repository.saveLetter(current.id, {
+          statementDate: parsed.date,
+          letter: letterToUse,
+        });
         setDraft(current);
       }
       const names: string[] = [];
@@ -95,7 +117,7 @@ export function PdfStep({
           costItems: current.costItems,
           statementDate: parsed.date,
           includeObjectionNote: objectionNote,
-          letter,
+          letter: letterToUse,
         });
         if (!built.ok) {
           setStatus(documentProblem(built.reason));
@@ -189,6 +211,28 @@ export function PdfStep({
           value={letter.closing}
           onChange={(closing) => {
             setLetter((l) => ({ ...l, closing }));
+          }}
+        />
+        <TextField
+          label="Zahlungsziel bei Nachzahlung (optional)"
+          hint="TT.MM.JJJJ. Wird im Schreiben genannt, wenn ein Mieter nachzahlen muss."
+          value={dueText}
+          onChange={setDueText}
+          error={dueError}
+        />
+        <TextField
+          label="Ihre Bankverbindung für Nachzahlungen (optional)"
+          hint="z. B. Kontoinhaber, IBAN und Bank. Wird nur auf diesem Gerät gespeichert."
+          value={letter.bankDetails ?? ''}
+          onChange={(bankDetails) => {
+            setLetter((l) => ({ ...l, bankDetails }));
+          }}
+        />
+        <TextField
+          label="Satz bei Guthaben"
+          value={letter.creditText ?? DEFAULT_CREDIT_TEXT}
+          onChange={(creditText) => {
+            setLetter((l) => ({ ...l, creditText }));
           }}
         />
         <CheckboxField

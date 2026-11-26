@@ -128,6 +128,8 @@ test('the letter texts can be edited and are kept with the statement (T-51)', as
   await expect(intro).toHaveValue(/hiermit erhalten Sie/);
   await intro.fill('Anbei die Abrechnung für das vergangene Jahr.');
   await page.getByLabel('Grußformel').fill('Viele Grüße');
+  await page.getByLabel('Zahlungsziel bei Nachzahlung (optional)').fill('31.03.2030');
+  await page.getByLabel('Ihre Bankverbindung für Nachzahlungen (optional)').fill('IBAN DE00 0000');
   const downloadPromise = page.waitForEvent('download');
   await page
     .getByRole('button', { name: /^PDF für .* herunterladen$/ })
@@ -140,6 +142,12 @@ test('the letter texts can be edited and are kept with the statement (T-51)', as
     'Anbei die Abrechnung für das vergangene Jahr.',
   );
   await expect(page.getByLabel('Grußformel')).toHaveValue('Viele Grüße');
+  await expect(page.getByLabel('Zahlungsziel bei Nachzahlung (optional)')).toHaveValue(
+    '31.03.2030',
+  );
+  await expect(page.getByLabel('Ihre Bankverbindung für Nachzahlungen (optional)')).toHaveValue(
+    'IBAN DE00 0000',
+  );
 });
 
 test('letter date and texts stay editable after finalising (T-54.3)', async ({ page }) => {

@@ -36,6 +36,10 @@ export const statementDraftSchema = z.object({
       householdServices: z.boolean(),
       /** LR-13: print the tenant's objection period (T-54.10). */
       objectionNote: z.boolean().optional(),
+      /** T-54.9: payment paragraph, entered by the user (no legal default for the due date). */
+      dueDate: isoDateSchema.optional(),
+      bankDetails: z.string().max(300).optional(),
+      creditText: z.string().max(500).optional(),
     })
     .optional(),
   status: z.enum(['draft', 'final']),

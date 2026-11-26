@@ -8,7 +8,9 @@ import { DISCLAIMER } from '../core/texts';
 import { createSampleBackup } from '../storage/sampleData';
 import {
   buildStatementDocument,
+  DEFAULT_CREDIT_TEXT,
   DEFAULT_LETTER,
+  paymentParagraph,
   PROVIDER_ENCLOSED,
   ROUNDING_NOTE,
 } from './statementDocument';
@@ -253,5 +255,28 @@ describe('statement document (T-50a)', () => {
       const calculated = statement.lines.some((l) => l.keyType !== 'fixedAmounts');
       expect(built.document.notes.includes(ROUNDING_NOTE)).toBe(calculated);
     }
+  });
+
+  it('adds an outcome-dependent payment sentence (T-54.9)', () => {
+    const letter = { ...DEFAULT_LETTER };
+    const owe = { outcome: 'nachzahlung' as const, balance: 12345 as Cents };
+    expect(paymentParagraph(owe, letter)).toBe('Bitte überweisen Sie den Betrag von 123,45 €.');
+    expect(
+      paymentParagraph(owe, {
+        ...letter,
+        dueDate: isoDate('2026-03-31'),
+        bankDetails: ' IBAN DE00 0000 0000 0000 0000 00 ',
+      }),
+    ).toBe(
+      'Bitte überweisen Sie den Betrag von 123,45 € bis zum 31.03.2026 auf folgendes Konto: IBAN DE00 0000 0000 0000 0000 00.',
+    );
+    const credit = { outcome: 'guthaben' as const, balance: -500 as Cents };
+    expect(paymentParagraph(credit, letter)).toBe(DEFAULT_CREDIT_TEXT);
+    expect(paymentParagraph(credit, { ...letter, creditText: 'Wird verrechnet.' })).toBe(
+      'Wird verrechnet.',
+    );
+    expect(
+      paymentParagraph({ outcome: 'ausgeglichen', balance: 0 as Cents }, letter),
+    ).toBeUndefined();
   });
 });

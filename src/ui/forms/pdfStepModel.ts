@@ -17,6 +17,17 @@ export function statementDateField(draft: StatementDraft, today: IsoDate): strin
   return formatGermanDate(draft.statementDate ?? draft.finalizedOn ?? today);
 }
 
+/** Optional due date: empty is fine, otherwise a valid TT.MM.JJJJ (T-54.9). */
+export function parseOptionalDueDate(
+  text: string,
+): { ok: true; date: IsoDate | undefined } | { ok: false; error: string } {
+  if (text.trim() === '') return { ok: true, date: undefined };
+  const date = parseGermanDate(text.trim());
+  return date === null
+    ? { ok: false, error: 'Bitte das Zahlungsziel als TT.MM.JJJJ angeben oder leer lassen.' }
+    : { ok: true, date };
+}
+
 export type ParsedStatementDate = { ok: true; date: IsoDate } | { ok: false; error: string };
 
 export function parseStatementDate(text: string): ParsedStatementDate {
@@ -51,7 +62,10 @@ export function letterChanged(draft: StatementDraft, date: IsoDate, letter: Lett
     stored.intro !== letter.intro ||
     stored.closing !== letter.closing ||
     stored.householdServices !== letter.householdServices ||
-    (stored.objectionNote ?? false) !== (letter.objectionNote ?? false)
+    (stored.objectionNote ?? false) !== (letter.objectionNote ?? false) ||
+    stored.dueDate !== letter.dueDate ||
+    (stored.bankDetails ?? '') !== (letter.bankDetails ?? '') ||
+    (stored.creditText ?? '') !== (letter.creditText ?? '')
   );
 }
 

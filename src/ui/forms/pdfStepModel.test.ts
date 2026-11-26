@@ -7,6 +7,7 @@ import {
   documentProblem,
   letterChanged,
   letterDateWarnings,
+  parseOptionalDueDate,
   parseStatementDate,
   printedRules,
   statementDateField,
@@ -116,5 +117,23 @@ describe('PDF step model (T-50b)', () => {
       'LR-04',
       'LR-13',
     ]);
+  });
+
+  it('optional due date and payment fields (T-54.9)', () => {
+    expect(parseOptionalDueDate('  ')).toEqual({ ok: true, date: undefined });
+    expect(parseOptionalDueDate('31.03.2026')).toEqual({ ok: true, date: '2026-03-31' });
+    expect(parseOptionalDueDate('März').ok).toBe(false);
+    const letter = { intro: 'A', closing: 'B', householdServices: true };
+    const stored = { ...draft, statementDate: isoDate('2026-02-01'), letter };
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, bankDetails: '' })).toBe(
+      false,
+    );
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, bankDetails: 'IBAN' })).toBe(
+      true,
+    );
+    expect(
+      letterChanged(stored, isoDate('2026-02-01'), { ...letter, dueDate: isoDate('2026-03-01') }),
+    ).toBe(true);
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, creditText: 'x' })).toBe(true);
   });
 });

@@ -39,6 +39,30 @@ export interface LetterTexts {
   intro: string;
   closing: string;
   householdServices: boolean;
+  /** T-54.9: optional payment details for a Nachzahlung; text for a Guthaben. */
+  dueDate?: IsoDate | undefined;
+  bankDetails?: string | undefined;
+  creditText?: string | undefined;
+}
+
+export const DEFAULT_CREDIT_TEXT = 'Das Guthaben überweise ich Ihnen auf Ihr Konto.';
+
+/** Outcome-dependent sentence after the result (T-54.9, review M9); undefined when balanced. */
+export function paymentParagraph(
+  statement: Pick<TenancyStatement, 'outcome' | 'balance'>,
+  letter: LetterTexts,
+): string | undefined {
+  if (statement.outcome === 'nachzahlung') {
+    const amount = formatEuro(statement.balance);
+    const until = letter.dueDate ? ` bis zum ${formatGermanDate(letter.dueDate)}` : '';
+    const bank = letter.bankDetails?.trim();
+    return `Bitte überweisen Sie den Betrag von ${amount}${until}${bank ? ` auf folgendes Konto: ${bank}` : ''}.`;
+  }
+  if (statement.outcome === 'guthaben') {
+    const text = letter.creditText?.trim();
+    return text === undefined || text === '' ? DEFAULT_CREDIT_TEXT : text;
+  }
+  return undefined;
 }
 
 export const DEFAULT_LETTER: LetterTexts = {
@@ -64,6 +88,8 @@ export interface StatementDocument {
   advancesLabel: string;
   advances: string;
   result: string;
+  /** T-54.9: what happens with the result (payment request or credit). */
+  payment?: string;
   /** Lease-excluded shares the landlord bears, as sentences (may be empty). */
   notes: string[];
   /** LR-09: tenant's share of § 35a labour costs per item, if any. */
@@ -156,6 +182,10 @@ export function buildStatementDocument(input: {
       advancesLabel: advancesLabel(statement),
       advances: formatEuro(statement.advances.credited),
       result: outcomeText(statement),
+      ...(() => {
+        const payment = paymentParagraph(statement, letter);
+        return payment === undefined ? {} : { payment };
+      })(),
       notes: [
         ...statement.excludedByLease.map(
           (e) =>

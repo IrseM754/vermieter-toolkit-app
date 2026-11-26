@@ -100,6 +100,9 @@ export function statementPdfDefinition(
     { text: doc.tenancyLine, margin: [0, 0, 0, 8] },
     costTable(doc),
     { text: doc.result, style: 'result' },
+    ...(doc.payment === undefined
+      ? []
+      : [{ text: doc.payment, margin: [0, 0, 0, 8] } satisfies Content]),
     ...doc.notes.map((note): Content => ({ text: note, style: 'small', margin: [0, 2, 0, 0] })),
     ...householdServices(doc),
     ...(doc.objectionNote === undefined
