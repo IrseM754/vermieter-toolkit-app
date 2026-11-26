@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatGermanDate } from '../../core/dates';
 import { amountsByCategory, validateStatement } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
-import { localToday } from '../forms/statementForm';
+import { localToday, previousStatement } from '../forms/statementForm';
 import {
   finalizedDraft,
   finalizeState,
@@ -26,8 +26,9 @@ export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
   const data = useLoad(async () => {
     const input = await repository.loadStatementInput(initialDraft.id);
     // Last year's statement of the same property, for the year-over-year plausibility check.
-    const previous = (await repository.listStatements(initialDraft.propertyId)).find(
-      (s) => s.period.end < initialDraft.period.start,
+    const previous = previousStatement(
+      initialDraft,
+      await repository.listStatements(initialDraft.propertyId),
     );
     return { input, previous };
   }, `review/${initialDraft.id}`);

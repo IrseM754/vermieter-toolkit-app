@@ -252,6 +252,15 @@ describe('statements', () => {
     expect(await repo.exportBackup(isoDate('2026-03-01'))).toEqual(backup);
   });
 
+  it('deletes drafts but never final statements (T-49.15)', async () => {
+    await repo.saveStatement(draft);
+    await repo.deleteStatement('s2025');
+    expect(await repo.listStatements('p1')).toEqual([]);
+    await repo.saveStatement({ ...draft, status: 'final' });
+    await expect(repo.deleteStatement('s2025')).rejects.toThrow(/nicht gelöscht/);
+    expect((await repo.listStatements('p1')).map((s) => s.id)).toEqual(['s2025']);
+  });
+
   it('never trusts a snapshot passed in by the caller', async () => {
     const fake = {
       property: { ...(await repo.listProperties())[0], name: 'Gefälscht' },

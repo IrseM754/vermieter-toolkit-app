@@ -1,4 +1,5 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { formatAreaM2 } from '../../core/area';
 import { tenancyRangeInPeriod } from '../../core/advances';
 import { formatGermanDate } from '../../core/dates';
@@ -10,7 +11,7 @@ import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
 import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { statementDeadline } from '../../core/validation';
-import { useLoad, useRepository } from '../repository';
+import { errorMessage, useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
 import { ResultStep } from './ResultStep';
 import { ReviewStep } from './ReviewStep';
@@ -101,7 +102,70 @@ export function WizardPage() {
           </Link>
         ) : null}
       </div>
+      {data.data.draft.status !== 'final' && <DeleteDraft draft={data.data.draft} />}
     </>
+  );
+}
+
+/** Delete a draft (T-49.15); final statements cannot be deleted. */
+function DeleteDraft({ draft }: { draft: WizardData['draft'] }) {
+  const repository = useRepository();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState<string>();
+  async function remove() {
+    try {
+      await repository.deleteStatement(draft.id);
+      void navigate('/abrechnungen');
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+  return (
+    <section className="card danger-zone" aria-labelledby="delete-draft-title">
+      <h2 id="delete-draft-title">Entwurf löschen</h2>
+      {!confirm ? (
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            setConfirm(true);
+          }}
+        >
+          Entwurf löschen …
+        </button>
+      ) : (
+        <div role="alertdialog" aria-labelledby="delete-draft-question">
+          <p id="delete-draft-question">
+            „{draft.title}“ mit allen Kosten und Zahlungen löschen? Objekt und Mietverhältnisse
+            bleiben erhalten. Das kann nicht rückgängig gemacht werden.
+          </p>
+          <button
+            type="button"
+            className="button danger"
+            onClick={() => {
+              void remove();
+            }}
+          >
+            Endgültig löschen
+          </button>{' '}
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setConfirm(false);
+            }}
+          >
+            Nicht löschen
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="error-text">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

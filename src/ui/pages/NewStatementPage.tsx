@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Property } from '../../core/domain';
+import type { StatementDraft } from '../../storage/schema';
 import { SelectField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import type { FormErrors } from '../forms/propertyForm';
@@ -8,6 +9,7 @@ import {
   formToNewStatement,
   localToday,
   newStatementDefaults,
+  overlappingStatements,
   type NewStatementValues,
 } from '../forms/statementForm';
 import { errorMessage, useLoad, useRepository } from '../repository';
@@ -15,7 +17,11 @@ import { WIZARD_STEPS } from '../wizardSteps';
 
 export function NewStatementPage() {
   const repository = useRepository();
-  const properties = useLoad(() => repository.listProperties(), 'properties');
+  const properties = useLoad(async () => {
+    const list = await repository.listProperties();
+    const statements = (await Promise.all(list.map((p) => repository.listStatements(p.id)))).flat();
+    return { list, statements };
+  }, 'properties-and-statements');
 
   if (properties.state === 'loading') return <p>Wird geladen …</p>;
   if (properties.state === 'error') {
@@ -25,7 +31,7 @@ export function NewStatementPage() {
       </p>
     );
   }
-  if (properties.data.length === 0) {
+  if (properties.data.list.length === 0) {
     return (
       <>
         <h1>Neue Abrechnung</h1>
@@ -36,10 +42,18 @@ export function NewStatementPage() {
       </>
     );
   }
-  return <NewStatementForm properties={properties.data} />;
+  return (
+    <NewStatementForm properties={properties.data.list} statements={properties.data.statements} />
+  );
 }
 
-function NewStatementForm({ properties }: { properties: Property[] }) {
+function NewStatementForm({
+  properties,
+  statements,
+}: {
+  properties: Property[];
+  statements: StatementDraft[];
+}) {
   const repository = useRepository();
   const navigate = useNavigate();
   const [values, setValues] = useState<NewStatementValues>(() =>
@@ -52,6 +66,8 @@ function NewStatementForm({ properties }: { properties: Property[] }) {
   const set = (field: keyof NewStatementValues) => (value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
   };
+
+  const overlapping = overlappingStatements(values, statements);
 
   async function create() {
     setSaveError(undefined);
@@ -109,6 +125,12 @@ function NewStatementForm({ properties }: { properties: Property[] }) {
               error={errors.end}
             />
           </div>
+          {overlapping.length > 0 && (
+            <p className="field-warning" role="status">
+              Für diesen Zeitraum gibt es schon {overlapping.map((s) => `„${s.title}“`).join(', ')}.
+              Sie können trotzdem eine weitere Abrechnung anlegen, z. B. als Korrektur.
+            </p>
+          )}
           <p className="field-hint">
             Meist das Kalenderjahr. Er muss zu dem Zeitraum passen, der im Mietvertrag vereinbart
             ist.

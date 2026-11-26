@@ -5,6 +5,7 @@
 import {
   addDays,
   formatGermanDate,
+  overlap,
   makeDate,
   parseGermanDate,
   type DateInterval,
@@ -82,4 +83,31 @@ export function formToNewStatement(
 /** Today's date in the user's local time zone (UI only; core never reads the clock). */
 export function localToday(now: Date): IsoDate {
   return makeDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+/** Existing statements of the property whose period overlaps the new one (T-49.15). */
+export function overlappingStatements(
+  values: NewStatementValues,
+  existing: readonly StatementDraft[],
+): StatementDraft[] {
+  const start = parseGermanDate(values.start);
+  const end = parseGermanDate(values.end);
+  if (start === null || end === null || end < start) return [];
+  return existing.filter(
+    (s) => s.propertyId === values.propertyId && overlap(s.period, { start, end }) !== null,
+  );
+}
+
+/**
+ * The statement to compare with for the year-over-year check (T-49.15): the latest FINAL statement
+ * that ended before this one started; a draft only if there is no final one.
+ */
+export function previousStatement(
+  draft: StatementDraft,
+  statements: readonly StatementDraft[],
+): StatementDraft | undefined {
+  const earlier = statements
+    .filter((s) => s.id !== draft.id && s.period.end < draft.period.start)
+    .sort((a, b) => (a.period.end < b.period.end ? 1 : a.period.end > b.period.end ? -1 : 0));
+  return earlier.find((s) => s.status === 'final') ?? earlier[0];
 }

@@ -5,6 +5,8 @@ import {
   formToNewStatement,
   localToday,
   newStatementDefaults,
+  overlappingStatements,
+  previousStatement,
   statementTitle,
 } from './statementForm';
 
@@ -63,5 +65,39 @@ describe('new statement form (T-43a)', () => {
 
   it('localToday uses the local calendar date', () => {
     expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+
+  const stmt = (id: string, start: string, end: string, status: 'draft' | 'final' = 'draft') => ({
+    id,
+    propertyId: 'p1',
+    title: id,
+    period: { start: isoDate(start), end: isoDate(end) },
+    costItems: [],
+    status,
+  });
+
+  it('finds statements of the same property with an overlapping period (T-49.15)', () => {
+    const existing = [
+      stmt('a', '2025-01-01', '2025-12-31'),
+      stmt('b', '2024-01-01', '2024-12-31'),
+      { ...stmt('c', '2025-01-01', '2025-12-31'), propertyId: 'p2' },
+    ];
+    const ids = (start: string, end: string) =>
+      overlappingStatements({ propertyId: 'p1', start, end }, existing).map((s) => s.id);
+    expect(ids('01.07.2025', '30.06.2026')).toEqual(['a']);
+    expect(ids('31.12.2024', '01.01.2025')).toEqual(['a', 'b']);
+    expect(ids('01.01.2026', '31.12.2026')).toEqual([]);
+    expect(ids('kaputt', '31.12.2026')).toEqual([]);
+  });
+
+  it('compares with the latest final statement before the period, else the latest draft', () => {
+    const current = stmt('now', '2025-01-01', '2025-12-31');
+    const final2023 = stmt('f23', '2023-01-01', '2023-12-31', 'final');
+    const draft2024 = stmt('d24', '2024-01-01', '2024-12-31');
+    const final2024 = stmt('f24', '2024-01-01', '2024-12-31', 'final');
+    expect(previousStatement(current, [current, draft2024, final2023])?.id).toBe('f23');
+    expect(previousStatement(current, [draft2024, final2024, final2023])?.id).toBe('f24');
+    expect(previousStatement(current, [draft2024])?.id).toBe('d24');
+    expect(previousStatement(current, [current])).toBeUndefined();
   });
 });

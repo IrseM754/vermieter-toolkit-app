@@ -196,7 +196,12 @@ export function createRepository(db: VermieterDb) {
       );
     },
 
+    /** Deletes a draft. Final statements are records of what was sent and cannot be deleted. */
     async deleteStatement(statementId: string): Promise<void> {
+      const existing = await db.statements.get(statementId);
+      if (existing?.data.status === 'final') {
+        throw new RepositoryError('Eine abgeschlossene Abrechnung kann nicht gelöscht werden');
+      }
       await db.statements.delete(statementId);
     },
 

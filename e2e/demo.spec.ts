@@ -11,7 +11,9 @@ test('demo mode: load the sample, walk the whole wizard, remove it again', async
 
   // 2 Mietverhältnisse: tenant change in the OG with a vacancy month
   await page.getByRole('link', { name: 'Weiter' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('Mietverhältnisse');
+  await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText(
+    'Mietverhältnisse',
+  );
   await expect(page.getByRole('row').filter({ hasText: '1. Obergeschoss' })).toHaveCount(2);
 
   // 3 Kosten: the heating item is not listed here
@@ -40,7 +42,9 @@ test('demo mode: load the sample, walk the whole wizard, remove it again', async
 
   // 8 PDF (not built yet)
   await page.getByRole('link', { name: 'Weiter' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('PDF erzeugen');
+  await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText(
+    'PDF erzeugen',
+  );
 
   // Remove the sample again from the start page
   await page
