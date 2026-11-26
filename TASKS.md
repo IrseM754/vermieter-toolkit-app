@@ -139,7 +139,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.9 (M9) Outcome-dependent payment paragraph (due date, landlord bank details entered by the user)
   - [x] T-54.10 (M10) Persist the objection-note choice in `letter`
   - [x] T-54.11 (M11) Property tests for the PDF document over generated inputs and every key type; unit test per key type for describeLineBasis
-  - [ ] T-54.12 (M12) e2e/unit check of PDF content (disclaimer per page, ENTWURF, rows, advances, result) for the 3-units/tenant-change/vacancy scenario
+  - [x] T-54.12 (M12) e2e/unit check of PDF content (disclaimer per page, ENTWURF, rows, advances, result) for the 3-units/tenant-change/vacancy scenario
   - [x] T-54.13 (M13) categoryHelp Nr. 15 dates from the constants (NR15_*) with formatGermanDate + test
   - [x] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
   - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
