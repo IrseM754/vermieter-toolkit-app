@@ -10,6 +10,7 @@ import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
 import { useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
+import { ReviewStep } from './ReviewStep';
 import { stepIndex, WIZARD_STEPS } from '../wizardSteps';
 
 export interface WizardData {
@@ -58,6 +59,11 @@ export function WizardPage() {
         <Link to="/abrechnungen">Abrechnungen</Link> › {data.data.property.name}
       </p>
       <h1>{data.data.draft.title}</h1>
+      {data.data.draft.status === 'final' && (
+        <p className="card" role="note">
+          Diese Abrechnung ist abgeschlossen und kann nicht mehr geändert werden.
+        </p>
+      )}
       <nav aria-label="Schritte der Abrechnung">
         <ol className="steps">
           {WIZARD_STEPS.map((s, i) => (
@@ -106,6 +112,8 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return <CostsStep data={data} />;
     case 'heizkosten':
       return <HeatingStep data={data} />;
+    case 'pruefung':
+      return <ReviewStep draft={data.draft} />;
     case 'vorauszahlungen':
       return (
         <AdvancesStep draft={data.draft} property={data.property} tenancies={data.tenancies} />
@@ -259,11 +267,13 @@ function CostsStep({ data }: { data: WizardData }) {
           </tfoot>
         </table>
       )}
-      <p>
-        <Link className="button" to={`${base}/neu`}>
-          Kostenposition hinzufügen
-        </Link>
-      </p>
+      {draft.status !== 'final' && (
+        <p>
+          <Link className="button" to={`${base}/neu`}>
+            Kostenposition hinzufügen
+          </Link>
+        </p>
+      )}
     </>
   );
 }
@@ -316,11 +326,13 @@ function HeatingStep({ data }: { data: WizardData }) {
           </tbody>
         </table>
       )}
-      <p>
-        <Link className="button" to={`${base}/heizkosten/neu`}>
-          Heizkosten erfassen
-        </Link>
-      </p>
+      {draft.status !== 'final' && (
+        <p>
+          <Link className="button" to={`${base}/heizkosten/neu`}>
+            Heizkosten erfassen
+          </Link>
+        </p>
+      )}
     </>
   );
 }

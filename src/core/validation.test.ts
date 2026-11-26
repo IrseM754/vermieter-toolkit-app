@@ -4,6 +4,7 @@ import { addDays, interval, isoDate } from './dates';
 import type { StatementInput } from './domain';
 import { cents } from './money';
 import {
+  amountsByCategory,
   canFinalize,
   statementDeadline,
   validateStatement,
@@ -785,6 +786,40 @@ describe('validateStatement properties (T-22.11)', () => {
         },
       ),
       { numRuns: 200 },
+    );
+  });
+});
+
+describe('amountsByCategory', () => {
+  it('sums items per category, credits included', () => {
+    expect(
+      amountsByCategory([
+        makeCostItem({ id: 'a', amount: 10000, category: 'grundsteuer' }),
+        makeCostItem({ id: 'b', amount: 2500, category: 'aufzug' }),
+        makeCostItem({ id: 'c', amount: -500, category: 'grundsteuer' }),
+      ]),
+    ).toEqual({ grundsteuer: 9500, aufzug: 2500 });
+    expect(amountsByCategory([])).toEqual({});
+  });
+
+  it('the totals add up to the sum of all items (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            amount: fc.integer({ min: -1_000_000, max: 1_000_000 }),
+            category: fc.constantFrom('grundsteuer', 'aufzug', 'verwaltung'),
+          }),
+        ),
+        (specs) => {
+          const items = specs.map((s, i) => makeCostItem({ id: `c${String(i)}`, ...s }));
+          const totals = Object.values(amountsByCategory(items)).reduce<number>(
+            (a, b) => a + (b ?? 0),
+            0,
+          );
+          expect(totals).toBe(specs.reduce((a, s) => a + s.amount, 0));
+        },
+      ),
     );
   });
 });

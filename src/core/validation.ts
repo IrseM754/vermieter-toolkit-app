@@ -35,7 +35,7 @@ import {
   STATEMENT_DEADLINE_MONTHS,
   type RuleId,
 } from './legal/constants';
-import { cents, formatEuro, type Cents } from './money';
+import { addCents, formatEuro, ZERO_CENTS, type Cents } from './money';
 import { buildOccupancy, findOccupancyProblems } from './occupancy';
 import {
   computeStatement,
@@ -497,6 +497,16 @@ function categoryLabel(category: CostCategory): string {
   return `„${known?.label ?? category}“`;
 }
 
+/** Sum of all items per cost category, e.g. last year's totals for `previousAmountsByCategory`. */
+export function amountsByCategory(
+  items: readonly CostItem[],
+): Partial<Record<CostCategory, Cents>> {
+  const totals: Partial<Record<CostCategory, Cents>> = {};
+  for (const item of items)
+    totals[item.category] = addCents(totals[item.category] ?? ZERO_CENTS, item.amount);
+  return totals;
+}
+
 /**
  * Year-over-year plausibility per cost category (sum of all items of that category, T-22.16):
  * more than doubled → warn; less than half, or missing entirely → warn (forgotten invoice?).
@@ -505,9 +515,7 @@ function categoryLabel(category: CostCategory): string {
 function checkYearOverYear(input: StatementInput, options: ValidationOptions): ValidationIssue[] {
   const previousByCategory = options.previousAmountsByCategory;
   if (!previousByCategory) return [];
-  const currentByCategory = new Map<CostCategory, number>();
-  for (const item of input.costItems)
-    currentByCategory.set(item.category, (currentByCategory.get(item.category) ?? 0) + item.amount);
+  const currentByCategory = amountsByCategory(input.costItems);
 
   const issues: ValidationIssue[] = [];
   for (const [category, previous] of Object.entries(previousByCategory) as [
@@ -515,7 +523,7 @@ function checkYearOverYear(input: StatementInput, options: ValidationOptions): V
     Cents | undefined,
   ][]) {
     if (previous === undefined || previous <= 0) continue;
-    const current = cents(currentByCategory.get(category) ?? 0);
+    const current = currentByCategory[category] ?? ZERO_CENTS;
     const change = `(${formatEuro(previous)} → ${formatEuro(current)})`;
     if (current > 2 * previous) {
       issues.push({
