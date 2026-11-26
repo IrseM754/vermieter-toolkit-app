@@ -158,7 +158,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.28 (L28) Demo: landlord name different from the tenants
   - [ ] T-54.29 (L29) While rules are VERIFY: confirm before creating final PDFs
   - [x] T-54.30 (L30) Unit test: PDF definition contains no http URLs, images or remote fonts
-- [ ] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
+- [x] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
 
 ## Phase 5 — Post-MVP
 - [ ] T-60 WEG mode: Hausgeldabrechnung line entry, classification, transfer into statement
