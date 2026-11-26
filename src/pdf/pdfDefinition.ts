@@ -15,6 +15,28 @@ export interface PdfOptions {
   draft: boolean;
 }
 
+/** Millimetres to PDF points (1 pt = 1/72 inch). */
+const mm = (value: number) => (value * 72) / 25.4;
+
+/**
+ * DIN 5008 form B (T-54.19), so the address shows in a DL window envelope: the address field is
+ * 85 mm wide and starts 45 mm from the top and 20 mm from the left; its upper 17.7 mm hold the
+ * return address, the recipient starts at 62.7 mm. Text starts 25 mm from the left. Fold marks at
+ * 105 mm and 210 mm, punch mark at 148.5 mm. Not a legal rule; checked by printing (HUMAN_QUEUE).
+ */
+export const LETTER_LAYOUT = {
+  left: mm(25),
+  right: mm(20),
+  top: mm(20),
+  bottom: mm(28),
+  addressWidth: mm(75),
+  returnAddressTop: mm(58),
+  recipientTop: mm(62.7),
+  bodyTop: mm(98.5),
+  foldMarks: [mm(105), mm(210)],
+  punchMark: mm(148.5),
+} as const;
+
 const COST_TABLE_HEADER: TableCell[] = [
   { text: 'Kostenart', style: 'tableHeader' },
   { text: 'Gesamtkosten', style: 'tableHeader', alignment: 'right' },
@@ -89,10 +111,18 @@ export function statementPdfDefinition(
   doc: StatementDocument,
   options: PdfOptions,
 ): TDocumentDefinitions {
+  const L = LETTER_LAYOUT;
   const content: Content[] = [
-    { text: doc.sender.join(', '), style: 'small', margin: [0, 0, 0, 12] },
-    { stack: doc.recipient.map((line) => ({ text: line })), margin: [0, 0, 0, 24] },
-    { text: doc.date, alignment: 'right', margin: [0, 0, 0, 16] },
+    {
+      columns: [{ width: L.addressWidth, text: doc.sender.join(', '), style: 'returnAddress' }],
+      absolutePosition: { x: L.left, y: L.returnAddressTop },
+    },
+    {
+      columns: [{ width: L.addressWidth, stack: doc.recipient.map((line) => ({ text: line })) }],
+      absolutePosition: { x: L.left, y: L.recipientTop },
+    },
+    // The address block does not take up space in the flow; start the text below the window.
+    { text: doc.date, alignment: 'right', margin: [0, L.bodyTop - L.top, 0, 16] },
     { text: doc.subject, style: 'title' },
     { text: doc.salutation, margin: [0, 0, 0, 6] },
     ...(doc.intro === '' ? [] : [{ text: doc.intro, margin: [0, 0, 0, 8] } satisfies Content]),
@@ -114,11 +144,26 @@ export function statementPdfDefinition(
   return {
     info: { title: doc.subject },
     pageSize: 'A4',
-    pageMargins: [56, 56, 56, 80],
+    pageMargins: [L.left, L.top, L.right, L.bottom],
+    // Fold and punch marks on the first page only.
+    background: (currentPage: number): Content =>
+      currentPage === 1
+        ? {
+            canvas: [...L.foldMarks, L.punchMark].map((y) => ({
+              type: 'line' as const,
+              x1: mm(4),
+              y1: y,
+              x2: y === L.punchMark ? mm(10) : mm(8),
+              y2: y,
+              lineWidth: 0.4,
+              lineColor: '#999999',
+            })),
+          }
+        : '',
     ...(options.draft ? { watermark: { text: 'ENTWURF', opacity: 0.12, bold: true } } : {}),
     content,
     footer: (currentPage: number, pageCount: number): Content => ({
-      margin: [56, 8, 56, 0],
+      margin: [L.left, 8, L.right, 0],
       stack: [
         { text: doc.disclaimer, style: 'footer' },
         {
@@ -134,6 +179,7 @@ export function statementPdfDefinition(
       heading: { fontSize: 11, bold: true, margin: [0, 12, 0, 4] },
       tableHeader: { bold: true },
       small: { fontSize: 8.5, color: '#444444' },
+      returnAddress: { fontSize: 7, color: '#444444' },
       result: { fontSize: 11, bold: true, margin: [0, 4, 0, 8] },
       footer: { fontSize: 7, color: '#555555' },
     },

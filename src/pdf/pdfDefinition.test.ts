@@ -4,7 +4,7 @@ import { isoDate } from '../core/dates';
 import { computeStatement } from '../core/statement';
 import { DISCLAIMER } from '../core/texts';
 import { createSampleBackup } from '../storage/sampleData';
-import { statementPdfDefinition, statementPdfFileName } from './pdfDefinition';
+import { LETTER_LAYOUT, statementPdfDefinition, statementPdfFileName } from './pdfDefinition';
 import { buildStatementDocument, type StatementDocument } from './statementDocument';
 
 function sampleDocuments(year: number): StatementDocument[] {
@@ -65,6 +65,45 @@ describe('PDF definition (T-50b)', () => {
         expect(all).toContain(part);
       }
     }
+  });
+
+  it('places sender and recipient in the DIN 5008 form B window, text below it (T-54.19)', () => {
+    const doc = documents[0];
+    if (!doc) throw new Error('no document');
+    const definition = statementPdfDefinition(doc, { draft: false });
+    const content = definition.content as unknown as Record<string, unknown>[];
+    const pt = (mm: number) => (mm * 72) / 25.4;
+    const near = (a: unknown, b: number) => {
+      expect(typeof a).toBe('number');
+      expect(Math.abs((a as number) - b)).toBeLessThan(0.01);
+    };
+    const [returnAddress, recipient, date] = content;
+    // address field: 20 mm from the left edge plus 5 mm inner margin; 45 mm + 17.7 mm from the top
+    near((recipient?.absolutePosition as { x: number }).x, pt(25));
+    near((recipient?.absolutePosition as { y: number }).y, pt(62.7));
+    expect(texts(recipient)).toEqual(expect.arrayContaining([...doc.recipient]));
+    expect(texts(returnAddress)).toContain(doc.sender.join(', '));
+    const returnTop = (returnAddress?.absolutePosition as { y: number }).y;
+    expect(returnTop).toBeGreaterThan(pt(45));
+    expect(returnTop).toBeLessThan(pt(62.7));
+    // the recipient (max. 6 lines at 10 pt × 1.2) fits the 27.3 mm address zone
+    expect(doc.recipient.length * 12).toBeLessThanOrEqual(pt(27.3));
+    // the flowing text starts below the 90 mm end of the address field
+    const margins = definition.pageMargins as number[];
+    const dateTop = (date?.margin as number[])[1] ?? 0;
+    expect((margins[1] ?? 0) + dateTop).toBeGreaterThan(pt(90));
+    near(margins[0], pt(25));
+    expect(LETTER_LAYOUT.foldMarks.map((y) => Math.round((y * 25.4) / 72))).toEqual([105, 210]);
+  });
+
+  it('draws fold marks on the first page only', () => {
+    const doc = documents[0];
+    if (!doc) throw new Error('no document');
+    const background = statementPdfDefinition(doc, { draft: false }).background;
+    if (typeof background !== 'function') throw new Error('background must be a function');
+    const size = { width: 595.28, height: 841.89, orientation: 'portrait' as const };
+    expect(texts(background(1, size))).not.toEqual([]);
+    expect(background(2, size)).toBe('');
   });
 
   it('puts the disclaimer and the page number in the footer of every page (property)', () => {

@@ -19,7 +19,8 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
   - Result per tenant with a "Rechenweg" for every line.
   - PDF per tenant (in the browser, no upload): every cost row with total, key, basis and
     calculation (LR-04), result, optional § 35a table and objection note, the disclaimer and a page
-    number on every page, "ENTWURF" watermark on drafts. Letter date and texts are editable, also
+    number on every page, "ENTWURF" watermark on drafts, address placed for a DIN 5008 window
+    envelope (please test-print, HUMAN_QUEUE #16). Letter date and texts are editable, also
     after finalising.
 - **Last year's cost items** can be copied into a new statement (amounts and yearly values start at 0).
 - **Final statements** are frozen (snapshot of object and tenancies); corrections via
@@ -41,12 +42,12 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
 - **All 16 legal rules are `VERIFY`.** The app shows "Regel noch nicht geprüft" wherever one is used.
   Please work through HUMAN_QUEUE #1 (and #2, #3, #5, #6, #8, #10, #11, #14).
 - **All golden cases have `verifiedByHuman: false`** (HUMAN_QUEUE #7).
-- Help texts per category (#13) and the PDF layout (#15) need your eyes.
+- Help texts per category (#13), the PDF layout (#15) and a test print in a window envelope
+  (#16) need your eyes.
 
 ## Known limitations
 
 - Invoice periods that differ from the billing period are not pro-rated (T-22.13b, needs LR-16 / #11).
 - Consumption values must be whole numbers (T-43c); no interim meter reading on tenant change in the
   heating form (T-44b, the calculation core supports it).
-- Open review item: DIN 5008 window-envelope layout (T-54.19). See TASKS.md T-54.x.
 - No WEG Hausgeld import, CO₂ split, deposits or rent ledger yet (Phase 5).

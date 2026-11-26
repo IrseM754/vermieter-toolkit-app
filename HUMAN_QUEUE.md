@@ -161,3 +161,13 @@ and check layout and wording as a landlord and as a tenant would read it. Is the
 (Kostenart · Gesamtkosten · Verteilung und Rechenweg · Ihr Anteil) understandable?
 My default if you don't answer: keep the current layout; polish in T-53 (accessibility pass).
 Answer:
+
+### #16 [open] Print one PDF and put it in a window envelope  (task T-54.19, 2026-11-26)
+Context: The letter now follows DIN 5008 form B (address field 45 mm from the top, return address
+line at 58 mm, recipient from 62.7 mm, text 25 mm from the left, fold marks at 105/210 mm, punch
+mark at 148.5 mm). I took these measurements from the standard as I know it, not from a source I
+could check here, and could only check positions on screen.
+Question / what I need: Print one demo PDF at 100 % (no "fit to page"), fold it at the marks and
+put it in a DL window envelope (left window). Are sender line and address fully visible?
+My default if you don't answer: keep these positions.
+Answer:
