@@ -1,0 +1,57 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { formatGermanDate, isoDate, makeDate } from '../../core/dates';
+import type { StatementDraft } from '../../storage/schema';
+import { documentProblem, parseStatementDate, statementDateField } from './pdfStepModel';
+
+const draft: StatementDraft = {
+  id: 's1',
+  propertyId: 'p1',
+  title: 'Abrechnung 2025',
+  period: { start: isoDate('2025-01-01'), end: isoDate('2025-12-31') },
+  costItems: [],
+  status: 'draft',
+};
+
+describe('PDF step model (T-50b)', () => {
+  it('prefills the stored letter date, else the finalising date, else today', () => {
+    const today = isoDate('2026-02-01');
+    expect(statementDateField(draft, today)).toBe('01.02.2026');
+    expect(statementDateField({ ...draft, finalizedOn: isoDate('2026-01-20') }, today)).toBe(
+      '20.01.2026',
+    );
+    expect(
+      statementDateField(
+        { ...draft, statementDate: isoDate('2026-01-15'), finalizedOn: isoDate('2026-01-20') },
+        today,
+      ),
+    ).toBe('15.01.2026');
+  });
+
+  it('parses German dates and rejects anything else', () => {
+    expect(parseStatementDate(' 15.02.2026 ')).toEqual({ ok: true, date: '2026-02-15' });
+    for (const bad of ['', '2026-02-15', '31.02.2026', 'morgen']) {
+      expect(parseStatementDate(bad).ok).toBe(false);
+    }
+  });
+
+  it('round-trips every formatted date (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2000, max: 2100 }),
+        fc.integer({ min: 1, max: 12 }),
+        fc.integer({ min: 1, max: 28 }),
+        (y, m, d) => {
+          const date = makeDate(y, m, d);
+          expect(parseStatementDate(formatGermanDate(date))).toEqual({ ok: true, date });
+        },
+      ),
+    );
+  });
+
+  it('explains every reason', () => {
+    for (const reason of ['noSender', 'noStatementDate', 'unknownCostItem'] as const) {
+      expect(documentProblem(reason).length).toBeGreaterThan(10);
+    }
+  });
+});

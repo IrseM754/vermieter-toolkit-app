@@ -84,12 +84,15 @@ describe('review model (T-45)', () => {
     expect(finalizeState([issue('info')], false)).toEqual({ can: true });
   });
 
-  it('finalising sets status and date only', () => {
+  it('finalising sets status, date and (if missing) the letter date', () => {
     expect(finalizedDraft(draft, isoDate('2026-03-01'))).toEqual({
       ...draft,
       status: 'final',
       finalizedOn: '2026-03-01',
+      statementDate: '2026-03-01',
     });
+    const dated = { ...draft, statementDate: isoDate('2026-02-20') };
+    expect(finalizedDraft(dated, isoDate('2026-03-01')).statementDate).toBe('2026-02-20');
   });
 
   it('grouping keeps every issue exactly once, in order (property)', () => {

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('demo mode: load the sample, walk the whole wizard, remove it again', async ({ page }) => {
@@ -45,9 +46,18 @@ test('demo mode: load the sample, walk the whole wizard, remove it again', async
   await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText(
     'PDF erzeugen',
   );
-  await expect(
-    page.getByText('Die PDF-Erstellung ist noch nicht verfügbar.', { exact: false }),
-  ).toBeVisible();
+  // One download per billed tenancy; drafts carry the ENTWURF watermark (T-50b).
+  await expect(page.getByText('Wasserzeichen „ENTWURF“', { exact: false })).toBeVisible();
+  const buttons = page.getByRole('button', { name: /^PDF für .* herunterladen$/ });
+  await expect(buttons).toHaveCount(4);
+  const downloadPromise = page.waitForEvent('download');
+  await buttons.first().click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^Betriebskostenabrechnung-\d{4}-.+\.pdf$/);
+  const path = await download.path();
+  const header = (await readFile(path)).subarray(0, 5).toString('latin1');
+  expect(header).toBe('%PDF-');
+  await expect(page.getByRole('status')).toContainText('wurde erstellt');
 
   // Remove the sample again from the start page
   await page

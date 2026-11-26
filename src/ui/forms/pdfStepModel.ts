@@ -1,0 +1,34 @@
+/**
+ * PDF step (T-50b): the letter date and the messages when a document cannot be built. Pure.
+ */
+import { formatGermanDate, parseGermanDate, type IsoDate } from '../../core/dates';
+import type { BuildDocumentResult } from '../../pdf/statementDocument';
+import type { StatementDraft } from '../../storage/schema';
+
+/** Initial text of the date field: the stored letter date, else today. */
+export function statementDateField(draft: StatementDraft, today: IsoDate): string {
+  return formatGermanDate(draft.statementDate ?? draft.finalizedOn ?? today);
+}
+
+export type ParsedStatementDate = { ok: true; date: IsoDate } | { ok: false; error: string };
+
+export function parseStatementDate(text: string): ParsedStatementDate {
+  const date = parseGermanDate(text.trim());
+  return date === null
+    ? { ok: false, error: 'Bitte das Datum des Schreibens als TT.MM.JJJJ angeben.' }
+    : { ok: true, date };
+}
+
+/** Why a tenant's PDF cannot be built, in words for the landlord. */
+export function documentProblem(
+  reason: Extract<BuildDocumentResult, { ok: false }>['reason'],
+): string {
+  switch (reason) {
+    case 'noSender':
+      return 'Für das Schreiben fehlt der Absender. Bitte beim Objekt Ihren Namen und Ihre Anschrift eintragen.';
+    case 'noStatementDate':
+      return 'Bitte das Datum des Schreibens angeben.';
+    case 'unknownCostItem':
+      return 'Eine Kostenposition fehlt in der Abrechnung. Bitte die Prüfung erneut aufrufen.';
+  }
+}

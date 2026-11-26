@@ -84,5 +84,11 @@ export function finalizeState(
 }
 
 export function finalizedDraft(draft: StatementDraft, today: IsoDate): StatementDraft {
-  return { ...draft, status: 'final', finalizedOn: today };
+  // A final statement cannot be saved again, so it keeps a letter date from now on (T-50b).
+  return {
+    ...draft,
+    status: 'final',
+    finalizedOn: today,
+    statementDate: draft.statementDate ?? today,
+  };
 }

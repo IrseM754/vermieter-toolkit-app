@@ -1,0 +1,107 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { isoDate } from '../core/dates';
+import { computeStatement } from '../core/statement';
+import { DISCLAIMER } from '../core/texts';
+import { createSampleBackup } from '../storage/sampleData';
+import { statementPdfDefinition, statementPdfFileName } from './pdfDefinition';
+import { buildStatementDocument, type StatementDocument } from './statementDocument';
+
+function sampleDocuments(year: number): StatementDocument[] {
+  const backup = createSampleBackup(year);
+  const draft = backup.statements[0];
+  const property = backup.properties[0];
+  if (!draft || !property) throw new Error('sample incomplete');
+  const result = computeStatement({
+    property,
+    period: draft.period,
+    tenancies: backup.tenancies.map((t) => t.tenancy),
+    costItems: draft.costItems,
+  });
+  if (!result.ok) throw new Error('sample does not compute');
+  return result.tenancies.map((statement) => {
+    const built = buildStatementDocument({
+      statement,
+      property,
+      period: draft.period,
+      costItems: draft.costItems,
+      statementDate: isoDate(`${String(year + 1)}-02-15`),
+    });
+    if (!built.ok) throw new Error(built.reason);
+    return built.document;
+  });
+}
+
+/** All strings anywhere in a definition (texts, table cells, stacks). */
+function texts(node: unknown): string[] {
+  if (typeof node === 'string') return [node];
+  if (Array.isArray(node)) return node.flatMap(texts);
+  if (node !== null && typeof node === 'object') return Object.values(node).flatMap(texts);
+  return [];
+}
+
+describe('PDF definition (T-50b)', () => {
+  const documents = sampleDocuments(2025);
+
+  it('prints every LR-04 element of every row, the result and the advances', () => {
+    for (const doc of documents) {
+      const all = texts(statementPdfDefinition(doc, { draft: false }).content).join('\n');
+      for (const row of doc.rows) {
+        for (const part of [row.label, row.total, row.key, row.calculation, row.share]) {
+          expect(all).toContain(part);
+        }
+      }
+      for (const part of [
+        doc.subject,
+        doc.totalShare,
+        doc.advancesLabel,
+        doc.advances,
+        doc.result,
+      ]) {
+        expect(all).toContain(part);
+      }
+      for (const line of doc.recipient) expect(all).toContain(line);
+    }
+  });
+
+  it('puts the disclaimer and the page number in the footer of every page (property)', () => {
+    const doc = documents[0];
+    if (!doc) throw new Error('no document');
+    const definition = statementPdfDefinition(doc, { draft: false });
+    const footer = definition.footer;
+    if (typeof footer !== 'function') throw new Error('footer must be a function');
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 50 }),
+        fc.integer({ min: 0, max: 50 }),
+        (page, extra) => {
+          const all = texts(
+            footer(page, page + extra, { width: 595, height: 842, orientation: 'portrait' }),
+          );
+          expect(all).toContain(DISCLAIMER);
+          expect(all).toContain(`Seite ${String(page)} von ${String(page + extra)}`);
+        },
+      ),
+    );
+  });
+
+  it('marks drafts with a watermark, final statements without', () => {
+    const doc = documents[0];
+    if (!doc) throw new Error('no document');
+    expect(statementPdfDefinition(doc, { draft: true }).watermark).toMatchObject({
+      text: 'ENTWURF',
+    });
+    expect(statementPdfDefinition(doc, { draft: false }).watermark).toBeUndefined();
+  });
+
+  it('builds safe file names', () => {
+    expect(statementPdfFileName('2025', ['Erika Mustermann', 'Max Mustermann'])).toBe(
+      'Betriebskostenabrechnung-2025-Mustermann.pdf',
+    );
+    expect(statementPdfFileName('2025', ['Jörg Müller/Test'])).toBe(
+      'Betriebskostenabrechnung-2025-MüllerTest.pdf',
+    );
+    expect(statementPdfFileName('2025', [])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
+    expect(statementPdfFileName('2025', ['  '])).toBe('Betriebskostenabrechnung-2025-Mieter.pdf');
+  });
+});

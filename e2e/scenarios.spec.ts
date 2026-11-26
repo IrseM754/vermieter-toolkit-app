@@ -23,6 +23,13 @@ test('the whole demo wizard makes no request to another host', async ({ page, ba
   await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText(
     'PDF erzeugen',
   );
+  // Creating a PDF loads pdfmake and its fonts from the app itself.
+  const downloadPromise = page.waitForEvent('download');
+  await page
+    .getByRole('button', { name: /^PDF für .* herunterladen$/ })
+    .first()
+    .click();
+  await downloadPromise;
   expect(foreign).toEqual([]);
 });
 

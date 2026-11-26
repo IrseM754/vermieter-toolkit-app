@@ -117,9 +117,10 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-49.21 Return focus to the trigger button after a confirm dialog is cancelled (follow-up of T-49.17)
 
 ## Phase 4 — PDF & polish
-- [ ] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)
+- [x] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)
   - [x] T-50a Renderer-independent document model per tenant (src/pdf/statementDocument.ts): LR-04 a–d per row, addresses, date, result, § 35a lines, disclaimer; refuses without sender/date
-  - [ ] T-50b Render with pdfmake (new dependency) and download in wizard step 8; statementDate field in step 8
+  - [x] T-50b Render with pdfmake (new dependency) and download in wizard step 8; statementDate field in step 8
+  - [ ] T-50c PDF: print the objection-period line only if the user opts in (LR-13 "not on PDF unless user wants it"); optional cover letter goes with T-51
 - [ ] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
 - [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement
 - [ ] T-53 Accessibility pass (labels, keyboard, contrast)

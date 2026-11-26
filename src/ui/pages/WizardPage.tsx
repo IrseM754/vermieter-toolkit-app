@@ -14,6 +14,7 @@ import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { statementDeadline } from '../../core/validation';
 import { errorMessage, useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
+import { PdfStep } from './PdfStep';
 import { ResultStep } from './ResultStep';
 import { ReviewStep } from './ReviewStep';
 import { stepIndex, WIZARD_STEPS } from '../wizardSteps';
@@ -190,12 +191,7 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
         <AdvancesStep draft={data.draft} property={data.property} tenancies={data.tenancies} />
       );
     case 'pdf':
-      return (
-        <p>
-          Die PDF-Erstellung ist noch nicht verfügbar. Sie wird in einer der nächsten Versionen
-          ergänzt. Bis dahin finden Sie alle Beträge und den Rechenweg im Schritt „Ergebnis“.
-        </p>
-      );
+      return <PdfStep draft={data.draft} property={data.property} />;
     default:
       return <p>Dieser Schritt wird gerade gebaut.</p>;
   }

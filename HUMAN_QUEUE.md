@@ -152,3 +152,12 @@ Question / what I need: Should the app mention any examples for heating at all? 
 My default if you don't answer: the hint names no examples beyond those in LR-09 ("Ablesung" removed).
 Answer:
 
+
+### #15 [open] Please look at one generated PDF  (task T-50b, 2026-11-26)
+Context: Step 8 "PDF erzeugen" now creates one PDF per tenant in the browser (pdfmake, fonts bundled,
+nothing uploaded). Drafts carry an "ENTWURF" watermark; the disclaimer is in every page footer.
+Question / what I need: Load the demo (Start → "Beispieldaten laden"), go to step 8, download one PDF
+and check layout and wording as a landlord and as a tenant would read it. Is the cost table
+(Kostenart · Gesamtkosten · Verteilung und Rechenweg · Ihr Anteil) understandable?
+My default if you don't answer: keep the current layout; polish in T-53 (accessibility pass).
+Answer:

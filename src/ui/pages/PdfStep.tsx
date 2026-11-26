@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { Property } from '../../core/domain';
+import { computeStatement, type TenancyStatement } from '../../core/statement';
+import { DISCLAIMER } from '../../core/texts';
+import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefinition';
+import { downloadPdf } from '../../pdf/renderPdf';
+import { buildStatementDocument } from '../../pdf/statementDocument';
+import type { StatementDraft } from '../../storage/schema';
+import { RuleWarning } from '../components/RuleWarning';
+import { TextField } from '../components/TextField';
+import { documentProblem, parseStatementDate, statementDateField } from '../forms/pdfStepModel';
+import { localToday } from '../forms/statementForm';
+import { errorMessage, useLoad, useRepository } from '../repository';
+import { withReturn } from '../returnPath';
+
+/**
+ * Wizard step 8 (T-50b): letter date and one PDF per billed tenancy. The PDF is created in the
+ * browser; nothing is uploaded. Drafts get an ENTWURF watermark.
+ */
+export function PdfStep({
+  draft: initialDraft,
+  property,
+}: {
+  draft: StatementDraft;
+  property: Property;
+}) {
+  const repository = useRepository();
+  const [draft, setDraft] = useState(initialDraft);
+  const isFinal = draft.status === 'final';
+  const [dateText, setDateText] = useState(() =>
+    statementDateField(initialDraft, localToday(new Date())),
+  );
+  const [dateError, setDateError] = useState<string>();
+  const [status, setStatus] = useState<string>();
+  const data = useLoad(
+    async () => computeStatement(await repository.loadStatementInput(initialDraft.id)),
+    `pdf/${initialDraft.id}`,
+  );
+
+  if (data.state === 'loading') return <p>Wird berechnet …</p>;
+  if (data.state === 'error') {
+    return (
+      <p role="alert" className="error-text">
+        {data.message}
+      </p>
+    );
+  }
+  const result = data.data;
+  if (!result.ok) {
+    return (
+      <p role="alert" className="error-box">
+        Die Abrechnung kann noch nicht berechnet werden. Bitte zuerst die{' '}
+        <Link to={`/abrechnung/${draft.id}/ergebnis`}>Fehler beheben</Link>.
+      </p>
+    );
+  }
+
+  async function download(statement: TenancyStatement) {
+    setStatus(undefined);
+    const parsed = parseStatementDate(dateText);
+    if (!parsed.ok) {
+      setDateError(parsed.error);
+      return;
+    }
+    setDateError(undefined);
+    let current = draft;
+    try {
+      if (!isFinal && current.statementDate !== parsed.date) {
+        current = await repository.saveStatement({ ...current, statementDate: parsed.date });
+        setDraft(current);
+      }
+      const built = buildStatementDocument({
+        statement,
+        property,
+        period: current.period,
+        costItems: current.costItems,
+        statementDate: isFinal ? current.statementDate : parsed.date,
+      });
+      if (!built.ok) {
+        setStatus(documentProblem(built.reason));
+        return;
+      }
+      const fileName = statementPdfFileName(
+        current.period.end.slice(0, 4),
+        statement.tenancy.tenantNames,
+      );
+      await downloadPdf(statementPdfDefinition(built.document, { draft: !isFinal }), fileName);
+      setStatus(`${fileName} wurde erstellt.`);
+    } catch (error) {
+      setStatus(`Das PDF konnte nicht erstellt werden: ${errorMessage(error)}`);
+    }
+  }
+
+  const unitLabel = new Map(property.units.map((u) => [u.id, u.label]));
+  const noSender = !property.landlord;
+
+  return (
+    <>
+      <RuleWarning rules={result.rulesUsed} />
+      {!isFinal && (
+        <p className="field-warning">
+          Diese Abrechnung ist noch ein Entwurf. Die PDFs tragen das Wasserzeichen „ENTWURF“, bis
+          Sie die Abrechnung im Schritt „Prüfung“ abschließen.
+        </p>
+      )}
+      {noSender && (
+        <p className="error-box">
+          Für das Schreiben fehlt der Absender.{' '}
+          <Link to={withReturn(`/objekte/${property.id}`, `/abrechnung/${draft.id}/pdf`)}>
+            Absender beim Objekt eintragen
+          </Link>
+        </p>
+      )}
+      <fieldset disabled={isFinal} className="bare-fieldset">
+        <TextField
+          label="Datum des Schreibens"
+          hint="TT.MM.JJJJ"
+          value={dateText}
+          onChange={setDateText}
+          error={dateError}
+        />
+      </fieldset>
+      {result.tenancies.length === 0 ? (
+        <p>Im Zeitraum wird kein Mieter abgerechnet.</p>
+      ) : (
+        <ul className="plain-list">
+          {result.tenancies.map((statement) => (
+            <li key={statement.tenancy.id}>
+              <button
+                type="button"
+                className="button"
+                disabled={noSender}
+                onClick={() => {
+                  void download(statement);
+                }}
+              >
+                PDF für {statement.tenancy.tenantNames.join(', ')} (
+                {unitLabel.get(statement.tenancy.unitId) ?? ''}) herunterladen
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status && (
+        <p role="status" className="muted">
+          {status}
+        </p>
+      )}
+      <p className="muted">Jedes PDF enthält in der Fußzeile den Hinweis: „{DISCLAIMER}“</p>
+    </>
+  );
+}
