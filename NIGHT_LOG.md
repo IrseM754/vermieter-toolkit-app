@@ -53,3 +53,12 @@ Blocked: T-22.13b (→ HUMAN_QUEUE #11), T-03 needs you
 Tests: 436 unit/property + 20 e2e passing, coverage of src/core: 97.05 % statements, 92.97 % branches
 Notes for Wakom: Please read the category help texts (→ #13). Finalising a statement is permanent; a "correct as copy" feature is queued (T-45b). One e2e run failed 4 tests once right after a screenshot run and passed in 3 reruns; I suspect machine load, will watch. Phase 3 review subagent is running (T-49).
 Next up: T-49 findings → tasks, then Phase 4 (PDF)
+
+## 2026-11-26 ~02:00–03:30
+Done: T-49.1–T-49.21 Phase 3 review fixes: frozen final statements, tenancy-delete warning, provider result missing a tenant = error, return-to-wizard links (?zurueck=), rule markers on the cost form, Nr. 6/15 help re-read from the statute, Ergebnis lists blocking problems, tenancy-form warnings, focus handling in forms and dialogs, darker focus outline, 4 new e2e scenarios
+Done: T-50b PDF per tenant in step 8 (pdfmake, loaded only on demand; disclaimer + page number in every footer; ENTWURF watermark on drafts; letter date stored on the draft and set on finalising)
+Done: T-52a About page (open rule count, backup link, licences); T-52b installable offline PWA (vite-plugin-pwa), offline PDF creation tested
+Blocked: T-22.13b (→ HUMAN_QUEUE #11), T-03 needs you
+Tests: 477 unit/property + 31 e2e passing, coverage of src/core: 97.46 % statements, 93.47 % branches
+Notes for Wakom: New dependencies: pdfmake (runtime, MIT) and vite-plugin-pwa (dev, MIT); reasons in the commit messages. Please look at one demo PDF (→ #15). The e2e run now also builds the app once for the offline test (adds ~10 s).
+Next up: T-50c (objection-period line opt-in), T-51 cover letter, T-53 accessibility pass, T-54 MVP review
