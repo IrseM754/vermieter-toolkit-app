@@ -6,7 +6,12 @@ import { parseEuro, sumCents, type Cents } from '../core/money';
 import { computeStatement, type TenancyStatement } from '../core/statement';
 import { DISCLAIMER } from '../core/texts';
 import { createSampleBackup } from '../storage/sampleData';
-import { buildStatementDocument, DEFAULT_LETTER, PROVIDER_ENCLOSED } from './statementDocument';
+import {
+  buildStatementDocument,
+  DEFAULT_LETTER,
+  PROVIDER_ENCLOSED,
+  ROUNDING_NOTE,
+} from './statementDocument';
 
 function sampleInput(year: number): StatementInput {
   const backup = createSampleBackup(year);
@@ -233,5 +238,20 @@ describe('statement document (T-50a)', () => {
       expect(built.document.notes.includes(PROVIDER_ENCLOSED)).toBe(usesProvider);
     }
     expect(all.some((s) => s.lines.some((l) => l.keyType === 'fixedAmounts'))).toBe(true);
+  });
+
+  it('explains the rounding whenever a share is calculated (T-54.5)', () => {
+    for (const statement of all) {
+      const built = buildStatementDocument({
+        statement,
+        property: input.property,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: isoDate('2026-02-15'),
+      });
+      if (!built.ok) throw new Error('not built');
+      const calculated = statement.lines.some((l) => l.keyType !== 'fixedAmounts');
+      expect(built.document.notes.includes(ROUNDING_NOTE)).toBe(calculated);
+    }
   });
 });

@@ -85,6 +85,13 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
   [...BETRKV_CATEGORIES, ...NON_ALLOCATABLE_CATEGORIES].map((c) => [c.key, c.label]),
 );
 
+/**
+ * T-54.5: shares come from largest-remainder rounding (CLAUDE.md §4), so a line recomputed by hand
+ * can differ by a cent from the printed share. Printed whenever a row has a calculation.
+ */
+export const ROUNDING_NOTE =
+  'Alle Beträge sind auf volle Cent gerundet. Rundungsdifferenzen von einem Cent werden so verteilt, dass die Anteile aller Parteien zusammen genau die Gesamtkosten ergeben.';
+
 export const PROVIDER_ENCLOSED =
   'Die Heizkostenabrechnung des Abrechnungsdienstes für Ihre Wohnung liegt diesem Schreiben bei. Daraus ergibt sich der Betrag, der in der Aufstellung als „Einzelbetrag laut Abrechnung“ steht.';
 
@@ -155,6 +162,7 @@ export function buildStatementDocument(input: {
         ),
         // LR-04 (b, c): a provider amount is only traceable with the provider's statement (T-54.6).
         ...(statement.lines.some((l) => l.keyType === 'fixedAmounts') ? [PROVIDER_ENCLOSED] : []),
+        ...(statement.lines.some((l) => l.keyType !== 'fixedAmounts') ? [ROUNDING_NOTE] : []),
       ],
       householdServices: (letter.householdServices ? statement.householdServices : []).map((h) => ({
         label: h.label,
