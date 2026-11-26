@@ -24,7 +24,8 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
 - **Last year's cost items** can be copied into a new statement (amounts and yearly values start at 0).
 - **Final statements** are frozen (snapshot of object and tenancies); corrections via
   "Als Kopie neu bearbeiten".
-- **Demo mode**, **backup/restore** (JSON file), **offline / installable** (PWA), **About page**.
+- **Demo mode**, **backup/restore** (JSON file), **offline / installable** (PWA), **About page**
+  with the full third-party licence texts (`public/THIRD_PARTY_NOTICES.txt`, `npm run notices`).
 - **Privacy**: no backend, no telemetry; an e2e test checks that the demo wizard and PDF creation
   make no request to another host. Works offline.
 
@@ -47,7 +48,6 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
 - Invoice periods that differ from the billing period are not pro-rated (T-22.13b, needs LR-16 / #11).
 - Consumption values must be whole numbers (T-43c); no interim meter reading on tenant change in the
   heating form (T-44b, the calculation core supports it).
-- Open review items, e.g. payment paragraph with due date and bank details (T-54.9), DIN 5008
-  window-envelope layout (T-54.19), "download all PDFs" (T-54.21), full licence notices (T-54.25),
-  confirmation before final PDFs while rules are unverified (T-54.29). See TASKS.md T-54.x.
+- Open review items: § 35a share of provider heating costs per tenant (T-54.15), DIN 5008
+  window-envelope layout (T-54.19). See TASKS.md T-54.x.
 - No WEG Hausgeld import, CO₂ split, deposits or rent ledger yet (Phase 5).

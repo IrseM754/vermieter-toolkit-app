@@ -125,7 +125,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement (split:)
   - [x] T-52a About page: disclaimer, privacy, backup link, open rule count, open-source licences
   - [x] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
-  - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
+  - [x] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
 - [x] T-53 Accessibility pass (labels, keyboard, contrast)
 - [x] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks (findings below, 2026-11-26)
   - [x] T-54.1 (H1) Missing sender: Prüfung error `property.noSender` (blocks finalising); legend "(für das PDF nötig)"; on final statements point to "Als Kopie neu bearbeiten"
@@ -152,7 +152,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.22 (L22) PdfStep: compare letter fields, not references, before saving
   - [x] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
   - [x] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
-  - [ ] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
+  - [x] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
   - [x] T-54.26 (L26) BackupPage: revoke the object URL after a delay
   - [x] T-54.27 (L27) Coverage thresholds in vitest config; clarify the 95 % metric
   - [x] T-54.28 (L28) Demo: landlord name different from the tenants

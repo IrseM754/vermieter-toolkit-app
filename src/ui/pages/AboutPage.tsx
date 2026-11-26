@@ -8,7 +8,9 @@ const SOFTWARE: readonly { name: string; licence: string }[] = [
   { name: 'React Router', licence: 'MIT' },
   { name: 'Dexie (Speicher im Browser)', licence: 'Apache-2.0' },
   { name: 'zod (Prüfung gespeicherter Daten)', licence: 'MIT' },
-  { name: 'pdfmake (PDF-Erstellung)', licence: 'MIT' },
+  { name: 'pdfmake, PDFKit (PDF-Erstellung)', licence: 'MIT' },
+  { name: 'Workbox (Offline-Betrieb)', licence: 'MIT' },
+  { name: 'Schriftart Roboto (in den PDFs, mitgeliefert mit pdfmake)', licence: 'SIL OFL 1.1' },
 ];
 
 export function AboutPage() {
@@ -47,8 +49,12 @@ export function AboutPage() {
               {s.name} – Lizenz {s.licence}
             </li>
           ))}
-          <li>Schriftart Roboto (in den PDFs, mitgeliefert mit pdfmake)</li>
         </ul>
+        <p>
+          Die vollständigen Lizenztexte aller enthaltenen Pakete stehen in der Datei{' '}
+          <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`}>THIRD_PARTY_NOTICES.txt</a>
+          .
+        </p>
       </section>
     </>
   );

@@ -16,7 +16,13 @@ test('start page, navigation and disclaimer', async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/#\/ueber$/);
   await expect(page.getByRole('heading', { name: 'Datenschutz' })).toBeVisible();
-  await expect(page.getByText('pdfmake (PDF-Erstellung) – Lizenz MIT')).toBeVisible();
+  await expect(page.getByText('pdfmake, PDFKit (PDF-Erstellung) – Lizenz MIT')).toBeVisible();
+  await expect(page.getByText('Schriftart Roboto', { exact: false })).toContainText('SIL OFL 1.1');
+  const notices = page.getByRole('link', { name: 'THIRD_PARTY_NOTICES.txt' });
+  const href = await notices.getAttribute('href');
+  const response = await page.request.get(new URL(href ?? '', page.url()).href);
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain('SIL OPEN FONT LICENSE');
   await expect(
     page.getByText('Rechenregeln sind noch nicht rechtlich bestätigt', { exact: false }),
   ).toBeVisible();

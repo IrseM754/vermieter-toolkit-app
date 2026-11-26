@@ -32,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // The lazily loaded pdfmake and font chunks must work offline too.
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,txt}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
       },
