@@ -5,7 +5,7 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'logs'] },
+  { ignores: ['dist', 'dist-e2e', 'dev-dist', 'coverage', 'node_modules', 'logs'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

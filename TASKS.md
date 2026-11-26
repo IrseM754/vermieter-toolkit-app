@@ -124,7 +124,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
 - [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement (split:)
   - [x] T-52a About page: disclaimer, privacy, backup link, open rule count, open-source licences
-  - [ ] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
+  - [x] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
   - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
 - [ ] T-53 Accessibility pass (labels, keyboard, contrast)
 - [ ] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks
