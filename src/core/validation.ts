@@ -18,6 +18,7 @@ import {
 } from './dates';
 import {
   isNonAllocatableCategory,
+  partyKey,
   type CostCategory,
   type CostItem,
   type StatementInput,
@@ -373,6 +374,34 @@ function unitName(input: StatementInput, unitId: string): string {
 }
 
 /**
+ * Manual heating split (heatingSplit) records consumption per UNIT; within a unit the app splits it
+ * by days. On a tenant change LR-12 expects an interim reading instead (T-49.9, review M7).
+ */
+function checkHeatingSplitTenantChange(input: StatementInput): ValidationIssue[] {
+  const { property, tenancies, period, costItems } = input;
+  if (findOccupancyProblems(property, tenancies, period).length > 0) return [];
+  const segments = buildOccupancy(property, tenancies, period);
+  const changingUnits = property.units.filter(
+    (unit) =>
+      new Set(
+        segments
+          .filter((s) => s.unitId === unit.id && s.party.kind === 'tenancy')
+          .map((s) => partyKey(s.party)),
+      ).size > 1,
+  );
+  if (changingUnits.length === 0) return [];
+  return costItems
+    .filter((item) => item.key.type === 'heatingSplit' && exclusionReason(item) === undefined)
+    .map((item) => ({
+      costItemId: item.id,
+      severity: 'warn' as const,
+      code: 'cost.heatingSplitTenantChange',
+      message: `„${item.label}“: In ${changingUnits.map((u) => `„${u.label}“`).join(', ')} hat der Mieter gewechselt. Der Verbrauch wird dort nach Tagen aufgeteilt. Liegt eine Zwischenablesung vor, übernehmen Sie besser die Beträge laut Heizkostenabrechnung.`,
+      rules: ['LR-12'] as RuleId[],
+    }));
+}
+
+/**
  * Every billed tenancy needs an entry in a provider result (T-49.3, review H3). A tenancy added
  * after the result was entered would otherwise silently pay no heating at all, while the total
  * still matches. 0 is a valid entry; a missing one is not.
@@ -718,6 +747,7 @@ export function validateStatement(
     ...input.costItems.flatMap((item) => checkCostItem(item, input.period)),
     ...checkFixedAmountsVacancy(input),
     ...checkFixedAmountsMissingTenancy(input),
+    ...checkHeatingSplitTenantChange(input),
     ...checkYearOverYear(input, options),
   ];
   const result = computeStatement(input);

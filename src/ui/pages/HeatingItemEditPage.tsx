@@ -213,7 +213,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
               hint={
                 values.method === 'provider'
                   ? 'Übertragen Sie den Betrag je Mieter aus der Abrechnung des Dienstleisters. Der Anteil für Leerstand oder Eigennutzung gehört in die Zeile „Vermieter“.'
-                  : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Den Verbrauch je Einheit lesen Sie an den Zählern oder Heizkostenverteilern ab.`
+                  : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Tragen Sie den Verbrauch je Einheit ein, wie er an den Wärme- bzw. Warmwasserzählern abgelesen wurde.`
               }
             />
             {values.method === 'provider' ? (
@@ -252,6 +252,12 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
               </>
             ) : (
               <>
+                {values.category === 'heizung_warmwasser_verbunden' && (
+                  <p className="field-warning" role="status">
+                    Bei eigener Aufteilung bitte Heizung (Nr. 4) und Warmwasser (Nr. 5) als
+                    getrennte Positionen erfassen, jeweils mit dem passenden Verbrauch.
+                  </p>
+                )}
                 <TextField
                   label="Anteil nach Verbrauch in %"
                   hint={`Zwischen ${RANGE} (Heizkostenverordnung).`}

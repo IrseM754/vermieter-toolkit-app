@@ -475,6 +475,34 @@ describe('review findings 9 and 10 (T-22.9, T-22.10)', () => {
     expect(codes(validateStatement(input, { today }))).toContain('key.fixedAmountsNoVacancyShare');
   });
 
+  it('manual heating split with a tenant change in a unit → warn (T-49.9, LR-12)', () => {
+    const split = makeCostItem({
+      id: 's',
+      amount: 1000,
+      category: 'heizung',
+      label: 'Heizung selbst',
+      key: { type: 'heatingSplit', consumptionPercent: 70, byUnit: { u1: 10, u2: 10 } } as never,
+    });
+    const noChange = { ...base(), costItems: [split] };
+    expect(codes(validateStatement(noChange, { today }))).not.toContain(
+      'cost.heatingSplitTenantChange',
+    );
+    const change = {
+      ...base(),
+      tenancies: [
+        makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', end: '2025-06-30', advances: 1 }),
+        makeTenancy({ id: 'A2', unitId: 'u1', start: '2025-07-01', advances: 1 }),
+        makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01', advances: 1 }),
+      ],
+      costItems: [split],
+    };
+    const issue = validateStatement(change, { today }).find(
+      (i) => i.code === 'cost.heatingSplitTenantChange',
+    );
+    expect(issue?.message).toMatch(/„u1“|hat der Mieter gewechselt/);
+    expect(issue?.rules).toEqual(['LR-12']);
+  });
+
   it('a billed tenancy without an entry in a provider result → error (T-49.3)', () => {
     const input = {
       ...base(),
