@@ -5,6 +5,7 @@
  * All names and addresses are fake (CLAUDE.md §7).
  */
 import { BACKUP_FORMAT, BACKUP_VERSION, backupSchema, type Backup } from './backup';
+import { RepositoryError, type Repository } from './repository';
 
 export const SAMPLE_PROPERTY_ID = 'demo-musterstrasse-1';
 
@@ -195,4 +196,27 @@ export function createSampleBackup(year: number): Backup {
       },
     ],
   });
+}
+
+/**
+ * Demo mode (T-48): adds the sample building next to the user's own data (never replaces it) and
+ * returns the id of the sample statement. Goes through the repository, so every record is
+ * validated like user input. Remove it again with deleteProperty(SAMPLE_PROPERTY_ID).
+ */
+export async function addSampleData(repository: Repository, year: number): Promise<string> {
+  const existing = await repository.listProperties();
+  if (existing.some((p) => p.id === SAMPLE_PROPERTY_ID)) {
+    throw new RepositoryError('Die Beispieldaten sind bereits geladen.');
+  }
+  const backup = createSampleBackup(year);
+  for (const property of backup.properties) await repository.saveProperty(property);
+  for (const { propertyId, tenancy } of backup.tenancies) {
+    await repository.saveTenancy(propertyId, tenancy);
+  }
+  for (const statement of backup.statements) await repository.saveStatement(statement);
+  return `demo-abrechnung-${String(year)}`;
+}
+
+export async function hasSampleData(repository: Repository): Promise<boolean> {
+  return (await repository.listProperties()).some((p) => p.id === SAMPLE_PROPERTY_ID);
 }

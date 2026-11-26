@@ -6,7 +6,7 @@ import { canFinalize, validateStatement } from '../core/validation';
 import { importBackupReplacingAll, parseBackup, serializeBackup } from './backup';
 import { VermieterDb } from './db';
 import { createRepository } from './repository';
-import { createSampleBackup, SAMPLE_PROPERTY_ID } from './sampleData';
+import { addSampleData, createSampleBackup, hasSampleData, SAMPLE_PROPERTY_ID } from './sampleData';
 
 describe('sample data', () => {
   const backup = createSampleBackup(2025);
@@ -63,6 +63,36 @@ describe('sample data', () => {
       const b = createSampleBackup(year);
       const s = b.statements[0];
       expect(s?.period).toEqual({ start: `${String(year)}-01-01`, end: `${String(year)}-12-31` });
+    }
+  });
+
+  it('demo mode adds the sample next to existing data, once, and can be removed', async () => {
+    const db = new VermieterDb('sample-add-db');
+    try {
+      const repo = createRepository(db);
+      await repo.saveProperty({
+        id: 'own',
+        name: 'Eigenes Haus',
+        street: 'Beispielweg 9',
+        zip: '54321',
+        city: 'Beispielstadt',
+        units: [{ id: 'u1', label: 'EG', areaCentiM2: 5000 }],
+      });
+      expect(await hasSampleData(repo)).toBe(false);
+      expect(await addSampleData(repo, 2025)).toBe('demo-abrechnung-2025');
+      expect(await hasSampleData(repo)).toBe(true);
+      expect((await repo.listProperties()).map((p) => p.id).sort()).toEqual([
+        SAMPLE_PROPERTY_ID,
+        'own',
+      ]);
+      expect(computeStatement(await repo.loadStatementInput('demo-abrechnung-2025')).ok).toBe(true);
+      await expect(addSampleData(repo, 2025)).rejects.toThrow('bereits geladen');
+
+      await repo.deleteProperty(SAMPLE_PROPERTY_ID);
+      expect(await hasSampleData(repo)).toBe(false);
+      expect((await repo.listProperties()).map((p) => p.id)).toEqual(['own']);
+    } finally {
+      await db.delete();
     }
   });
 });

@@ -41,19 +41,26 @@ export function ResultStep({ draft, property }: { draft: StatementDraft; propert
   }
   const items = new Map(draft.costItems.map((c) => [c.id, c]));
   const unitLabel = new Map(property.units.map((u) => [u.id, u.label]));
+  const unitOrder = (unitId: string) => property.units.findIndex((u) => u.id === unitId);
 
   return (
     <>
       <RuleWarning rules={result.rulesUsed} />
       {result.tenancies.length === 0 && <p>Im Zeitraum wird kein Mieter abgerechnet.</p>}
-      {result.tenancies.map((statement) => (
-        <TenancyResult
-          key={statement.tenancy.id}
-          statement={statement}
-          unit={unitLabel.get(statement.tenancy.unitId) ?? 'Einheit'}
-          items={items}
-        />
-      ))}
+      {[...result.tenancies]
+        .sort(
+          (a, b) =>
+            unitOrder(a.tenancy.unitId) - unitOrder(b.tenancy.unitId) ||
+            (a.range.start < b.range.start ? -1 : a.range.start > b.range.start ? 1 : 0),
+        )
+        .map((statement) => (
+          <TenancyResult
+            key={statement.tenancy.id}
+            statement={statement}
+            unit={unitLabel.get(statement.tenancy.unitId) ?? 'Einheit'}
+            items={items}
+          />
+        ))}
       <section className="card" aria-labelledby="landlord-share">
         <h3 id="landlord-share">Ihr Anteil als Vermieter</h3>
         <p>

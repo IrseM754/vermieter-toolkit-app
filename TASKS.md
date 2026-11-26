@@ -91,7 +91,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-45b Correcting a finalised statement: today it is locked for good. Offer "Als Kopie neu bearbeiten" (new draft with the same data, title "… (Korrektur)"), keep the final one unchanged
 - [x] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
 - [x] T-47 "Regel noch nicht geprüft" banner for VERIFY rules
-- [ ] T-48 Demo mode with sample data; e2e test walking the whole wizard
+- [x] T-48 Demo mode with sample data; e2e test walking the whole wizard
 - [ ] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
 
 ## Phase 4 — PDF & polish
