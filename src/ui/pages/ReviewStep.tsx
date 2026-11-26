@@ -158,6 +158,7 @@ export function ReviewStep({ draft: initialDraft }: { draft: StatementDraft }) {
                 </button>{' '}
                 <button
                   type="button"
+                  autoFocus
                   className="button secondary"
                   onClick={() => {
                     setAskFinal(false);

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { CostCategory, Property } from '../../core/domain';
 import { BETRKV_CATEGORIES } from '../../core/legal/constants';
 import { ChangeRowsEditor } from '../components/ChangeRowsEditor';
+import { FormErrorSummary } from '../components/FormErrorSummary';
 import { CheckboxField, SelectField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import type { FormErrors } from '../forms/propertyForm';
@@ -137,9 +138,10 @@ function TenancyForm({
         }}
       >
         {(Object.keys(errors).length > 0 || saveError) && (
-          <div role="alert" className="error-box">
-            {saveError ?? 'Bitte die markierten Felder prüfen.'}
-          </div>
+          <FormErrorSummary
+            message={saveError ?? 'Bitte die markierten Felder prüfen.'}
+            focusKey={errors}
+          />
         )}
         <fieldset className="card">
           <legend>Wer und wann</legend>
@@ -259,13 +261,20 @@ function TenancyForm({
         )}
 
         {!values.ownUse && (
-          <fieldset className="card">
+          <fieldset
+            className="card"
+            aria-describedby={errors.mailing ? 'mailing-error' : undefined}
+          >
             <legend>Neue Anschrift nach Auszug (optional)</legend>
             <p className="field-hint">
               Wohin die Abrechnung geschickt werden soll, wenn der Mieter nicht mehr in der Wohnung
               wohnt.
             </p>
-            {errors.mailing && <p className="field-error">{errors.mailing}</p>}
+            {errors.mailing && (
+              <p id="mailing-error" className="field-error">
+                {errors.mailing}
+              </p>
+            )}
             <TextField
               label="Straße und Hausnummer (neue Anschrift)"
               value={values.mailingStreet}
@@ -333,6 +342,7 @@ function TenancyForm({
               </button>{' '}
               <button
                 type="button"
+                autoFocus
                 className="button secondary"
                 onClick={() => {
                   setConfirmDelete(false);

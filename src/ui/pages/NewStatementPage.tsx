@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { Property } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
 import { SelectField } from '../components/fields';
+import { FormErrorSummary } from '../components/FormErrorSummary';
 import { TextField } from '../components/TextField';
 import type { FormErrors } from '../forms/propertyForm';
 import {
@@ -96,9 +97,10 @@ function NewStatementForm({
         }}
       >
         {(Object.keys(errors).length > 0 || saveError) && (
-          <div role="alert" className="error-box">
-            {saveError ?? 'Bitte die markierten Felder prüfen.'}
-          </div>
+          <FormErrorSummary
+            message={saveError ?? 'Bitte die markierten Felder prüfen.'}
+            focusKey={errors}
+          />
         )}
         <fieldset className="card">
           <legend>Für welches Objekt und welchen Zeitraum?</legend>

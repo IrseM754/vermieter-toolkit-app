@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { TextField } from '../components/TextField';
+import { FormErrorSummary } from '../components/FormErrorSummary';
 import {
   emptyUnit,
   formToProperty,
@@ -115,9 +116,10 @@ function PropertyForm({
         }}
       >
         {(errorCount > 0 || saveError) && (
-          <div role="alert" className="error-box">
-            {saveError ?? 'Bitte die markierten Felder prüfen.'}
-          </div>
+          <FormErrorSummary
+            message={saveError ?? 'Bitte die markierten Felder prüfen.'}
+            focusKey={errors}
+          />
         )}
 
         <fieldset className="card">
@@ -155,9 +157,13 @@ function PropertyForm({
           />
         </fieldset>
 
-        <fieldset className="card">
+        <fieldset className="card" aria-describedby={errors.units ? 'units-error' : undefined}>
           <legend>Einheiten</legend>
-          {errors.units && <p className="field-error">{errors.units}</p>}
+          {errors.units && (
+            <p id="units-error" className="field-error">
+              {errors.units}
+            </p>
+          )}
           {values.units.map((unit, index) => (
             <div className="unit-row" key={unit.id}>
               <TextField
@@ -205,10 +211,17 @@ function PropertyForm({
           </button>
         </fieldset>
 
-        <fieldset className="card">
+        <fieldset
+          className="card"
+          aria-describedby={errors.landlord ? 'landlord-error' : undefined}
+        >
           <legend>Absender auf der Abrechnung (optional)</legend>
           <p className="field-hint">Ihr Name und Ihre Anschrift als Vermieter.</p>
-          {errors.landlord && <p className="field-error">{errors.landlord}</p>}
+          {errors.landlord && (
+            <p id="landlord-error" className="field-error">
+              {errors.landlord}
+            </p>
+          )}
           <TextField
             label="Name"
             value={values.landlordName}
@@ -275,6 +288,7 @@ function PropertyForm({
               </button>{' '}
               <button
                 type="button"
+                autoFocus
                 className="button secondary"
                 onClick={() => {
                   setConfirmDelete(false);

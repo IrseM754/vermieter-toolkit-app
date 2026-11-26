@@ -152,6 +152,7 @@ function DeleteDraft({ draft }: { draft: WizardData['draft'] }) {
           </button>{' '}
           <button
             type="button"
+            autoFocus
             className="button secondary"
             onClick={() => {
               setConfirm(false);

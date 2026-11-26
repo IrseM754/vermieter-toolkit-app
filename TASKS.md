@@ -110,10 +110,11 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.14 (M14) Backup export/import UI on Datensicherung (storage side done in T-31) + navigator.storage.persist()
   - [x] T-49.15 (M15) Delete drafts; warn on duplicate/overlapping period; year-over-year prefers final statements
   - [x] T-49.16 (L1, L2) RuleWarnings on the cost form fieldsets; category help texts closer to statute (Nr. 6, Nr. 15)
-  - [ ] T-49.17 (L3, L4, L5) Focus management after failed submit and in confirm dialogs; group errors linked to inputs; darker focus outline
+  - [x] T-49.17 (L3, L4, L5) Focus management after failed submit and in confirm dialogs; group errors linked to inputs; darker focus outline
   - [x] T-49.18 (L6, L7, L8) Unique issue keys; Ergebnis error lists problems; PDF step explains it is not available yet
   - [x] T-49.19 (L9, L10, L11) Tenancy form: warn on empty lease category list, on discarding advances with Eigennutzung, persons hint and 0 warning
   - [ ] T-49.20 (L12) More e2e: edits after finalising, override → Ergebnis, unit removal with direct key, keyboard-only cost item, no-foreign-requests over the demo wizard
+  - [ ] T-49.21 Return focus to the trigger button after a confirm dialog is cancelled (follow-up of T-49.17)
 
 ## Phase 4 — PDF & polish
 - [ ] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)

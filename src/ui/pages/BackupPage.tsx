@@ -146,6 +146,7 @@ export function BackupPage() {
             </button>{' '}
             <button
               type="button"
+              autoFocus
               className="button secondary"
               onClick={() => {
                 setPending(undefined);

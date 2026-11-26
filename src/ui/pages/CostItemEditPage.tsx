@@ -6,6 +6,7 @@ import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/
 import { checkCostItem } from '../../core/validation';
 import type { StatementDraft } from '../../storage/schema';
 import { RuleTag } from '../components/RuleWarning';
+import { FormErrorSummary } from '../components/FormErrorSummary';
 import { CheckboxField, SelectField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import {
@@ -159,9 +160,10 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
       >
         <fieldset disabled={readOnly} className="bare-fieldset">
           {(Object.keys(errors).length > 0 || saveError) && (
-            <div role="alert" className="error-box">
-              {saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
-            </div>
+            <FormErrorSummary
+              message={saveError ?? errors.form ?? 'Bitte die markierten Felder prüfen.'}
+              focusKey={errors}
+            />
           )}
           <fieldset className="card">
             <legend>Was wurde bezahlt?</legend>
@@ -327,6 +329,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
               </button>{' '}
               <button
                 type="button"
+                autoFocus
                 className="button secondary"
                 onClick={() => {
                   setConfirmDelete(false);

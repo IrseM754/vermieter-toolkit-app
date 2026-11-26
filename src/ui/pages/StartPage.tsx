@@ -108,6 +108,7 @@ function DemoCard() {
               </button>{' '}
               <button
                 type="button"
+                autoFocus
                 className="button secondary"
                 onClick={() => {
                   setConfirmRemove(false);

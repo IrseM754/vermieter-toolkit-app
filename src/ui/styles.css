@@ -9,7 +9,7 @@
   --color-border: #d0d7de;
   --color-warn-bg: #fff4d6;
   --color-warn-text: #6a4a00;
-  --color-focus: #e8a33d;
+  --color-focus: #8a4b00; /* dark amber, at least 3:1 on white and on the surfaces (T-49.17) */
   --color-error: #a40e26;
   --color-error-bg: #ffebe9;
 
