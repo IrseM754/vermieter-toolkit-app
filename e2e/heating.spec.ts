@@ -109,3 +109,29 @@ test('deleting a tenancy that a draft uses shows a warning (T-49.2)', async ({ p
     page.getByText('Dieses Mietverhältnis wird in „Abrechnung 2025“ verwendet', { exact: false }),
   ).toBeVisible();
 });
+
+test('Ergebnis lists the blocking problems (T-49.18)', async ({ page }) => {
+  await createDraftWithTenants(page);
+  await page.getByRole('link', { name: 'Heizkosten erfassen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Heizung laut ista');
+  await page.getByLabel('Gesamtkosten für das ganze Haus in €').fill('3.000');
+  await page.getByLabel('Betrag EG: Erika Mustermann in €').fill('1.800');
+  await page.getByLabel('Betrag OG: Max Mustermann in €').fill('1.200');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page).toHaveURL(/heizkosten$/);
+  const wizard = page.url();
+
+  // Delete a tenancy the provider result refers to → the result cannot be computed.
+  await page.getByRole('link', { name: 'Objekte' }).click();
+  await page.getByRole('link', { name: 'Mietverhältnisse (Musterhaus)' }).click();
+  await page.getByRole('link', { name: 'Max Mustermann' }).click();
+  await page.getByRole('button', { name: 'Mietverhältnis löschen …' }).click();
+  await page.getByRole('button', { name: 'Endgültig löschen' }).click();
+  await expect(page.getByRole('link', { name: 'Neues Mietverhältnis' })).toBeVisible();
+
+  await page.goto(wizard.replace(/heizkosten$/, 'ergebnis'));
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Die Abrechnung kann noch nicht berechnet werden.');
+  await expect(alert.getByRole('listitem')).not.toHaveCount(0);
+  await expect(alert.getByRole('link', { name: 'Position bearbeiten' })).toBeVisible();
+});

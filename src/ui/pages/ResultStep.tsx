@@ -11,7 +11,10 @@ import { formatEuro } from '../../core/money';
 import { computeStatement, type TenancyStatement } from '../../core/statement';
 import type { StatementDraft } from '../../storage/schema';
 import { advancesLabel, householdServicesTotal, outcomeText } from '../../core/resultTexts';
+import { validateStatement } from '../../core/validation';
 import { RuleTag, RuleWarning } from '../components/RuleWarning';
+import { issueLink } from '../forms/reviewModel';
+import { localToday } from '../forms/statementForm';
 import { useLoad, useRepository } from '../repository';
 
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
@@ -21,10 +24,10 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
 /** Wizard step 7 (T-46): result per tenant with "Rechenweg anzeigen" per line. */
 export function ResultStep({ draft, property }: { draft: StatementDraft; property: Property }) {
   const repository = useRepository();
-  const data = useLoad(
-    async () => computeStatement(await repository.loadStatementInput(draft.id)),
-    `result/${draft.id}`,
-  );
+  const data = useLoad(async () => {
+    const input = await repository.loadStatementInput(draft.id);
+    return { input, result: computeStatement(input) };
+  }, `result/${draft.id}`);
 
   if (data.state === 'loading') return <p>Wird berechnet …</p>;
   if (data.state === 'error') {
@@ -34,13 +37,37 @@ export function ResultStep({ draft, property }: { draft: StatementDraft; propert
       </p>
     );
   }
-  const result = data.data;
+  const { input, result } = data.data;
   if (!result.ok) {
+    // Name the blocking problems here (T-49.18), with the same texts and links as the Prüfung step.
+    const errors = validateStatement(input, { today: localToday(new Date()) }).filter(
+      (issue) => issue.severity === 'error',
+    );
     return (
-      <p role="alert" className="error-box">
-        Die Abrechnung kann noch nicht berechnet werden.{' '}
-        <Link to={`/abrechnung/${draft.id}/pruefung`}>Zur Prüfung</Link>
-      </p>
+      <div role="alert" className="error-box">
+        <p>Die Abrechnung kann noch nicht berechnet werden.</p>
+        {errors.length > 0 && (
+          <ul>
+            {errors.map((issue, index) => {
+              const link = issueLink(issue, draft);
+              return (
+                <li key={`${issue.code}-${String(index)}`}>
+                  {issue.message}
+                  {link && (
+                    <>
+                      {' '}
+                      <Link to={link.to}>{link.label}</Link>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p>
+          <Link to={`/abrechnung/${draft.id}/pruefung`}>Zur Prüfung</Link>
+        </p>
+      </div>
     );
   }
   const items = new Map(draft.costItems.map((c) => [c.id, c]));

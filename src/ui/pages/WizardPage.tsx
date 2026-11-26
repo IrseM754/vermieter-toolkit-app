@@ -188,6 +188,13 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return (
         <AdvancesStep draft={data.draft} property={data.property} tenancies={data.tenancies} />
       );
+    case 'pdf':
+      return (
+        <p>
+          Die PDF-Erstellung ist noch nicht verfügbar. Sie wird in einer der nächsten Versionen
+          ergänzt. Bis dahin finden Sie alle Beträge und den Rechenweg im Schritt „Ergebnis“.
+        </p>
+      );
     default:
       return <p>Dieser Schritt wird gerade gebaut.</p>;
   }

@@ -45,6 +45,9 @@ test('demo mode: load the sample, walk the whole wizard, remove it again', async
   await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText(
     'PDF erzeugen',
   );
+  await expect(
+    page.getByText('Die PDF-Erstellung ist noch nicht verfügbar.', { exact: false }),
+  ).toBeVisible();
 
   // Remove the sample again from the start page
   await page

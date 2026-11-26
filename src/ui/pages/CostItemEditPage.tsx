@@ -274,8 +274,11 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
             <section className="card" aria-labelledby="item-hints">
               <h2 id="item-hints">Hinweise zu dieser Position</h2>
               <ul className="issue-list">
-                {issues.map((issue) => (
-                  <li key={issue.code} className={`issue issue-${issue.severity}`}>
+                {issues.map((issue, index) => (
+                  <li
+                    key={`${issue.code}-${String(index)}`}
+                    className={`issue issue-${issue.severity}`}
+                  >
                     <strong>{SEVERITY_LABEL[issue.severity]}:</strong> {issue.message}
                   </li>
                 ))}
