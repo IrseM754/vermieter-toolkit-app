@@ -285,7 +285,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
             <legend>Optional</legend>
             <TextField
               label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
-              hint="Z. B. Wartung, Ablesung (Lohnanteil), für die Steuerbescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
+              hint="Nur Lohn- und Fahrtkosten, für die Bescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
               value={values.labour}
               onChange={set('labour')}
               error={errors.labour}

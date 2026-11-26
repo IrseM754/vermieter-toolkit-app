@@ -103,7 +103,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.7 (M4) Mietverhältnisse step: conditional vacancy wording + RuleWarning LR-11
   - [ ] T-49.8 (M5, M6) Cost form: no preselected key (user confirms the lease key, LR-06); lease checkbox not pre-ticked for Nr. 15/17, default from agreedCategories
   - [ ] T-49.9 (M7, M8) Heating manual split: warn on tenant change in a unit (LR-12); drop HKV advice; warn/require separate Nr. 4 / Nr. 5 items for manual split
-  - [ ] T-49.10 (M9) § 35a hint without "Ablesung" (→ HUMAN_QUEUE #14)
+  - [x] T-49.10 (M9) § 35a hint without "Ablesung" (→ HUMAN_QUEUE #14)
   - [ ] T-49.11 (M10, M11) Show objection period (LR-13) on Ergebnis and the deadline (LR-03) in the wizard header and the statement list
   - [ ] T-49.12 (M12) Ergebnis wording: "Anteil Mieter" etc. instead of "Ihr" in tenant cards; switch UI to core/resultTexts, delete ui/forms/resultModel
   - [ ] T-49.13 (M13) Return to the wizard step after editing property/tenancy from the wizard (?zurueck=)
