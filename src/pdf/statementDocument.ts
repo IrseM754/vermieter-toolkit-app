@@ -4,13 +4,17 @@
  *
  * LR-04 (VERIFY): every cost row carries (a) the item's total cost, (b) the distribution key with its
  * explanation, (c) the calculation of the tenant's share; (d) the deducted advances follow the rows.
- * Every document carries the disclaimer from SPEC §6. LR-13 (objection period) is not printed: the
- * rule says "not on PDF unless user wants it".
+ * Every document carries the disclaimer from SPEC §6. LR-13 (objection period) is printed only if
+ * the user asks for it (`includeObjectionNote`): the rule says "not on PDF unless user wants it".
  */
 import { recipientAddressLines, senderAddressLines } from '../core/addresses';
 import { formatGermanDate, type DateInterval, type IsoDate } from '../core/dates';
 import type { CostItem, Property } from '../core/domain';
-import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../core/legal/constants';
+import {
+  BETRKV_CATEGORIES,
+  NON_ALLOCATABLE_CATEGORIES,
+  OBJECTION_PERIOD_MONTHS,
+} from '../core/legal/constants';
 import { describeLineBasis } from '../core/lineBasis';
 import { formatEuro } from '../core/money';
 import { advancesLabel, householdServicesTotal, outcomeText } from '../core/resultTexts';
@@ -48,6 +52,8 @@ export interface StatementDocument {
   /** LR-09: tenant's share of § 35a labour costs per item, if any. */
   householdServices: { label: string; amount: string }[];
   householdServicesTotal: string | undefined;
+  /** LR-13, only if the user opted in. */
+  objectionNote?: string;
   disclaimer: string;
 }
 
@@ -67,6 +73,8 @@ export function buildStatementDocument(input: {
   period: DateInterval;
   costItems: readonly CostItem[];
   statementDate: IsoDate | undefined;
+  /** LR-13: print the tenant's objection period (default: no). */
+  includeObjectionNote?: boolean;
 }): BuildDocumentResult {
   const { statement, property, period, statementDate } = input;
   const sender = senderAddressLines(property);
@@ -115,6 +123,11 @@ export function buildStatementDocument(input: {
         amount: formatEuro(h.amount),
       })),
       householdServicesTotal: labour === undefined ? undefined : formatEuro(labour),
+      ...(input.includeObjectionNote === true
+        ? {
+            objectionNote: `Einwendungen gegen diese Abrechnung können Sie bis zum Ablauf des ${String(OBJECTION_PERIOD_MONTHS)}. Monats nach Zugang der Abrechnung mitteilen (§ 556 Abs. 3 BGB).`,
+          }
+        : {}),
       disclaimer: DISCLAIMER,
     },
   };

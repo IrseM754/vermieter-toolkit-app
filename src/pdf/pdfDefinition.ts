@@ -99,6 +99,9 @@ export function statementPdfDefinition(
     { text: doc.result, style: 'result' },
     ...doc.notes.map((note): Content => ({ text: note, style: 'small', margin: [0, 2, 0, 0] })),
     ...householdServices(doc),
+    ...(doc.objectionNote === undefined
+      ? []
+      : [{ text: doc.objectionNote, margin: [0, 12, 0, 0] } satisfies Content]),
   ];
   return {
     info: { title: doc.subject },

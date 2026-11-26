@@ -149,4 +149,21 @@ describe('statement document (T-50a)', () => {
       { numRuns: 25 },
     );
   });
+
+  it('prints the objection period only on request (LR-13, T-50c)', () => {
+    const statement = all[0];
+    if (!statement) throw new Error('no statement');
+    const base = {
+      statement,
+      property: input.property,
+      period: input.period,
+      costItems: input.costItems,
+      statementDate: isoDate('2026-02-15'),
+    };
+    const without = buildStatementDocument(base);
+    const withNote = buildStatementDocument({ ...base, includeObjectionNote: true });
+    if (!without.ok || !withNote.ok) throw new Error('not built');
+    expect(without.document.objectionNote).toBeUndefined();
+    expect(withNote.document.objectionNote).toContain('12. Monats nach Zugang');
+  });
 });

@@ -8,6 +8,7 @@ import { downloadPdf } from '../../pdf/renderPdf';
 import { buildStatementDocument } from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
 import { RuleWarning } from '../components/RuleWarning';
+import { CheckboxField } from '../components/fields';
 import { TextField } from '../components/TextField';
 import { documentProblem, parseStatementDate, statementDateField } from '../forms/pdfStepModel';
 import { localToday } from '../forms/statementForm';
@@ -33,6 +34,7 @@ export function PdfStep({
   );
   const [dateError, setDateError] = useState<string>();
   const [status, setStatus] = useState<string>();
+  const [objectionNote, setObjectionNote] = useState(false);
   const data = useLoad(
     async () => computeStatement(await repository.loadStatementInput(initialDraft.id)),
     `pdf/${initialDraft.id}`,
@@ -76,6 +78,7 @@ export function PdfStep({
         period: current.period,
         costItems: current.costItems,
         statementDate: isFinal ? current.statementDate : parsed.date,
+        includeObjectionNote: objectionNote,
       });
       if (!built.ok) {
         setStatus(documentProblem(built.reason));
@@ -97,7 +100,7 @@ export function PdfStep({
 
   return (
     <>
-      <RuleWarning rules={result.rulesUsed} />
+      <RuleWarning rules={objectionNote ? [...result.rulesUsed, 'LR-13'] : result.rulesUsed} />
       {!isFinal && (
         <p className="field-warning">
           Diese Abrechnung ist noch ein Entwurf. Die PDFs tragen das Wasserzeichen „ENTWURF“, bis
@@ -121,6 +124,12 @@ export function PdfStep({
           error={dateError}
         />
       </fieldset>
+      <CheckboxField
+        label="Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen"
+        hint="Optional. Der Hinweis nennt die Frist nach § 556 Abs. 3 BGB."
+        checked={objectionNote}
+        onChange={setObjectionNote}
+      />
       {result.tenancies.length === 0 ? (
         <p>Im Zeitraum wird kein Mieter abgerechnet.</p>
       ) : (

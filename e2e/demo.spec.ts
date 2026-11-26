@@ -48,6 +48,10 @@ test('demo mode: load the sample, walk the whole wizard, remove it again', async
   );
   // One download per billed tenancy; drafts carry the ENTWURF watermark (T-50b).
   await expect(page.getByText('Wasserzeichen „ENTWURF“', { exact: false })).toBeVisible();
+  await page
+    .getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen')
+    .check();
+  await expect(page.getByRole('note').filter({ hasText: 'LR-13' })).toHaveCount(1);
   const buttons = page.getByRole('button', { name: /^PDF für .* herunterladen$/ });
   await expect(buttons).toHaveCount(4);
   const downloadPromise = page.waitForEvent('download');
