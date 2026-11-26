@@ -95,7 +95,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [x] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
   Phase 3 review findings (2026-11-26), highest first:
   - [x] T-49.1 (H1) Freeze finalised statements: store a snapshot (property, tenancies, input) on finalise; render final statements from it
-  - [ ] T-49.2 (H2) Tenancy delete/edit used by statements: warn or block ("wird in Abrechnung 2024 verwendet"); no silent breakage of final statements
+  - [x] T-49.2 (H2) Tenancy delete/edit used by statements: warn or block ("wird in Abrechnung 2024 verwendet"); no silent breakage of final statements
   - [x] T-49.3 (H3) Validation: billed tenancy in the period without an entry in a fixedAmounts item → warn/error key.fixedAmountsMissingTenancy (unit + property test)
   - [ ] T-49.4 (M1) Cost/heating item pages and Vorauszahlungen read-only for final statements (+ e2e)
   - [ ] T-49.5 (M2) "Tatsächlich erhalten" = sum for the whole period; warn on implausible values (≈ one month, <50 % / >150 % of Soll)

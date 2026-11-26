@@ -74,6 +74,7 @@ function TenancyForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [usedIn, setUsedIn] = useState<string[]>([]);
   const back = `/objekte/${property.id}/mietverhaeltnisse`;
 
   const set =
@@ -96,6 +97,16 @@ function TenancyForm({
     } catch (error) {
       setSaveError(errorMessage(error));
     }
+  }
+
+  async function askDelete() {
+    try {
+      const drafts = await repository.draftsReferencingTenancy(property.id, tenancyId);
+      setUsedIn(drafts.map((d) => `„${d.title}“`));
+    } catch {
+      setUsedIn([]);
+    }
+    setConfirmDelete(true);
   }
 
   async function remove() {
@@ -277,7 +288,7 @@ function TenancyForm({
               type="button"
               className="button secondary"
               onClick={() => {
-                setConfirmDelete(true);
+                void askDelete();
               }}
             >
               Mietverhältnis löschen …
@@ -287,6 +298,13 @@ function TenancyForm({
               <p id="delete-question">
                 Wirklich löschen? Das kann nicht rückgängig gemacht werden.
               </p>
+              {usedIn.length > 0 && (
+                <p className="error-box">
+                  Dieses Mietverhältnis wird in {usedIn.join(', ')} verwendet (Beträge oder
+                  Zahlungen für diesen Mieter). Nach dem Löschen müssen Sie diese Abrechnung prüfen
+                  und die Einträge anpassen.
+                </p>
+              )}
               <button
                 type="button"
                 className="button danger"

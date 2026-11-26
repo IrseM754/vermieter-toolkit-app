@@ -90,3 +90,22 @@ test('heating costs from the provider result and as a manual split', async ({ pa
   await page.getByRole('button', { name: 'Endgültig löschen' }).click();
   await expect(page.getByRole('link', { name: 'Heizung laut ista' })).toHaveCount(0);
 });
+
+test('deleting a tenancy that a draft uses shows a warning (T-49.2)', async ({ page }) => {
+  await createDraftWithTenants(page);
+  await page.getByRole('link', { name: 'Heizkosten erfassen' }).click();
+  await page.getByLabel('Bezeichnung').fill('Heizung laut ista');
+  await page.getByLabel('Gesamtkosten für das ganze Haus in €').fill('1.000');
+  await page.getByLabel('Betrag EG: Erika Mustermann in €').fill('600');
+  await page.getByLabel('Betrag OG: Max Mustermann in €').fill('400');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page).toHaveURL(/heizkosten$/);
+
+  await page.getByRole('link', { name: 'Objekte' }).click();
+  await page.getByRole('link', { name: 'Mietverhältnisse (Musterhaus)' }).click();
+  await page.getByRole('link', { name: /Max Mustermann/ }).click();
+  await page.getByRole('button', { name: 'Mietverhältnis löschen …' }).click();
+  await expect(
+    page.getByText('Dieses Mietverhältnis wird in „Abrechnung 2025“ verwendet', { exact: false }),
+  ).toBeVisible();
+});

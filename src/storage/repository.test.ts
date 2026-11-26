@@ -196,6 +196,49 @@ describe('statements', () => {
     expect(context.tenancies).toHaveLength(tenancies.length);
   });
 
+  it('lists drafts that refer to a tenancy, not final ones (T-49.2)', async () => {
+    const tenancies = await repo.listTenancies('p1');
+    const first = tenancies[0];
+    const second = tenancies[1];
+    if (!first || !second) throw new Error('need two tenancies');
+    const heating = {
+      id: 'h1',
+      category: 'heizung',
+      label: 'Heizung',
+      amount: 1000,
+      key: {
+        type: 'fixedAmounts',
+        amounts: [
+          { party: { kind: 'tenancy', tenancyId: first.id }, amount: 600 },
+          { party: { kind: 'tenancy', tenancyId: second.id }, amount: 400 },
+        ],
+      },
+      agreedInLease: true,
+    };
+    await repo.saveStatement({ ...draft, costItems: [...draft.costItems, heating] });
+    await repo.saveStatement({
+      ...draft,
+      id: 'sAdv',
+      period: { start: '2024-01-01', end: '2024-12-31' },
+      advancesReceived: { [second.id]: 100 },
+    });
+    await repo.saveStatement({
+      ...draft,
+      id: 'sFinal',
+      period: { start: '2023-01-01', end: '2023-12-31' },
+      costItems: [...draft.costItems, heating],
+      status: 'final',
+    });
+    expect((await repo.draftsReferencingTenancy('p1', first.id)).map((s) => s.id)).toEqual([
+      's2025',
+    ]);
+    expect((await repo.draftsReferencingTenancy('p1', second.id)).map((s) => s.id)).toEqual([
+      's2025',
+      'sAdv',
+    ]);
+    expect(await repo.draftsReferencingTenancy('p1', 'unknown')).toEqual([]);
+  });
+
   it('never trusts a snapshot passed in by the caller', async () => {
     const fake = {
       property: { ...(await repo.listProperties())[0], name: 'Gefälscht' },

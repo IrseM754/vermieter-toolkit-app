@@ -158,6 +158,32 @@ export function createRepository(db: VermieterDb) {
       return draft;
     },
 
+    /**
+     * Draft statements that refer to a tenancy by id (amounts per tenant, readings, advances
+     * received). Deleting the tenancy would leave those entries dangling (T-49.2). Final statements
+     * are not listed: they are computed from their snapshot and are not affected.
+     */
+    async draftsReferencingTenancy(
+      propertyId: string,
+      tenancyId: string,
+    ): Promise<StatementDraft[]> {
+      const refersTo = (draft: StatementDraft) =>
+        draft.advancesReceived?.[tenancyId] !== undefined ||
+        draft.costItems.some((item) => {
+          const key = item.key;
+          const parties =
+            key.type === 'fixedAmounts'
+              ? key.amounts.map((a) => a.party)
+              : key.type === 'consumptionByParty'
+                ? key.readings.map((r) => r.party)
+                : [];
+          return parties.some((p) => p.kind === 'tenancy' && p.tenancyId === tenancyId);
+        });
+      return (await this.listStatements(propertyId)).filter(
+        (s) => s.status !== 'final' && refersTo(s),
+      );
+    },
+
     async deleteStatement(statementId: string): Promise<void> {
       await db.statements.delete(statementId);
     },
