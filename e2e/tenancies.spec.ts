@@ -108,3 +108,23 @@ test('lease categories and forwarding address are stored (T-42b)', async ({ page
   await expect(group.getByLabel('Nr. 2 Wasserversorgung')).not.toBeChecked();
   await expect(page.getByLabel('PLZ (neue Anschrift)')).toHaveValue('11111');
 });
+
+test('tenancy form warns about inputs that change the statement (T-49.19)', async ({ page }) => {
+  await createProperty(page);
+  await addTenancy(page, 'Erika Mustermann', '01.01.2024');
+
+  await page.getByLabel('Personen', { exact: true }).fill('0');
+  await expect(page.getByText('0 Personen:', { exact: false })).toBeVisible();
+
+  await page
+    .getByLabel('Ich habe im Mietvertrag nachgesehen, welche Kosten umgelegt werden dürfen')
+    .check();
+  await expect(
+    page.getByText('Es ist keine Kostenart angekreuzt.', { exact: false }),
+  ).toBeVisible();
+
+  await page.getByLabel('Eigennutzung', { exact: false }).check();
+  await expect(
+    page.getByText('Bei Eigennutzung werden die eingetragenen Vorauszahlungen nicht gespeichert.'),
+  ).toBeVisible();
+});

@@ -183,3 +183,30 @@ export function formToTenancy(values: TenancyFormValues, tenancyId: string): Ten
   }
   return { ok: true, tenancy: parsed.data };
 }
+
+export interface TenancyFormWarnings {
+  leaseCategories?: string;
+  ownUseAdvances?: string;
+  persons?: string;
+}
+
+/**
+ * Non-blocking hints while editing a tenancy (T-49.19, review L9–L11): the form still saves, but
+ * the user should know what the input means for the statement.
+ */
+export function tenancyFormWarnings(values: TenancyFormValues): TenancyFormWarnings {
+  const warnings: TenancyFormWarnings = {};
+  if (!values.ownUse && values.leaseCategoriesRecorded && values.leaseCategories.length === 0) {
+    warnings.leaseCategories =
+      'Es ist keine Kostenart angekreuzt. Dann tragen Sie alle Betriebskosten dieses Mieters selbst.';
+  }
+  if (values.ownUse && values.advances.some((row) => row.value.trim() !== '')) {
+    warnings.ownUseAdvances =
+      'Bei Eigennutzung werden die eingetragenen Vorauszahlungen nicht gespeichert.';
+  }
+  if (values.persons.some((row) => /^0+$/.test(row.value.trim()))) {
+    warnings.persons =
+      '0 Personen: Für diese Zeit trägt der Haushalt keine Kosten, die nach Personen verteilt werden.';
+  }
+  return warnings;
+}

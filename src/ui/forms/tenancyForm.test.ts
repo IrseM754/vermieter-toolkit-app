@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import {
   formToTenancy,
   newTenancyForm,
+  tenancyFormWarnings,
   tenancyToForm,
   type TenancyFormValues,
 } from './tenancyForm';
@@ -173,6 +174,54 @@ describe('tenancyToForm ↔ formToTenancy', () => {
           expect(result).toEqual({ ok: true, tenancy: t });
           expect(advances).toBe(true); // generator always gives advances; keeps the case explicit
         }
+      }),
+    );
+  });
+});
+
+describe('tenancyFormWarnings (T-49.19)', () => {
+  it('has no warnings for a normal form', () => {
+    expect(tenancyFormWarnings(filled())).toEqual({});
+  });
+
+  it('warns on an empty lease category list', () => {
+    const values = { ...filled(), leaseCategoriesRecorded: true, leaseCategories: [] };
+    expect(tenancyFormWarnings(values).leaseCategories).toContain('keine Kostenart');
+    expect(
+      tenancyFormWarnings({ ...values, leaseCategories: ['grundsteuer'] }).leaseCategories,
+    ).toBeUndefined();
+  });
+
+  it('warns that own use discards entered advances', () => {
+    expect(tenancyFormWarnings({ ...filled(), ownUse: true }).ownUseAdvances).toContain(
+      'nicht gespeichert',
+    );
+    const empty = { ...filled(), ownUse: true, advances: [{ key: 'x', from: '', value: ' ' }] };
+    expect(tenancyFormWarnings(empty).ownUseAdvances).toBeUndefined();
+  });
+
+  it('warns on 0 persons in any row', () => {
+    const values = {
+      ...filled(),
+      persons: [
+        { key: 'a', from: '', value: '2' },
+        { key: 'b', from: '01.10.2024', value: '0' },
+      ],
+    };
+    expect(tenancyFormWarnings(values).persons).toContain('0 Personen');
+  });
+
+  it('own-use and lease warnings never appear together (property)', () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), (ownUse, recorded) => {
+        const w = tenancyFormWarnings({
+          ...filled(),
+          ownUse,
+          leaseCategoriesRecorded: recorded,
+          leaseCategories: [],
+        });
+        expect(w.leaseCategories !== undefined && w.ownUseAdvances !== undefined).toBe(false);
+        expect(w.leaseCategories !== undefined).toBe(!ownUse && recorded);
       }),
     );
   });

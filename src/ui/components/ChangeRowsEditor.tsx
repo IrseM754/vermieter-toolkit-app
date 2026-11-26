@@ -14,6 +14,8 @@ interface ChangeRowsEditorProps {
   onChange: (rows: ChangeRow[]) => void;
   newKey: () => string;
   addLabel: string;
+  /** Non-blocking hint shown below the rows. */
+  warning?: string | undefined;
 }
 
 /**
@@ -31,6 +33,7 @@ export function ChangeRowsEditor({
   onChange,
   newKey,
   addLabel,
+  warning,
 }: ChangeRowsEditorProps) {
   const update = (index: number, patch: Partial<ChangeRow>) => {
     onChange(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
@@ -86,6 +89,11 @@ export function ChangeRowsEditor({
       >
         {addLabel}
       </button>
+      {warning && (
+        <p className="field-warning" role="status">
+          {warning}
+        </p>
+      )}
     </fieldset>
   );
 }

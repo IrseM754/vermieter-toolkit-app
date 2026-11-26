@@ -9,6 +9,7 @@ import type { FormErrors } from '../forms/propertyForm';
 import {
   formToTenancy,
   newTenancyForm,
+  tenancyFormWarnings,
   tenancyToForm,
   type TenancyFormValues,
 } from '../forms/tenancyForm';
@@ -76,6 +77,7 @@ function TenancyForm({
   const [saveError, setSaveError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [usedIn, setUsedIn] = useState<string[]>([]);
+  const warnings = tenancyFormWarnings(values);
   const list = `/objekte/${property.id}/mietverhaeltnisse`;
   // Opened from the wizard: go back there after saving or cancelling (T-49.13).
   const back = useReturnPath() ?? list;
@@ -177,18 +179,25 @@ function TenancyForm({
             checked={values.ownUse}
             onChange={set('ownUse')}
           />
+          {warnings.ownUseAdvances && (
+            <p className="field-warning" role="status">
+              {warnings.ownUseAdvances}
+            </p>
+          )}
         </fieldset>
 
         <ChangeRowsEditor
           name="persons"
           legend="Personen im Haushalt"
           valueLabel="Personen"
+          valueHint="Alle Personen, die in der Wohnung leben. Wird für Kosten gebraucht, die nach Personen verteilt werden."
           inputMode="numeric"
           rows={values.persons}
           errors={errors}
           onChange={set('persons')}
           newKey={newId}
           addLabel="Änderung der Personenzahl hinzufügen"
+          warning={warnings.persons}
         />
 
         {!values.ownUse && (
@@ -235,6 +244,11 @@ function TenancyForm({
                     />
                   );
                 })}
+                {warnings.leaseCategories && (
+                  <p className="field-warning" role="status">
+                    {warnings.leaseCategories}
+                  </p>
+                )}
                 <p className="field-hint">
                   Nicht angekreuzte Kosten tragen Sie für diesen Mieter selbst. Die anderen Mieter
                   zahlen dadurch nicht mehr.
