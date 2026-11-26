@@ -126,7 +126,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-52a About page: disclaimer, privacy, backup link, open rule count, open-source licences
   - [x] T-52b PWA via vite-plugin-pwa: manifest, precache incl. pdfmake chunks, offline e2e
   - [ ] T-52c Confirm the licence of the Roboto font shipped by pdfmake and add its notice to the About page
-- [ ] T-53 Accessibility pass (labels, keyboard, contrast)
+- [x] T-53 Accessibility pass (labels, keyboard, contrast)
 - [ ] T-54 MVP review subagent: full SPEC vs. implementation gap analysis → tasks
 - [ ] T-55 Write docs/MVP_STATUS.md: what works, what's VERIFY, known limitations
 
