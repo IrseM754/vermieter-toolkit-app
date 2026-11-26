@@ -42,3 +42,14 @@ Blocked: T-22.13b still waits for LR-16 (→ HUMAN_QUEUE #11)
 Tests: 398 unit/property + 12 e2e passing, coverage of src/core: 97.12 % statements, 93.01 % branches
 Notes for Wakom: Two property e2e selectors were made exact because a new link also contained "Musterhaus" (test intent unchanged). No new dependencies.
 Next up: T-43 Kosten erfassen (needs statement-draft selection: property + period), then T-44–T-48
+
+## 2026-11-26 ~01:20–02:00
+Done: T-43a statement drafts (Neue Abrechnung: property + period), list under "Abrechnungen", wizard bound to a draft (/abrechnung/:id/:step) with property and tenancy summaries
+Done: T-43b cost items: add/edit/delete, help text per § 2 BetrKV category (paraphrased from the statute), key incl. per-unit values, lease flag, § 35a part, live per-item hints
+Done: T-44 Heizkosten: provider result per tenant (+ landlord row, sum checked against the total) or manual split (consumption % + area)
+Done: T-44c Vorauszahlungen & Zahlungen: Soll per tenancy with month breakdown, optional amount actually received
+Done: T-45 Prüfung (errors block, warnings need a checkbox, finalise asks once more); T-46 Ergebnis with "Rechenweg anzeigen"; T-47 "Regel noch nicht geprüft" warnings; T-48 demo mode (adds the sample next to own data, removable)
+Blocked: T-22.13b (→ HUMAN_QUEUE #11), T-03 needs you
+Tests: 436 unit/property + 20 e2e passing, coverage of src/core: 97.05 % statements, 92.97 % branches
+Notes for Wakom: Please read the category help texts (→ #13). Finalising a statement is permanent; a "correct as copy" feature is queued (T-45b). One e2e run failed 4 tests once right after a screenshot run and passed in 3 reruns; I suspect machine load, will watch. Phase 3 review subagent is running (T-49).
+Next up: T-49 findings → tasks, then Phase 4 (PDF)
