@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { formatGermanDate } from '../../core/dates';
+import { statementDeadline } from '../../core/validation';
 import { WIZARD_STEPS } from '../wizardSteps';
 import { useLoad, useRepository } from '../repository';
 
@@ -42,7 +44,10 @@ export function StatementsPage() {
                   <li key={s.id}>
                     <Link to={`/abrechnung/${s.id}/${WIZARD_STEPS[0].slug}`}>{s.title}</Link>{' '}
                     <span className="muted">
-                      {s.status === 'final' ? 'abgeschlossen' : 'Entwurf'} · {s.costItems.length}{' '}
+                      {s.status === 'final'
+                        ? 'abgeschlossen'
+                        : `Entwurf, Frist ${formatGermanDate(statementDeadline(s.period))}`}{' '}
+                      · {s.costItems.length}{' '}
                       {s.costItems.length === 1 ? 'Kostenposition' : 'Kostenpositionen'}
                     </span>
                   </li>

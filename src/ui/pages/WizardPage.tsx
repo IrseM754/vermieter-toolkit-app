@@ -8,7 +8,8 @@ import { formatEuro, sumCents } from '../../core/money';
 import type { Property, Tenancy } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
-import { RuleWarning } from '../components/RuleWarning';
+import { RuleTag, RuleWarning } from '../components/RuleWarning';
+import { statementDeadline } from '../../core/validation';
 import { useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
 import { ResultStep } from './ResultStep';
@@ -57,6 +58,13 @@ export function WizardPage() {
       {data.data.draft.status === 'final' && (
         <p className="card" role="note">
           Diese Abrechnung ist abgeschlossen und kann nicht mehr geändert werden.
+        </p>
+      )}
+      {data.data.draft.status !== 'final' && (
+        <p>
+          <strong>Frist:</strong> Die Abrechnung muss den Mietern spätestens am{' '}
+          {formatGermanDate(statementDeadline(data.data.draft.period))} zugegangen sein.{' '}
+          <RuleTag rules={['LR-03', 'LR-14']} />
         </p>
       )}
       <nav aria-label="Schritte der Abrechnung">

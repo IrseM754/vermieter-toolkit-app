@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
 import { formatGermanDate } from '../../core/dates';
 import type { CostItem, Property } from '../../core/domain';
-import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../../core/legal/constants';
+import {
+  BETRKV_CATEGORIES,
+  NON_ALLOCATABLE_CATEGORIES,
+  OBJECTION_PERIOD_MONTHS,
+} from '../../core/legal/constants';
 import { describeLineBasis } from '../../core/lineBasis';
 import { formatEuro } from '../../core/money';
 import { computeStatement, type TenancyStatement } from '../../core/statement';
 import type { StatementDraft } from '../../storage/schema';
 import { advancesLabel, householdServicesTotal, outcomeText } from '../../core/resultTexts';
-import { RuleWarning } from '../components/RuleWarning';
+import { RuleTag, RuleWarning } from '../components/RuleWarning';
 import { useLoad, useRepository } from '../repository';
 
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
@@ -61,6 +65,11 @@ export function ResultStep({ draft, property }: { draft: StatementDraft; propert
             items={items}
           />
         ))}
+      <p className="card" role="note">
+        Einwendungen gegen die Abrechnung können die Mieter bis zum Ablauf des{' '}
+        {String(OBJECTION_PERIOD_MONTHS)}. Monats nach Zugang der Abrechnung erheben.{' '}
+        <RuleTag rules={['LR-13']} />
+      </p>
       <section className="card" aria-labelledby="landlord-share">
         <h3 id="landlord-share">Ihr Anteil als Vermieter</h3>
         <p>

@@ -33,6 +33,11 @@ test('create a statement draft and walk the wizard', async ({ page }) => {
   await expect(page).toHaveURL(/#\/abrechnung\/[^/]+\/objekt$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abrechnung 2025');
   await expect(
+    page.getByText('Die Abrechnung muss den Mietern spätestens am 31.12.2026 zugegangen sein.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
     page.getByRole('navigation', { name: 'Schritte der Abrechnung' }).getByRole('link'),
   ).toHaveCount(8);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
@@ -50,5 +55,5 @@ test('create a statement draft and walk the wizard', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Abrechnungen', exact: true }).first().click();
   await expect(page.getByRole('link', { name: 'Abrechnung 2025' })).toBeVisible();
-  await expect(page.getByText('Entwurf · 0 Kostenpositionen')).toBeVisible();
+  await expect(page.getByText('Entwurf, Frist 31.12.2026 · 0 Kostenpositionen')).toBeVisible();
 });

@@ -53,6 +53,14 @@ test('result per tenant with Rechenweg and the landlord share', async ({ page })
   await page.getByRole('link', { name: 'Ergebnis' }).click();
   await expect(page.getByText('Regel noch nicht geprüft', { exact: false }).first()).toBeVisible();
 
+  await expect(
+    page.getByText(
+      'Einwendungen gegen die Abrechnung können die Mieter bis zum Ablauf des 12. Monats',
+      {
+        exact: false,
+      },
+    ),
+  ).toBeVisible();
   const erika = page.getByRole('region', { name: 'EG: Erika Mustermann' });
   await expect(erika.getByText('01.01.2025 – 31.12.2025 (365 Tage)')).toBeVisible();
   await expect(erika.getByRole('row', { name: /Summe Kosten Mieter.*600,00 €/ })).toBeVisible();

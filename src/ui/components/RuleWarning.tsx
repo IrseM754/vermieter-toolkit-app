@@ -14,3 +14,10 @@ export function RuleWarning({ rules }: { rules: Iterable<RuleId> }) {
     </p>
   );
 }
+
+/** Inline "Regel noch nicht geprüft (LR-xx)" tag next to a single statement. */
+export function RuleTag({ rules }: { rules: Iterable<RuleId> }) {
+  const open = unverifiedRules(rules);
+  if (open.length === 0) return null;
+  return <span className="rule-tag">Regel noch nicht geprüft ({open.join(', ')})</span>;
+}
