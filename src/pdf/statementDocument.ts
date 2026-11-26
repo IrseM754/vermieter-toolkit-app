@@ -1,0 +1,121 @@
+/**
+ * Renderer-independent content of one tenant's statement letter (T-50a). Pure: everything is
+ * computed here as plain German strings, the PDF renderer (T-50b) only lays it out.
+ *
+ * LR-04 (VERIFY): every cost row carries (a) the item's total cost, (b) the distribution key with its
+ * explanation, (c) the calculation of the tenant's share; (d) the deducted advances follow the rows.
+ * Every document carries the disclaimer from SPEC §6. LR-13 (objection period) is not printed: the
+ * rule says "not on PDF unless user wants it".
+ */
+import { recipientAddressLines, senderAddressLines } from '../core/addresses';
+import { formatGermanDate, type DateInterval, type IsoDate } from '../core/dates';
+import type { CostItem, Property } from '../core/domain';
+import { BETRKV_CATEGORIES, NON_ALLOCATABLE_CATEGORIES } from '../core/legal/constants';
+import { describeLineBasis } from '../core/lineBasis';
+import { formatEuro } from '../core/money';
+import { advancesLabel, householdServicesTotal, outcomeText } from '../core/resultTexts';
+import type { TenancyStatement } from '../core/statement';
+import { DISCLAIMER } from '../core/texts';
+
+export interface CostRow {
+  label: string;
+  category: string;
+  /** LR-04 (a) */
+  total: string;
+  /** LR-04 (b) */
+  key: string;
+  basis: string;
+  /** LR-04 (c) */
+  calculation: string;
+  share: string;
+}
+
+export interface StatementDocument {
+  sender: string[];
+  recipient: string[];
+  date: string;
+  subject: string;
+  propertyLine: string;
+  tenancyLine: string;
+  rows: CostRow[];
+  totalShare: string;
+  /** LR-04 (d) */
+  advancesLabel: string;
+  advances: string;
+  result: string;
+  /** Lease-excluded shares the landlord bears, as sentences (may be empty). */
+  notes: string[];
+  /** LR-09: tenant's share of § 35a labour costs per item, if any. */
+  householdServices: { label: string; amount: string }[];
+  householdServicesTotal: string | undefined;
+  disclaimer: string;
+}
+
+export type BuildDocumentResult =
+  | { ok: true; document: StatementDocument }
+  | { ok: false; reason: 'noSender' | 'noStatementDate' | 'unknownCostItem' };
+
+const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
+  [...BETRKV_CATEGORIES, ...NON_ALLOCATABLE_CATEGORIES].map((c) => [c.key, c.label]),
+);
+
+const range = (r: DateInterval) => `${formatGermanDate(r.start)} – ${formatGermanDate(r.end)}`;
+
+export function buildStatementDocument(input: {
+  statement: TenancyStatement;
+  property: Property;
+  period: DateInterval;
+  costItems: readonly CostItem[];
+  statementDate: IsoDate | undefined;
+}): BuildDocumentResult {
+  const { statement, property, period, statementDate } = input;
+  const sender = senderAddressLines(property);
+  if (sender === undefined) return { ok: false, reason: 'noSender' };
+  if (statementDate === undefined) return { ok: false, reason: 'noStatementDate' };
+
+  const items = new Map(input.costItems.map((c) => [c.id, c]));
+  const rows: CostRow[] = [];
+  for (const line of statement.lines) {
+    const item = items.get(line.costItemId);
+    if (item === undefined) return { ok: false, reason: 'unknownCostItem' };
+    const basis = describeLineBasis(line, item);
+    rows.push({
+      label: line.label,
+      category: CATEGORY_LABELS[line.category] ?? line.category,
+      total: formatEuro(line.itemTotal),
+      key: basis.keyLabel,
+      basis: basis.total === '' ? basis.tenancyPart : `${basis.tenancyPart} von ${basis.total}`,
+      calculation: basis.calculation,
+      share: formatEuro(line.share),
+    });
+  }
+
+  const unit = property.units.find((u) => u.id === statement.tenancy.unitId);
+  const labour = householdServicesTotal(statement);
+  return {
+    ok: true,
+    document: {
+      sender,
+      recipient: recipientAddressLines(statement.tenancy, property),
+      date: formatGermanDate(statementDate),
+      subject: `Betriebskostenabrechnung für den Zeitraum ${range(period)}`,
+      propertyLine: `Mietobjekt: ${property.street}, ${property.zip} ${property.city}${unit ? `, ${unit.label}` : ''}`,
+      tenancyLine: `Ihr Anteil am Zeitraum: ${range(statement.range)} (${String(statement.daysInPeriod)} Tage)`,
+      rows,
+      totalShare: formatEuro(statement.totalShare),
+      advancesLabel: advancesLabel(statement),
+      advances: formatEuro(statement.advances.credited),
+      result: outcomeText(statement),
+      notes: statement.excludedByLease.map(
+        (e) =>
+          `${e.label}: Ihr Anteil von ${formatEuro(e.share)} wird nicht berechnet, weil der Mietvertrag diese Kosten nicht vorsieht.`,
+      ),
+      householdServices: statement.householdServices.map((h) => ({
+        label: h.label,
+        amount: formatEuro(h.amount),
+      })),
+      householdServicesTotal: labour === undefined ? undefined : formatEuro(labour),
+      disclaimer: DISCLAIMER,
+    },
+  };
+}

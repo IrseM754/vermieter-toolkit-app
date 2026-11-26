@@ -1,0 +1,152 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { isoDate } from '../core/dates';
+import type { StatementInput } from '../core/domain';
+import { parseEuro, sumCents, type Cents } from '../core/money';
+import { computeStatement, type TenancyStatement } from '../core/statement';
+import { DISCLAIMER } from '../core/texts';
+import { createSampleBackup } from '../storage/sampleData';
+import { buildStatementDocument } from './statementDocument';
+
+function sampleInput(year: number): StatementInput {
+  const backup = createSampleBackup(year);
+  const draft = backup.statements[0];
+  const property = backup.properties[0];
+  if (!draft || !property) throw new Error('sample incomplete');
+  return {
+    property,
+    period: draft.period,
+    tenancies: backup.tenancies.map((t) => t.tenancy),
+    costItems: draft.costItems,
+  };
+}
+
+function statements(input: StatementInput): readonly TenancyStatement[] {
+  const result = computeStatement(input);
+  if (!result.ok) throw new Error('sample does not compute');
+  return result.tenancies;
+}
+
+const money = (text: string): Cents => {
+  const parsed = parseEuro(text);
+  if (!parsed.ok) throw new Error(`not an amount: ${text}`);
+  return parsed.value;
+};
+
+describe('statement document (T-50a)', () => {
+  const input = sampleInput(2025);
+  const all = statements(input);
+
+  it('contains the LR-04 elements for every cost line and the disclaimer', () => {
+    for (const statement of all) {
+      const result = buildStatementDocument({
+        statement,
+        property: input.property,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: isoDate('2026-02-15'),
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      const doc = result.document;
+      expect(doc.rows).toHaveLength(statement.lines.length);
+      for (const row of doc.rows) {
+        expect(row.total).toMatch(/€$/); // (a)
+        expect(row.key.length).toBeGreaterThan(0); // (b)
+        expect(row.calculation).toContain(row.share); // (c)
+        expect(row.share).toMatch(/€$/);
+      }
+      expect(doc.advancesLabel).toMatch(/Vorauszahlungen/); // (d)
+      expect(doc.disclaimer).toBe(DISCLAIMER);
+      expect(doc.date).toBe('15.02.2026');
+      expect(doc.subject).toBe('Betriebskostenabrechnung für den Zeitraum 01.01.2025 – 31.12.2025');
+      expect(doc.sender[0]).toBe('Max Mustermann');
+    }
+  });
+
+  it('describes one tenancy fully (hand-checked fields)', () => {
+    const eg = all.find((s) => s.tenancy.id === 'demo-t-eg');
+    if (!eg) throw new Error('missing');
+    const result = buildStatementDocument({
+      statement: eg,
+      property: input.property,
+      period: input.period,
+      costItems: input.costItems,
+      statementDate: isoDate('2026-02-15'),
+    });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.document.recipient).toEqual([
+      'Erika Mustermann, Max Mustermann',
+      'Erdgeschoss',
+      'Musterstraße 1',
+      '12345 Musterstadt',
+    ]);
+    expect(result.document.propertyLine).toBe(
+      'Mietobjekt: Musterstraße 1, 12345 Musterstadt, Erdgeschoss',
+    );
+    expect(result.document.tenancyLine).toBe(
+      'Ihr Anteil am Zeitraum: 01.01.2025 – 31.12.2025 (365 Tage)',
+    );
+    // The non-allocatable repair never appears on a tenant's statement.
+    expect(result.document.rows.map((r) => r.label)).not.toContain('Reparatur Dachrinne');
+  });
+
+  it('refuses without sender address or statement date (T-22.12b)', () => {
+    const statement = all[0];
+    if (!statement) throw new Error('missing');
+    const noLandlord = { ...input.property };
+    delete noLandlord.landlord;
+    expect(
+      buildStatementDocument({
+        statement,
+        property: noLandlord,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: isoDate('2026-02-15'),
+      }),
+    ).toEqual({ ok: false, reason: 'noSender' });
+    expect(
+      buildStatementDocument({
+        statement,
+        property: input.property,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: undefined,
+      }),
+    ).toEqual({ ok: false, reason: 'noStatementDate' });
+    expect(
+      buildStatementDocument({
+        statement,
+        property: input.property,
+        period: input.period,
+        costItems: [],
+        statementDate: isoDate('2026-02-15'),
+      }),
+    ).toEqual({ ok: false, reason: 'unknownCostItem' });
+  });
+
+  it('printed shares add up to the printed total, and the result follows (property)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 2024, max: 2090 }), (year) => {
+        const yearInput = sampleInput(year);
+        for (const statement of statements(yearInput)) {
+          const result = buildStatementDocument({
+            statement,
+            property: yearInput.property,
+            period: yearInput.period,
+            costItems: yearInput.costItems,
+            statementDate: isoDate(`${String(year + 1)}-03-01`),
+          });
+          if (!result.ok) throw new Error(result.reason);
+          const doc = result.document;
+          const total = money(doc.totalShare);
+          expect(sumCents(doc.rows.map((r) => money(r.share)))).toBe(total);
+          const balance = total - money(doc.advances);
+          const expected = balance > 0 ? 'Nachzahlung' : balance < 0 ? 'Guthaben' : 'Ausgeglichen';
+          expect(doc.result.startsWith(expected)).toBe(true);
+        }
+      }),
+      { numRuns: 25 },
+    );
+  });
+});

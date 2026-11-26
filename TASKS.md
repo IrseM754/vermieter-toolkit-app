@@ -55,7 +55,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
       property tests for weights and validation
 - [x] T-22.12 [med, Phase 4 prereq] Readable key basis per line (m², persons, days) + landlord and
       recipient address fields + statement date
-  - [ ] T-22.12b Phase 4: PDF must refuse to generate without a sender address (senderAddressLines undefined) and print statementDate
+  - [x] T-22.12b Phase 4: PDF must refuse to generate without a sender address (senderAddressLines undefined) and print statementDate
 - [ ] T-22.13 [med] Cost invoice period with day-based pro-rata; consumption per tenancy (split:)
   - [x] T-22.13a Consumption per tenancy (consumptionByParty key, § 9b HeizkostenV interim reading)
   - [B] T-22.13b Invoice period ≠ billing period: day-based pro-rata helper. Needs LR-16
@@ -95,7 +95,9 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 - [ ] T-49 Phase 3 review subagent (focus: a non-technical 60-year-old landlord) → tasks
 
 ## Phase 4 — PDF & polish
-- [ ] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer
+- [ ] T-50 PDF per tenant: all LR-04 elements, cost table, keys explained, result, disclaimer (split:)
+  - [x] T-50a Renderer-independent document model per tenant (src/pdf/statementDocument.ts): LR-04 a–d per row, addresses, date, result, § 35a lines, disclaimer; refuses without sender/date
+  - [ ] T-50b Render with pdfmake (new dependency) and download in wizard step 8; statementDate field in step 8
 - [ ] T-51 Cover letter template (editable fields), § 35a table (LR-09) optional
 - [ ] T-52 PWA install + offline; About page with disclaimer and privacy statement
 - [ ] T-53 Accessibility pass (labels, keyboard, contrast)
