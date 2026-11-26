@@ -60,6 +60,11 @@ export interface HouseholdServiceLine {
   readonly label: string;
   /** Tenant's share of the labour/travel costs (LR-09). Not a tax amount. */
   readonly amount: Cents;
+  /**
+   * True when the item has no weights (provider amounts, key fixedAmounts): the labour costs are
+   * then split in proportion to each party's amount, which the document must say (T-54.15).
+   */
+  readonly splitByAmount: boolean;
 }
 
 /** A share the landlord bears because the lease does not pass this category on (T-22.4). */
@@ -130,15 +135,19 @@ function outcomeOf(balance: Cents): Outcome {
 }
 
 /** LR-09: split an item's labour costs in the same proportions as the item itself. */
-function householdServiceShares(item: CostItem, shares: readonly PartyShare[]): Map<string, Cents> {
-  const result = new Map<string, Cents>();
+function householdServiceShares(
+  item: CostItem,
+  shares: readonly PartyShare[],
+): { byParty: Map<string, Cents>; splitByAmount: boolean } {
+  const byParty = new Map<string, Cents>();
+  const useWeights = shares.some((s) => s.weight > 0n);
+  const result = { byParty, splitByAmount: !useWeights };
   const labour = item.householdServicesLabour;
   if (labour === undefined || labour === 0) return result;
-  const useWeights = shares.some((s) => s.weight > 0n);
   const raw = shares.map((s) => (useWeights ? s.weight : BigInt(Math.abs(s.amount))));
   if (raw.every((w) => w === 0n)) return result;
   const parts = allocateByWeights(labour, raw);
-  shares.forEach((s, i) => result.set(partyKey(s.party), parts[i] ?? ZERO_CENTS));
+  shares.forEach((s, i) => byParty.set(partyKey(s.party), parts[i] ?? ZERO_CENTS));
   return result;
 }
 
@@ -277,10 +286,15 @@ export function computeStatement(input: StatementInput): StatementResult {
         ...(share.parts ? { parts: share.parts } : {}),
       });
       linesByParty.set(key, lines);
-      const labourShare = labour.get(key);
+      const labourShare = labour.byParty.get(key);
       if (labourShare !== undefined) {
         const list = labourByParty.get(key) ?? [];
-        list.push({ costItemId: item.id, label: item.label, amount: labourShare });
+        list.push({
+          costItemId: item.id,
+          label: item.label,
+          amount: labourShare,
+          splitByAmount: labour.splitByAmount,
+        });
         labourByParty.set(key, list);
       }
     }

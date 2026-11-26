@@ -294,7 +294,7 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
             <legend>Optional</legend>
             <TextField
               label="Davon Arbeitskosten für haushaltsnahe Dienstleistungen in €"
-              hint="Nur Lohn- und Fahrtkosten, für die Bescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt."
+              hint="Nur Lohn- und Fahrtkosten, für die Bescheinigung nach § 35a EStG. Leer lassen, wenn unbekannt. Bei Beträgen des Abrechnungsdienstes werden sie im Verhältnis der Heizkostenbeträge auf die Mieter verteilt; das PDF weist darauf hin."
               value={values.labour}
               onChange={set('labour')}
               error={errors.labour}

@@ -10,6 +10,7 @@ import {
   buildStatementDocument,
   DEFAULT_CREDIT_TEXT,
   DEFAULT_LETTER,
+  LABOUR_BY_AMOUNT,
   paymentParagraph,
   PROVIDER_ENCLOSED,
   ROUNDING_NOTE,
@@ -203,6 +204,30 @@ describe('statement document (T-50a)', () => {
     expect(edited.document.closing).toBe('Viele Grüße');
     expect(edited.document.householdServices).toEqual([]);
     expect(edited.document.householdServicesTotal).toBeUndefined();
+  });
+
+  it('labels labour costs of provider heating amounts as split by amount (T-54.15)', () => {
+    const withLabour: StatementInput = {
+      ...input,
+      costItems: input.costItems.map((c) =>
+        c.key.type === 'fixedAmounts' ? { ...c, householdServicesLabour: money('300,00') } : c,
+      ),
+    };
+    const statement = statements(withLabour)[0];
+    if (!statement) throw new Error('no statement');
+    const built = buildStatementDocument({
+      statement,
+      property: withLabour.property,
+      period: withLabour.period,
+      costItems: withLabour.costItems,
+      statementDate: isoDate('2026-02-15'),
+    });
+    if (!built.ok) throw new Error('not built');
+    const heating = withLabour.costItems.find((c) => c.key.type === 'fixedAmounts');
+    const garden = withLabour.costItems.find((c) => c.category === 'gartenpflege');
+    const labels = built.document.householdServices.map((h) => h.label);
+    expect(labels).toContain(`${heating?.label ?? ''} ${LABOUR_BY_AMOUNT}`);
+    expect(labels).toContain(garden?.label);
   });
 
   it('greets every tenant by name (T-51)', () => {

@@ -48,6 +48,5 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
 - Invoice periods that differ from the billing period are not pro-rated (T-22.13b, needs LR-16 / #11).
 - Consumption values must be whole numbers (T-43c); no interim meter reading on tenant change in the
   heating form (T-44b, the calculation core supports it).
-- Open review items: § 35a share of provider heating costs per tenant (T-54.15), DIN 5008
-  window-envelope layout (T-54.19). See TASKS.md T-54.x.
+- Open review item: DIN 5008 window-envelope layout (T-54.19). See TASKS.md T-54.x.
 - No WEG Hausgeld import, CO₂ split, deposits or rent ledger yet (Phase 5).

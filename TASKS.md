@@ -142,7 +142,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.12 (M12) e2e/unit check of PDF content (disclaimer per page, ENTWURF, rows, advances, result) for the 3-units/tenant-change/vacancy scenario
   - [x] T-54.13 (M13) categoryHelp Nr. 15 dates from the constants (NR15_*) with formatGermanDate + test
   - [x] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
-  - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
+  - [x] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
   - [x] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
   - [x] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
   - [x] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound

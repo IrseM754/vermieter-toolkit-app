@@ -115,6 +115,12 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
  * T-54.5: shares come from largest-remainder rounding (CLAUDE.md §4), so a line recomputed by hand
  * can differ by a cent from the printed share. Printed whenever a row has a calculation.
  */
+/**
+ * T-54.15: provider heating amounts carry no weights, so the labour costs of such an item are split
+ * in proportion to each tenant's amount. The provider's per-unit figure may differ.
+ */
+export const LABOUR_BY_AMOUNT = '(anteilig nach Ihrem Heizkostenbetrag)';
+
 export const ROUNDING_NOTE =
   'Alle Beträge sind auf volle Cent gerundet. Rundungsdifferenzen von einem Cent werden so verteilt, dass die Anteile aller Parteien zusammen genau die Gesamtkosten ergeben.';
 
@@ -196,7 +202,7 @@ export function buildStatementDocument(input: {
         ...(statement.lines.some((l) => l.keyType !== 'fixedAmounts') ? [ROUNDING_NOTE] : []),
       ],
       householdServices: (letter.householdServices ? statement.householdServices : []).map((h) => ({
-        label: h.label,
+        label: h.splitByAmount ? `${h.label} ${LABOUR_BY_AMOUNT}` : h.label,
         amount: formatEuro(h.amount),
       })),
       householdServicesTotal: labour === undefined ? undefined : formatEuro(labour),

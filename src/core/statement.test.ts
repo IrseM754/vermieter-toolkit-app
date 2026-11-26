@@ -176,7 +176,7 @@ describe('computeStatement details', () => {
     // labour 800,00 by the same weights: A 480,00 exact; B 158,6849 -> 158,68; landlord 161,3151 -> 161,32
     // (floors sum to 799,99; the leftover cent goes to the larger remainder: landlord .5151 > B .4849)
     expect(result.tenancies[0]?.householdServices).toEqual([
-      { costItemId: 'garten', label: garden.label, amount: 48000 },
+      { costItemId: 'garten', label: garden.label, amount: 48000, splitByAmount: false },
     ]);
     expect(result.tenancies[1]?.householdServices[0]?.amount).toBe(15868);
     expect(result.rulesUsed).toContain('LR-09');
@@ -193,6 +193,8 @@ describe('computeStatement details', () => {
     // 120,00 by 800/250/150 → 80,00 / 25,00 / 15,00
     expect(result.tenancies[0]?.householdServices[0]?.amount).toBe(8000);
     expect(result.tenancies[1]?.householdServices[0]?.amount).toBe(2500);
+    // …and the line says so, so the PDF can label it (T-54.15).
+    expect(result.tenancies[0]?.householdServices[0]?.splitByAmount).toBe(true);
   });
 
   it('a tenancy outside the period gets no statement', () => {

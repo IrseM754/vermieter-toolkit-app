@@ -45,8 +45,8 @@ describe('result wording (T-46)', () => {
     expect(
       householdServicesTotal({
         householdServices: [
-          { costItemId: 'a', label: 'a', amount: cents(100) },
-          { costItemId: 'b', label: 'b', amount: cents(250) },
+          { costItemId: 'a', label: 'a', amount: cents(100), splitByAmount: false },
+          { costItemId: 'b', label: 'b', amount: cents(250), splitByAmount: true },
         ],
       }),
     ).toBe(350);
