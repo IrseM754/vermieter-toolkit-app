@@ -3,7 +3,7 @@
  * Every write is validated with the zod schemas; every read is re-validated, so corrupted or
  * outdated records surface as a RepositoryError instead of wrong numbers.
  */
-import { formatGermanDate, isoDate, overlap } from '../core/dates';
+import { formatGermanDate, isoDate, overlap, type IsoDate } from '../core/dates';
 import {
   MAX_SUPPORTED_DATE,
   propertySchema,
@@ -12,6 +12,7 @@ import {
   type StatementInput,
   type Tenancy,
 } from '../core/domain';
+import { exportBackup, importBackupReplacingAll, type Backup } from './backup';
 import type { VermieterDb } from './db';
 import { statementDraftSchema, type StatementDraft } from './schema';
 
@@ -118,6 +119,17 @@ export function createRepository(db: VermieterDb) {
 
     async deleteTenancy(tenancyId: string): Promise<void> {
       await db.tenancies.delete(tenancyId);
+    },
+
+    // ----- backup (T-49.14) -----
+    /** All stored data as a validated backup. `today` comes from the UI (no clock in storage). */
+    exportBackup(today: IsoDate): Promise<Backup> {
+      return exportBackup(db, today);
+    },
+
+    /** Replaces ALL stored data with the backup. The UI must have asked the user first. */
+    importBackupReplacingAll(backup: Backup): Promise<void> {
+      return importBackupReplacingAll(db, backup);
     },
 
     // ----- statements -----

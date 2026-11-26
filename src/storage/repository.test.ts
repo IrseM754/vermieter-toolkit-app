@@ -1,3 +1,4 @@
+import { isoDate } from '../core/dates';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { computeStatement } from '../core/statement';
@@ -237,6 +238,18 @@ describe('statements', () => {
       'sAdv',
     ]);
     expect(await repo.draftsReferencingTenancy('p1', 'unknown')).toEqual([]);
+  });
+
+  it('exports and re-imports all data through the repository (T-49.14)', async () => {
+    await repo.saveStatement(draft);
+    const backup = await repo.exportBackup(isoDate('2026-03-01'));
+    expect(backup.exportedOn).toBe('2026-03-01');
+    expect(backup.statements.map((s) => s.id)).toEqual(['s2025']);
+    await repo.deleteProperty('p1');
+    expect(await repo.listProperties()).toEqual([]);
+    await repo.importBackupReplacingAll(backup);
+    expect((await repo.listProperties()).map((p) => p.id)).toEqual(['p1']);
+    expect(await repo.exportBackup(isoDate('2026-03-01'))).toEqual(backup);
   });
 
   it('never trusts a snapshot passed in by the caller', async () => {

@@ -1,11 +1,11 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
+import { BackupPage } from './pages/BackupPage';
 import { HeatingItemEditPage } from './pages/HeatingItemEditPage';
 import { CostItemEditPage } from './pages/CostItemEditPage';
 import { AboutPage } from './pages/AboutPage';
 import { NewStatementPage } from './pages/NewStatementPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyEditPage } from './pages/PropertyEditPage';
 import { RepositoryProvider } from './repository';
@@ -48,7 +48,7 @@ export function App() {
               path="abrechnung/:statementId/heizkosten/:itemId"
               element={<HeatingItemEditPage />}
             />
-            <Route path="sicherung" element={<PlaceholderPage title="Datensicherung" />} />
+            <Route path="sicherung" element={<BackupPage />} />
             <Route path="ueber" element={<AboutPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

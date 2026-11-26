@@ -107,7 +107,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.11 (M10, M11) Show objection period (LR-13) on Ergebnis and the deadline (LR-03) in the wizard header and the statement list
   - [x] T-49.12 (M12) Ergebnis wording: "Anteil Mieter" etc. instead of "Ihr" in tenant cards; switch UI to core/resultTexts, delete ui/forms/resultModel
   - [ ] T-49.13 (M13) Return to the wizard step after editing property/tenancy from the wizard (?zurueck=)
-  - [ ] T-49.14 (M14) Backup export/import UI on Datensicherung (storage side done in T-31) + navigator.storage.persist()
+  - [x] T-49.14 (M14) Backup export/import UI on Datensicherung (storage side done in T-31) + navigator.storage.persist()
   - [ ] T-49.15 (M15) Delete drafts; warn on duplicate/overlapping period; year-over-year prefers final statements
   - [ ] T-49.16 (L1, L2) RuleWarnings on the cost form fieldsets; category help texts closer to statute (Nr. 6, Nr. 15)
   - [ ] T-49.17 (L3, L4, L5) Focus management after failed submit and in confirm dialogs; group errors linked to inputs; darker focus outline
