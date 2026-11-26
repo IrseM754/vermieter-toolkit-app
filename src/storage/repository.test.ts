@@ -75,7 +75,7 @@ describe('properties', () => {
     await repo.saveProperty(property);
     await repo.saveTenancy('p1', tenancy('t2', 'u2'));
     await expect(repo.saveProperty({ ...property, units: [property.units[0]] })).rejects.toThrow(
-      /Mietverhältnisse/,
+      /Die Einheit „OG“ hat noch Mietverhältnisse/,
     );
   });
 

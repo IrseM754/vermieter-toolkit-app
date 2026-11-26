@@ -56,8 +56,10 @@ export function createRepository(db: VermieterDb) {
       const unitIds = new Set(property.units.map((u) => u.id));
       const orphan = tenancies.find((t) => !unitIds.has(t.data.unitId));
       if (orphan) {
+        const stored = await db.properties.get(property.id);
+        const label = stored?.units.find((u) => u.id === orphan.data.unitId)?.label;
         throw new RepositoryError(
-          `Einheit ${orphan.data.unitId} hat noch Mietverhältnisse und kann nicht entfernt werden`,
+          `Die Einheit „${label ?? orphan.data.unitId}“ hat noch Mietverhältnisse und kann nicht entfernt werden. Bitte zuerst die Mietverhältnisse löschen.`,
         );
       }
       await db.properties.put(property);

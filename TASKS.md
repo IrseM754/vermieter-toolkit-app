@@ -75,7 +75,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
 
 ## Phase 3 — UI (German)
 - [x] T-40 App shell, routing, layout, design tokens; Playwright set up with one smoke test
-- [ ] T-41 Objekt & Einheiten screens (CRUD)
+- [x] T-41 Objekt & Einheiten screens (CRUD)
 - [ ] T-42 Mietverhältnisse screens incl. person counts, advance-payment history
 - [ ] T-43 Kosten erfassen: category picker with German help texts, umlagefähig check, key picker
 - [ ] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
