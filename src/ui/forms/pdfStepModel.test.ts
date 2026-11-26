@@ -8,6 +8,7 @@ import {
   letterChanged,
   letterDateWarnings,
   parseStatementDate,
+  printedRules,
   statementDateField,
 } from './pdfStepModel';
 
@@ -102,5 +103,18 @@ describe('PDF step model (T-50b)', () => {
         expect(letterDateWarnings(date, period, nachzahlung)).toEqual([]);
       }),
     );
+  });
+
+  it('lists only the rules behind what is printed (T-54.23)', () => {
+    const letter = { intro: '', closing: '', householdServices: true };
+    expect(printedRules(['LR-04', 'LR-09', 'LR-13'], letter)).toEqual(['LR-04', 'LR-09']);
+    expect(printedRules(['LR-04', 'LR-09'], { ...letter, householdServices: false })).toEqual([
+      'LR-04',
+    ]);
+    expect(printedRules(['LR-04'], { ...letter, objectionNote: true })).toEqual(['LR-04', 'LR-13']);
+    expect(printedRules(['LR-04', 'LR-13'], { ...letter, objectionNote: true })).toEqual([
+      'LR-04',
+      'LR-13',
+    ]);
   });
 });

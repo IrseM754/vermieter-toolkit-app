@@ -85,3 +85,14 @@ export function letterDateWarnings(
   }
   return warnings;
 }
+
+/** Rules behind what the PDF actually prints (T-54.23): LR-09 only with the § 35a table, LR-13 only with the note. */
+export function printedRules(rulesUsed: readonly RuleId[], letter: LetterValues): RuleId[] {
+  return rulesUsed
+    .filter(
+      (rule) =>
+        (rule !== 'LR-09' || letter.householdServices) &&
+        (rule !== 'LR-13' || letter.objectionNote === true),
+    )
+    .concat(letter.objectionNote === true && !rulesUsed.includes('LR-13') ? ['LR-13'] : []);
+}

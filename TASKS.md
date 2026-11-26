@@ -144,13 +144,13 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.14 (M14) § 35a wording on the PDF: "begünstigt sein können … klärt Ihre Steuerberatung" (LR-09, no tax advice)
   - [ ] T-54.15 (M15) Provider heating § 35a: optional per-party labour amount or "anteilig nach Heizkostenbetrag" label
   - [x] T-54.16 (L16) PDF line "Abrechnungszeitraum …; davon Ihre Mietzeit …"
-  - [ ] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
+  - [x] T-54.17 (L17) Step 8 note for tenants whose advances are "laut Vertrag" (LR-15, HUMAN_QUEUE #6)
   - [ ] T-54.18 (L18) Heating split double rounding: fix the comment or allocate once; property test for the real bound
   - [ ] T-54.19 (L19) DIN 5008 form B address positions for window envelopes
   - [x] T-54.20 (L20) File names: unit label, full period, Unicode letters
   - [ ] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick
   - [x] T-54.22 (L22) PdfStep: compare letter fields, not references, before saving
-  - [ ] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
+  - [x] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
   - [x] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
   - [ ] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
   - [x] T-54.26 (L26) BackupPage: revoke the object URL after a delay

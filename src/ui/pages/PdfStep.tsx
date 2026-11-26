@@ -15,6 +15,7 @@ import {
   letterChanged,
   letterDateWarnings,
   parseStatementDate,
+  printedRules,
   statementDateField,
   type LetterValues,
 } from '../forms/pdfStepModel';
@@ -119,7 +120,7 @@ export function PdfStep({
 
   return (
     <>
-      <RuleWarning rules={objectionNote ? [...result.rulesUsed, 'LR-13'] : result.rulesUsed} />
+      <RuleWarning rules={printedRules(result.rulesUsed, letter)} />
       {!isFinal && (
         <p className="field-warning">
           Diese Abrechnung ist noch ein Entwurf. Die PDFs tragen das Wasserzeichen „ENTWURF“, bis
@@ -207,6 +208,16 @@ export function PdfStep({
                 PDF für {statement.tenancy.tenantNames.join(', ')} (
                 {unitLabel.get(statement.tenancy.unitId) ?? ''}) herunterladen
               </button>
+              {statement.advances.source !== 'override' && (
+                <p className="field-hint">
+                  Abgezogen werden die Vorauszahlungen laut Vertrag. Wenn nicht alle eingegangen
+                  sind, tragen Sie im Schritt{' '}
+                  <Link to={`/abrechnung/${draft.id}/vorauszahlungen`}>
+                    „Vorauszahlungen &amp; Zahlungen“
+                  </Link>{' '}
+                  den erhaltenen Betrag ein. <RuleTag rules={['LR-15']} />
+                </p>
+              )}
             </li>
           ))}
         </ul>
