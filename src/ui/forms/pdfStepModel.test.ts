@@ -2,7 +2,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatGermanDate, isoDate, makeDate } from '../../core/dates';
 import type { StatementDraft } from '../../storage/schema';
-import { documentProblem, parseStatementDate, statementDateField } from './pdfStepModel';
+import {
+  documentProblem,
+  letterChanged,
+  parseStatementDate,
+  statementDateField,
+} from './pdfStepModel';
 
 const draft: StatementDraft = {
   id: 's1',
@@ -53,5 +58,20 @@ describe('PDF step model (T-50b)', () => {
     for (const reason of ['noSender', 'noStatementDate', 'unknownCostItem'] as const) {
       expect(documentProblem(reason).length).toBeGreaterThan(10);
     }
+  });
+
+  it('detects letter changes field by field (T-54.22)', () => {
+    const letter = { intro: 'A', closing: 'B', householdServices: true };
+    const stored = { ...draft, statementDate: isoDate('2026-02-01'), letter };
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter })).toBe(false);
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, objectionNote: false })).toBe(
+      false,
+    );
+    expect(letterChanged(stored, isoDate('2026-02-02'), letter)).toBe(true);
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, intro: 'X' })).toBe(true);
+    expect(letterChanged(stored, isoDate('2026-02-01'), { ...letter, objectionNote: true })).toBe(
+      true,
+    );
+    expect(letterChanged(draft, isoDate('2026-02-01'), letter)).toBe(true);
   });
 });

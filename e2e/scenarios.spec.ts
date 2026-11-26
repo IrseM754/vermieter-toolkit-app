@@ -141,3 +141,33 @@ test('the letter texts can be edited and are kept with the statement (T-51)', as
   );
   await expect(page.getByLabel('Grußformel')).toHaveValue('Viele Grüße');
 });
+
+test('letter date and texts stay editable after finalising (T-54.3)', async ({ page }) => {
+  await loadDemo(page);
+  const wizard = page.url().replace(/objekt$/, '');
+  await page.goto(`${wizard}pruefung`);
+  await expect(page.getByRole('heading', { level: 2, name: /^Schritt / })).toContainText('Prüfung');
+  const confirm = page.getByLabel('Ich habe alle Hinweise gelesen und geprüft.');
+  if ((await confirm.count()) > 0) await confirm.check();
+  await page.getByRole('button', { name: 'Abrechnung abschließen …' }).click();
+  await page.getByRole('button', { name: 'Ja, abschließen' }).click();
+  await expect(page.getByRole('status')).toContainText('Abgeschlossen am');
+
+  await page.goto(`${wizard}pdf`);
+  await expect(page.getByText('Wasserzeichen „ENTWURF“', { exact: false })).toHaveCount(0);
+  await page.getByLabel('Datum des Schreibens').fill('10.02.2030');
+  await page
+    .getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen')
+    .check();
+  const downloadPromise = page.waitForEvent('download');
+  await page
+    .getByRole('button', { name: /^PDF für .* herunterladen$/ })
+    .first()
+    .click();
+  await downloadPromise;
+  await page.reload();
+  await expect(page.getByLabel('Datum des Schreibens')).toHaveValue('10.02.2030');
+  await expect(
+    page.getByLabel('Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen'),
+  ).toBeChecked();
+});

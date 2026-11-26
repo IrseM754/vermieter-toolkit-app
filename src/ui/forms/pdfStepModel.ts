@@ -32,3 +32,18 @@ export function documentProblem(
       return 'Eine Kostenposition fehlt in der Abrechnung. Bitte die Prüfung erneut aufrufen.';
   }
 }
+
+export type LetterValues = NonNullable<StatementDraft['letter']>;
+
+/** True if date or texts differ from what is stored (field by field, T-54.22). */
+export function letterChanged(draft: StatementDraft, date: IsoDate, letter: LetterValues): boolean {
+  const stored = draft.letter;
+  return (
+    draft.statementDate !== date ||
+    stored === undefined ||
+    stored.intro !== letter.intro ||
+    stored.closing !== letter.closing ||
+    stored.householdServices !== letter.householdServices ||
+    (stored.objectionNote ?? false) !== (letter.objectionNote ?? false)
+  );
+}

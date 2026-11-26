@@ -34,6 +34,8 @@ export const statementDraftSchema = z.object({
       closing: z.string().max(1000),
       /** LR-09: include the § 35a table in the letter. */
       householdServices: z.boolean(),
+      /** LR-13: print the tenant's objection period (T-54.10). */
+      objectionNote: z.boolean().optional(),
     })
     .optional(),
   status: z.enum(['draft', 'final']),

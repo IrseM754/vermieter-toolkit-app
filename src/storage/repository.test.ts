@@ -170,6 +170,31 @@ describe('statements', () => {
     expect((await repo.getStatement('s2025')).title).toBe('Abrechnung 2025');
   });
 
+  it('letter date and texts can be changed after finalising, nothing else (T-54.3)', async () => {
+    const final = await repo.saveStatement({
+      ...draft,
+      status: 'final',
+      finalizedOn: '2026-02-01',
+      statementDate: '2026-02-01',
+    });
+    const letter = {
+      intro: 'Hallo',
+      closing: 'Gruß',
+      householdServices: false,
+      objectionNote: true,
+    };
+    const saved = await repo.saveLetter('s2025', { statementDate: isoDate('2026-02-10'), letter });
+    expect(saved).toEqual({ ...final, statementDate: '2026-02-10', letter });
+    expect(await repo.getStatement('s2025')).toEqual(saved);
+    await expect(
+      repo.saveLetter('s2025', {
+        statementDate: isoDate('2026-02-10'),
+        letter: { ...letter, intro: 'x'.repeat(3000) },
+      }),
+    ).rejects.toThrow();
+    expect(await repo.getStatement('s2025')).toEqual(saved);
+  });
+
   it('a final statement is computed from the snapshot taken when it was finalised (T-49.1)', async () => {
     await repo.saveStatement(draft);
     const before = computeStatement(await repo.loadStatementInput('s2025'));

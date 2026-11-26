@@ -5,16 +5,18 @@ import { computeStatement, type TenancyStatement } from '../../core/statement';
 import { DISCLAIMER } from '../../core/texts';
 import { statementPdfDefinition, statementPdfFileName } from '../../pdf/pdfDefinition';
 import { downloadPdf } from '../../pdf/renderPdf';
-import {
-  buildStatementDocument,
-  DEFAULT_LETTER,
-  type LetterTexts,
-} from '../../pdf/statementDocument';
+import { buildStatementDocument, DEFAULT_LETTER } from '../../pdf/statementDocument';
 import type { StatementDraft } from '../../storage/schema';
 import { RuleWarning } from '../components/RuleWarning';
 import { CheckboxField, TextAreaField } from '../components/fields';
 import { TextField } from '../components/TextField';
-import { documentProblem, parseStatementDate, statementDateField } from '../forms/pdfStepModel';
+import {
+  documentProblem,
+  letterChanged,
+  parseStatementDate,
+  statementDateField,
+  type LetterValues,
+} from '../forms/pdfStepModel';
 import { localToday } from '../forms/statementForm';
 import { errorMessage, useLoad, useRepository } from '../repository';
 import { withReturn } from '../returnPath';
@@ -38,8 +40,8 @@ export function PdfStep({
   );
   const [dateError, setDateError] = useState<string>();
   const [status, setStatus] = useState<string>();
-  const [objectionNote, setObjectionNote] = useState(false);
-  const [letter, setLetter] = useState<LetterTexts>(() => initialDraft.letter ?? DEFAULT_LETTER);
+  const [letter, setLetter] = useState<LetterValues>(() => initialDraft.letter ?? DEFAULT_LETTER);
+  const objectionNote = letter.objectionNote === true;
   const data = useLoad(
     async () => computeStatement(await repository.loadStatementInput(initialDraft.id)),
     `pdf/${initialDraft.id}`,
@@ -73,12 +75,9 @@ export function PdfStep({
     setDateError(undefined);
     let current = draft;
     try {
-      if (!isFinal && (current.statementDate !== parsed.date || current.letter !== letter)) {
-        current = await repository.saveStatement({
-          ...current,
-          statementDate: parsed.date,
-          letter,
-        });
+      // Date and texts may change after finalising too; they change no number (T-54.3).
+      if (letterChanged(current, parsed.date, letter)) {
+        current = await repository.saveLetter(current.id, { statementDate: parsed.date, letter });
         setDraft(current);
       }
       const built = buildStatementDocument({
@@ -86,9 +85,9 @@ export function PdfStep({
         property,
         period: current.period,
         costItems: current.costItems,
-        statementDate: isFinal ? current.statementDate : parsed.date,
+        statementDate: parsed.date,
         includeObjectionNote: objectionNote,
-        letter: isFinal ? current.letter : letter,
+        letter,
       });
       if (!built.ok) {
         setStatus(documentProblem(built.reason));
@@ -129,7 +128,7 @@ export function PdfStep({
           )}
         </p>
       )}
-      <fieldset disabled={isFinal} className="bare-fieldset">
+      <fieldset className="bare-fieldset">
         <TextField
           label="Datum des Schreibens"
           hint="TT.MM.JJJJ"
@@ -166,7 +165,9 @@ export function PdfStep({
         label="Hinweis auf die Einwendungsfrist der Mieter in das Schreiben aufnehmen"
         hint="Optional. Der Hinweis nennt die Frist nach § 556 Abs. 3 BGB."
         checked={objectionNote}
-        onChange={setObjectionNote}
+        onChange={(checked) => {
+          setLetter((l) => ({ ...l, objectionNote: checked }));
+        }}
       />
       {result.tenancies.length === 0 ? (
         <p>Im Zeitraum wird kein Mieter abgerechnet.</p>

@@ -171,6 +171,26 @@ export function createRepository(db: VermieterDb) {
     },
 
     /**
+     * Letter date and letter texts (T-54.3, review H3). They change no number, so they may be edited
+     * after finalising too: a landlord who finalises today and sends next week needs the right date.
+     * Everything else of a final statement, including its snapshot, stays untouched.
+     */
+    async saveLetter(
+      statementId: string,
+      letterInput: Pick<StatementDraft, 'statementDate' | 'letter'>,
+    ): Promise<StatementDraft> {
+      const current = await this.getStatement(statementId);
+      const next: StatementDraft = { ...current };
+      if (letterInput.statementDate === undefined) delete next.statementDate;
+      else next.statementDate = letterInput.statementDate;
+      if (letterInput.letter === undefined) delete next.letter;
+      else next.letter = letterInput.letter;
+      const parsed = parseOrThrow(statementDraftSchema, next, 'Abrechnung');
+      await db.statements.put({ id: parsed.id, propertyId: parsed.propertyId, data: parsed });
+      return parsed;
+    },
+
+    /**
      * Draft statements that refer to a tenancy by id (amounts per tenant, readings, advances
      * received). Deleting the tenancy would leave those entries dangling (T-49.2). Final statements
      * are not listed: they are computed from their snapshot and are not affected.

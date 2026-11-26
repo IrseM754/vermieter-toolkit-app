@@ -154,8 +154,10 @@ export function ReviewStep({
             ) : (
               <div role="alertdialog" aria-labelledby="final-question">
                 <p id="final-question">
-                  Nach dem Abschließen können Kosten und Zahlungen dieser Abrechnung nicht mehr
-                  geändert werden. Jetzt abschließen?
+                  Nach dem Abschließen können Kosten, Zahlungen sowie die Angaben zu Objekt und
+                  Mietern für diese Abrechnung nicht mehr geändert werden. Datum und Text des
+                  Schreibens können Sie im Schritt „PDF erzeugen“ weiterhin anpassen. Jetzt
+                  abschließen?
                 </p>
                 <button
                   type="button"
