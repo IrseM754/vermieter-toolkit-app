@@ -86,6 +86,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-43d Cost item list: copy items from last year's statement (saves typing, feeds the year-over-year check)
 - [x] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
   - [ ] T-44b Heizkosten: interim reading on tenant change (consumptionByParty key, LR-12) as a third method in the heating form
+- [x] T-44c Vorauszahlungen & Zahlungen step: scheduled advances (Soll) per tenancy with month breakdown, optional amount actually received (advancesReceived, LR-15)
 - [ ] T-45 Prüfung screen showing validation results; block finalise on errors
 - [ ] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
 - [ ] T-47 "Regel noch nicht geprüft" banner for VERIFY rules

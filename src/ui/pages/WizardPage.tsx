@@ -9,6 +9,7 @@ import type { Property, Tenancy } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
 import { useLoad, useRepository } from '../repository';
+import { AdvancesStep } from './AdvancesStep';
 import { stepIndex, WIZARD_STEPS } from '../wizardSteps';
 
 export interface WizardData {
@@ -105,6 +106,10 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return <CostsStep data={data} />;
     case 'heizkosten':
       return <HeatingStep data={data} />;
+    case 'vorauszahlungen':
+      return (
+        <AdvancesStep draft={data.draft} property={data.property} tenancies={data.tenancies} />
+      );
     default:
       return <p>Dieser Schritt wird gerade gebaut.</p>;
   }
