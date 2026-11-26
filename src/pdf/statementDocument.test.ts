@@ -6,7 +6,7 @@ import { parseEuro, sumCents, type Cents } from '../core/money';
 import { computeStatement, type TenancyStatement } from '../core/statement';
 import { DISCLAIMER } from '../core/texts';
 import { createSampleBackup } from '../storage/sampleData';
-import { buildStatementDocument, DEFAULT_LETTER } from './statementDocument';
+import { buildStatementDocument, DEFAULT_LETTER, PROVIDER_ENCLOSED } from './statementDocument';
 
 function sampleInput(year: number): StatementInput {
   const backup = createSampleBackup(year);
@@ -217,5 +217,21 @@ describe('statement document (T-50a)', () => {
       'Guten Tag Erika Mustermann und Max Mustermann,',
     );
     expect(greet(['A', 'B', 'C'])).toBe('Guten Tag A, B und C,');
+  });
+
+  it('says the provider statement is enclosed when a provider amount is used (T-54.6)', () => {
+    for (const statement of all) {
+      const built = buildStatementDocument({
+        statement,
+        property: input.property,
+        period: input.period,
+        costItems: input.costItems,
+        statementDate: isoDate('2026-02-15'),
+      });
+      if (!built.ok) throw new Error('not built');
+      const usesProvider = statement.lines.some((l) => l.keyType === 'fixedAmounts');
+      expect(built.document.notes.includes(PROVIDER_ENCLOSED)).toBe(usesProvider);
+    }
+    expect(all.some((s) => s.lines.some((l) => l.keyType === 'fixedAmounts'))).toBe(true);
   });
 });

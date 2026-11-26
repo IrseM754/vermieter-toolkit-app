@@ -85,6 +85,9 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
   [...BETRKV_CATEGORIES, ...NON_ALLOCATABLE_CATEGORIES].map((c) => [c.key, c.label]),
 );
 
+export const PROVIDER_ENCLOSED =
+  'Die Heizkostenabrechnung des Abrechnungsdienstes für Ihre Wohnung liegt diesem Schreiben bei. Daraus ergibt sich der Betrag, der in der Aufstellung als „Einzelbetrag laut Abrechnung“ steht.';
+
 const range = (r: DateInterval) => `${formatGermanDate(r.start)} – ${formatGermanDate(r.end)}`;
 
 export function buildStatementDocument(input: {
@@ -145,10 +148,14 @@ export function buildStatementDocument(input: {
       advancesLabel: advancesLabel(statement),
       advances: formatEuro(statement.advances.credited),
       result: outcomeText(statement),
-      notes: statement.excludedByLease.map(
-        (e) =>
-          `${e.label}: Ihr Anteil von ${formatEuro(e.share)} wird nicht berechnet, weil der Mietvertrag diese Kosten nicht vorsieht.`,
-      ),
+      notes: [
+        ...statement.excludedByLease.map(
+          (e) =>
+            `${e.label}: Ihr Anteil von ${formatEuro(e.share)} wird nicht berechnet, weil der Mietvertrag diese Kosten nicht vorsieht.`,
+        ),
+        // LR-04 (b, c): a provider amount is only traceable with the provider's statement (T-54.6).
+        ...(statement.lines.some((l) => l.keyType === 'fixedAmounts') ? [PROVIDER_ENCLOSED] : []),
+      ],
       householdServices: (letter.householdServices ? statement.householdServices : []).map((h) => ({
         label: h.label,
         amount: formatEuro(h.amount),

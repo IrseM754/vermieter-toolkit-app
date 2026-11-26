@@ -47,6 +47,18 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
       },
     }),
     makeCostItem({
+      id: 'd1',
+      amount: 36500,
+      label: 'Zähler EG',
+      key: { type: 'direct', unitId: 'u1' },
+    }),
+    makeCostItem({
+      id: 'd2',
+      amount: 36500,
+      label: 'Zähler OG',
+      key: { type: 'direct', unitId: 'u2' },
+    }),
+    makeCostItem({
       id: 'ww',
       amount: 100000,
       label: 'Warmwasser',
@@ -122,6 +134,22 @@ describe('describeLineBasis (T-22.12, LR-04)', () => {
       total: '',
       calculation:
         'Verbrauchsanteil 700,00 € × 18.100 / 146.000 = 86,78 € + Flächenanteil 300,00 € × 7.240,00 / 36.500,00 = 59,51 €; zusammen 146,29 €',
+    });
+  });
+
+  it('direct key: plain text, days only when the unit changed hands (T-54.24)', () => {
+    expect(lineOf('A', 'd1')).toEqual({
+      keyLabel: 'Direkte Zuordnung',
+      tenancyPart: 'Direkt Ihrer Wohnung zugeordnet',
+      total: '',
+      calculation: '365,00 € = 365,00 €',
+    });
+    // B left on 30.06.: 181 of 365 days → 181,00 €; the vacancy rest stays with the landlord.
+    expect(lineOf('B', 'd2')).toEqual({
+      keyLabel: 'Direkte Zuordnung',
+      tenancyPart: 'Direkt Ihrer Wohnung zugeordnet, anteilig nach Tagen: 181 Tage',
+      total: '365 Tage',
+      calculation: '365,00 € × 181 / 365 = 181,00 €',
     });
   });
 });

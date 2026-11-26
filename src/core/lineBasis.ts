@@ -93,6 +93,25 @@ export function describeLineBasis(line: StatementLine, item: CostItem): LineBasi
   const share = formatEuro(line.share);
   const units = unitsFor(item.key.type);
 
+  if (item.key.type === 'direct') {
+    // T-54.24: no "365 Tage = 365 Tage von 365 Tage"; days only when the unit changed hands.
+    if (line.tenancyWeight === line.totalWeight) {
+      return {
+        keyLabel,
+        tenancyPart: 'Direkt Ihrer Wohnung zugeordnet',
+        total: '',
+        calculation: `${formatEuro(line.itemTotal)} = ${share}`,
+      };
+    }
+    const own = formatScaled(line.tenancyWeight);
+    const total = formatScaled(line.totalWeight);
+    return {
+      keyLabel,
+      tenancyPart: `Direkt Ihrer Wohnung zugeordnet, anteilig nach Tagen: ${days(Number(line.tenancyWeight))}`,
+      total: `${total} Tage`,
+      calculation: `${formatEuro(line.itemTotal)} × ${own} / ${total} = ${share}`,
+    };
+  }
   if (units) {
     // Adjacent segments with the same quantity (e.g. split only by a person-count change while the
     // key is area) are shown as one part.

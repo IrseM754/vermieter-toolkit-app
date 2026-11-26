@@ -133,7 +133,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-54.3 (H3) Letter date, letter texts and objection-note choice editable after finalising (they change no number); confirm dialog says what is locked
   - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
   - [ ] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share
-  - [ ] T-54.6 (M6) Provider heating: sentence "Die Heizkostenabrechnung des Messdienstes liegt bei" + reminder in step 8
+  - [x] T-54.6 (M6) Provider heating: sentence "Die Heizkostenabrechnung des Messdienstes liegt bei" + reminder in step 8
   - [x] T-54.7 (M7) Prüfung warning when a tenancy has no recorded lease categories (LR-01)
   - [ ] T-54.8 (M8) Step 8: warn when the letter date is after the deadline (with a Nachzahlung) or not after the period end
   - [ ] T-54.9 (M9) Outcome-dependent payment paragraph (due date, landlord bank details entered by the user)
@@ -151,7 +151,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-54.21 (L21) "Alle PDFs herunterladen" + per-tenant "erstellt" tick
   - [x] T-54.22 (L22) PdfStep: compare letter fields, not references, before saving
   - [ ] T-54.23 (L23) Rule list in step 8 derived from what is printed (LR-09 only with the § 35a table)
-  - [ ] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
+  - [x] T-54.24 (L24) Direct key: "Direkt Ihrer Wohnung zugeordnet" instead of "365 Tage von 365 Tage"
   - [ ] T-54.25 (L25) Third-party notices file (licence texts incl. workbox, pdfkit deps, Roboto) linked from About (absorbs T-52c)
   - [x] T-54.26 (L26) BackupPage: revoke the object URL after a delay
   - [ ] T-54.27 (L27) Coverage thresholds in vitest config; clarify the 95 % metric

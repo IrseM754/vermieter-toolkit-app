@@ -116,6 +116,12 @@ export function PdfStep({
           Sie die Abrechnung im Schritt „Prüfung“ abschließen.
         </p>
       )}
+      {draft.costItems.some((c) => c.key.type === 'fixedAmounts') && (
+        <p className="field-hint">
+          Legen Sie jedem Schreiben die Heizkostenabrechnung des Abrechnungsdienstes für die
+          jeweilige Wohnung bei. Das PDF weist darauf hin.
+        </p>
+      )}
       {noSender && (
         <p className="error-box">
           Für das Schreiben fehlt der Absender.{' '}
