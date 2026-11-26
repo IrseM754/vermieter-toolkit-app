@@ -751,6 +751,27 @@ export function checkSender(input: StatementInput): ValidationIssue[] {
   ];
 }
 
+/**
+ * LR-01: only categories agreed in the lease may be passed on. Without a recorded list every
+ * category counts as agreed, so the user should check the lease (T-54.7, review M7).
+ */
+export function checkLeaseCategoriesRecorded(input: StatementInput): ValidationIssue[] {
+  return input.tenancies
+    .filter(
+      (t) =>
+        t.ownUse !== true &&
+        t.agreedCategories === undefined &&
+        tenancyRangeInPeriod(t, input.period) !== null,
+    )
+    .map((t) => ({
+      severity: 'warn' as const,
+      code: 'tenancy.leaseCategoriesUnknown',
+      message: `Für ${t.tenantNames.join(', ')} ist nicht erfasst, welche Kostenarten der Mietvertrag umlegt. Es werden alle Kostenarten berechnet. Bitte im Mietvertrag nachsehen und beim Mietverhältnis eintragen.`,
+      rules: ['LR-01' as const],
+      tenancyId: t.id,
+    }));
+}
+
 const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 
 export function validateStatement(
@@ -762,6 +783,7 @@ export function validateStatement(
     ...checkDeadline(input.period, options.today),
     ...checkStructure(input),
     ...checkSender(input),
+    ...checkLeaseCategoriesRecorded(input),
     ...input.costItems.flatMap((item) => checkCostItem(item, input.period)),
     ...checkFixedAmountsVacancy(input),
     ...checkFixedAmountsMissingTenancy(input),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { addDays, interval, isoDate } from './dates';
 import type { StatementInput } from './domain';
+import { BETRKV_CATEGORIES } from './legal/constants';
 import { cents } from './money';
 import {
   amountsByCategory,
@@ -19,6 +20,7 @@ import {
 } from '../../tests/builders';
 
 const d = isoDate;
+const ALL = BETRKV_CATEGORIES.map((c) => c.key);
 const today = d('2026-03-01');
 
 function base(): StatementInput {
@@ -38,8 +40,21 @@ function base(): StatementInput {
     },
     period: year(2025),
     tenancies: [
-      makeTenancy({ id: 'A', unitId: 'u1', start: '2020-01-01', advances: 10000 }),
-      makeTenancy({ id: 'B', unitId: 'u2', start: '2020-01-01', advances: 10000 }),
+      // A complete statement has the lease categories recorded (T-54.7).
+      makeTenancy({
+        id: 'A',
+        unitId: 'u1',
+        start: '2020-01-01',
+        advances: 10000,
+        agreedCategories: ALL,
+      }),
+      makeTenancy({
+        id: 'B',
+        unitId: 'u2',
+        start: '2020-01-01',
+        advances: 10000,
+        agreedCategories: ALL,
+      }),
     ],
     costItems: [makeCostItem({ id: 'gs', amount: 50000, label: 'Grundsteuer' })],
   };
@@ -63,6 +78,23 @@ describe('sender (T-54.1)', () => {
     const issues = validateStatement({ ...base(), property }, { today });
     expect(codes(issues)).toContain('property.noSender');
     expect(canFinalize(issues)).toBe(false);
+  });
+});
+
+describe('lease categories (T-54.7, LR-01)', () => {
+  it('warns per billed tenancy without a recorded list, not for own use', () => {
+    const input = base();
+    const [a, b] = input.tenancies;
+    if (!a || !b) throw new Error('fixture');
+    const withoutList = { ...a };
+    delete withoutList.agreedCategories;
+    const ownUse = { ...b, ownUse: true };
+    delete ownUse.agreedCategories;
+    const issues = validateStatement({ ...input, tenancies: [withoutList, ownUse] }, { today });
+    const warnings = issues.filter((i) => i.code === 'tenancy.leaseCategoriesUnknown');
+    expect(warnings.map((w) => [w.severity, w.tenancyId, w.rules])).toEqual([
+      ['warn', 'A', ['LR-01']],
+    ]);
   });
 });
 

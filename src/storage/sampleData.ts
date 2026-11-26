@@ -4,8 +4,12 @@
  * non-allocatable repair. Deterministic — no randomness, no clock: the year is a parameter.
  * All names and addresses are fake (CLAUDE.md §7).
  */
+import { BETRKV_CATEGORIES } from '../core/legal/constants';
 import { BACKUP_FORMAT, BACKUP_VERSION, backupSchema, type Backup } from './backup';
 import { RepositoryError, type Repository } from './repository';
+
+/** The demo leases pass on every § 2 BetrKV category (as a lease referring to the BetrKV does). */
+const DEMO_LEASE_CATEGORIES = BETRKV_CATEGORIES.map((c) => c.key);
 
 export const SAMPLE_PROPERTY_ID = 'demo-musterstrasse-1';
 
@@ -45,6 +49,7 @@ export function createSampleBackup(year: number): Backup {
           tenantNames: ['Erika Mustermann', 'Max Mustermann'],
           start: '2018-04-01',
           end: null,
+          agreedCategories: DEMO_LEASE_CATEGORIES,
           personCounts: [
             { from: '2018-04-01', persons: 2 },
             { from: `${y}-05-01`, persons: 3 },
@@ -63,6 +68,7 @@ export function createSampleBackup(year: number): Backup {
           tenantNames: ['Lieschen Müller'],
           start: '2015-09-01',
           end: `${y}-07-31`,
+          agreedCategories: DEMO_LEASE_CATEGORIES,
           personCounts: [{ from: '2015-09-01', persons: 1 }],
           advancePayments: [{ from: '2015-09-01', monthly: 17000 }],
         },
@@ -75,6 +81,7 @@ export function createSampleBackup(year: number): Backup {
           tenantNames: ['Otto Normalverbraucher'],
           start: `${y}-09-01`,
           end: null,
+          agreedCategories: DEMO_LEASE_CATEGORIES,
           personCounts: [{ from: `${y}-09-01`, persons: 2 }],
           advancePayments: [{ from: `${y}-09-01`, monthly: 20000 }],
         },
@@ -87,6 +94,7 @@ export function createSampleBackup(year: number): Backup {
           tenantNames: ['Hans Beispiel'],
           start: '2021-01-01',
           end: null,
+          agreedCategories: DEMO_LEASE_CATEGORIES,
           personCounts: [{ from: '2021-01-01', persons: 1 }],
           advancePayments: [{ from: '2021-01-01', monthly: 13000 }],
         },

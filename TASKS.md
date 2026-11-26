@@ -134,7 +134,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-54.4 (M4) Plain key explanation: "60,00 m² von 100,00 m²" when all segments cover the whole period; plain sentence otherwise
   - [ ] T-54.5 (M5) Rounded lines: "≈" or a rounding footnote; property test for formula vs. share
   - [ ] T-54.6 (M6) Provider heating: sentence "Die Heizkostenabrechnung des Messdienstes liegt bei" + reminder in step 8
-  - [ ] T-54.7 (M7) Prüfung warning when a tenancy has no recorded lease categories (LR-01)
+  - [x] T-54.7 (M7) Prüfung warning when a tenancy has no recorded lease categories (LR-01)
   - [ ] T-54.8 (M8) Step 8: warn when the letter date is after the deadline (with a Nachzahlung) or not after the period end
   - [ ] T-54.9 (M9) Outcome-dependent payment paragraph (due date, landlord bank details entered by the user)
   - [x] T-54.10 (M10) Persist the objection-note choice in `letter`
