@@ -71,3 +71,14 @@ Blocked: T-22.13b (→ #11), T-03 needs you
 Tests: 496 unit/property + 36 e2e passing, coverage of src/core: ~97.8 % statements, 93.3 % branches (now enforced in npm run check)
 Notes for Wakom: New dev dependency @axe-core/playwright (MPL-2.0). New Prüfung checks: missing sender = error; no recorded lease categories = warning (the demo leases now record all categories). One e2e run failed once under load and passed in 3 reruns.
 Next up: T-54.4/.5 (plainer key text, rounding note), T-54.9 payment paragraph, T-54.11/.12 PDF content tests, T-55 MVP_STATUS.md
+
+## 2026-11-26 ~04:30–04:40
+Done: T-54.4/.5/.9/.11/.12/.18/.21/.29 and T-55 MVP_STATUS.md (committed in the previous stretch)
+Done: T-43d copy last year's cost items into an empty statement (amounts and yearly values start at 0)
+Done: T-54.25 + T-52c full third-party notices (public/THIRD_PARTY_NOTICES.txt, `npm run notices`); Roboto is SIL OFL 1.1 per the font file itself, About page corrected
+Done: T-54.15 § 35a labour on provider heating labelled "anteilig nach Ihrem Heizkostenbetrag"
+Done: T-54.19 DIN 5008 form B window-envelope layout with fold/punch marks → all T-54 findings done
+Blocked: T-22.13b (→ #11), T-03 needs you
+Tests: 523 unit/property + 38 e2e passing, coverage of src/core: 98.4 % statements, 93.7 % branches
+Notes for Wakom: Please test-print one PDF in a window envelope (→ #16). The scenarios e2e flaked once under load again and passed on rerun.
+Next up: T-44b interim reading in the heating form, T-43c decimal consumption values, Phase 5
