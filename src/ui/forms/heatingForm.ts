@@ -18,6 +18,7 @@ import {
 } from '../../core/domain';
 import { formatEuro, parseEuro, subtractCents, sumCents, type Cents } from '../../core/money';
 import type { FormErrors } from './propertyForm';
+import { parseWholeNumber } from './wholeNumber';
 
 export const HEATING_CATEGORY_KEYS = [
   'heizung',
@@ -154,7 +155,6 @@ export function heatingItemToForm(item: CostItem, units: readonly Unit[]): Heati
 }
 
 const PERCENT = /^\d{1,3}$/;
-const WHOLE_NUMBER = /^\d{1,15}$/;
 
 function parsePercent(raw: string): number | undefined {
   const text = raw.replace(/\s*%$/, '').trim();
@@ -233,12 +233,12 @@ export function formToHeatingItem(
     }
     const byUnit: Record<string, number> = {};
     for (const unit of units) {
-      const raw = (values.unitValues[unit.id] ?? '').replace(/\./g, '').trim();
-      if (!WHOLE_NUMBER.test(raw)) {
+      const parsed = parseWholeNumber(values.unitValues[unit.id] ?? '');
+      if (parsed === undefined) {
         errors[`unitValues.${unit.id}`] =
-          `Bitte für ${unit.label} den Verbrauch als ganze Zahl angeben (0 oder mehr).`;
+          `Bitte für ${unit.label} den Verbrauch als ganze Zahl angeben (0 oder mehr, ohne Komma, z. B. 12500).`;
       } else {
-        byUnit[unit.id] = Number(raw);
+        byUnit[unit.id] = parsed;
       }
     }
     key = { type: 'heatingSplit', consumptionPercent: percent ?? 0, byUnit };

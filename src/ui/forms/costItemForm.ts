@@ -8,6 +8,7 @@
 import { costItemSchema, type CostItem, type DistributionKey, type Unit } from '../../core/domain';
 import { formatEuro, parseEuro, type Cents } from '../../core/money';
 import type { FormErrors } from './propertyForm';
+import { parseWholeNumber } from './wholeNumber';
 
 export const SIMPLE_KEY_TYPES = [
   'area',
@@ -128,8 +129,6 @@ export function costItemToForm(item: CostItem, units: readonly Unit[]): CostItem
   return values;
 }
 
-const WHOLE_NUMBER = /^\d{1,15}$/;
-
 function parseUnitValues(
   values: CostItemFormValues,
   units: readonly Unit[],
@@ -137,12 +136,12 @@ function parseUnitValues(
 ): Record<string, number> {
   const byUnit: Record<string, number> = {};
   units.forEach((unit) => {
-    const raw = (values.unitValues[unit.id] ?? '').replace(/\./g, '').trim();
-    if (!WHOLE_NUMBER.test(raw)) {
+    const parsed = parseWholeNumber(values.unitValues[unit.id] ?? '');
+    if (parsed === undefined) {
       errors[`unitValues.${unit.id}`] =
-        `Bitte für ${unit.label} eine ganze Zahl angeben (0 oder mehr).`;
+        `Bitte für ${unit.label} eine ganze Zahl angeben (0 oder mehr, ohne Komma, z. B. 12500).`;
     } else {
-      byUnit[unit.id] = Number(raw);
+      byUnit[unit.id] = parsed;
     }
   });
   return byUnit;

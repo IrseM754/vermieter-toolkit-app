@@ -104,8 +104,16 @@ describe('cost item form (T-43b)', () => {
       'unitValues.u2',
     ]);
     expect(result.errors['unitValues.u1']).toBe(
-      'Bitte für EG eine ganze Zahl angeben (0 oder mehr).',
+      'Bitte für EG eine ganze Zahl angeben (0 oder mehr, ohne Komma, z. B. 12500).',
     );
+  });
+
+  it('rejects "12.5" instead of reading it as 125 (T-49.6)', () => {
+    const result = formToCostItem(
+      filled({ keyType: 'consumption', unitValues: { u1: '12.5', u2: '1.000' } }),
+      units,
+    );
+    expect(result.ok ? [] : Object.keys(result.errors)).toEqual(['unitValues.u1']);
   });
 
   it('asks for MEA on the property before the MEA key can be used', () => {
