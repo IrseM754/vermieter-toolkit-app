@@ -13,7 +13,8 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
   result → PDF.
   - Costs per § 2 BetrKV category with help texts, keys: area, persons, units, MEA, consumption,
     custom ratio, direct assignment; § 35a labour costs.
-  - Heating: the provider's per-tenant amounts, or a manual split (consumption % + area).
+  - Heating: the provider's per-tenant amounts, or a manual split (consumption % + area), also
+    with an interim reading per tenant on a tenant change.
   - Advance payments: contract amounts per month (pro rata by days) or the amount actually received.
   - Review: errors block finalising, warnings need a tick; links to where each problem is fixed.
   - Result per tenant with a "Rechenweg" for every line.
@@ -48,6 +49,5 @@ questions: `HUMAN_QUEUE.md`, legal rules: `docs/LEGAL_RULES.md`.
 ## Known limitations
 
 - Invoice periods that differ from the billing period are not pro-rated (T-22.13b, needs LR-16 / #11).
-- Consumption values must be whole numbers (T-43c); no interim meter reading on tenant change in the
-  heating form (T-44b, the calculation core supports it).
+- Consumption values must be whole numbers (T-43c).
 - No WEG Hausgeld import, CO₂ split, deposits or rent ledger yet (Phase 5).

@@ -161,6 +161,70 @@ describe('heating form (T-44)', () => {
     ]);
   });
 
+  it('builds a split with a reading per tenancy (interim reading, T-44b)', () => {
+    const result = formToHeatingItem(
+      {
+        ...base,
+        method: 'interim',
+        consumptionPercent: '70',
+        partyReadings: { 'tenancy:t1': '1.200', 'tenancy:t2': '800' },
+      },
+      units,
+      parties,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      item: {
+        key: {
+          type: 'consumptionByParty',
+          consumptionPercent: 70,
+          readings: [
+            { party: { kind: 'tenancy', tenancyId: 't1' }, value: 1200 },
+            { party: { kind: 'tenancy', tenancyId: 't2' }, value: 800 },
+          ],
+        },
+      },
+    });
+    const bad = formToHeatingItem(
+      {
+        ...base,
+        method: 'interim',
+        consumptionPercent: '',
+        partyReadings: { 'tenancy:t1': '1,5' },
+      },
+      units,
+      parties,
+    );
+    // every tenancy needs a whole-number reading; the landlord's is optional
+    expect(bad.ok ? [] : Object.keys(bad.errors).sort()).toEqual([
+      'consumptionPercent',
+      'reading.tenancy:t1',
+      'reading.tenancy:t2',
+    ]);
+  });
+
+  it('an item with readings but no percentage opens with an empty percentage field', () => {
+    const values = heatingItemToForm(
+      {
+        id: 'h1',
+        category: 'heizung',
+        label: 'x',
+        amount: cents(100),
+        key: {
+          type: 'consumptionByParty',
+          readings: [{ party: { kind: 'tenancy', tenancyId: 't1' }, value: 5 }],
+        },
+        agreedInLease: true,
+      },
+      units,
+    );
+    expect(values).toMatchObject({
+      method: 'interim',
+      consumptionPercent: '',
+      partyReadings: { 'tenancy:t1': '5' },
+    });
+  });
+
   it('recognises heating items and their parties', () => {
     const item: CostItem = {
       id: 'h1',
@@ -177,6 +241,16 @@ describe('heating form (T-44)', () => {
     expect(isHeatingItem({ ...item, key: { type: 'area' } })).toBe(false);
     expect(isHeatingItem({ ...item, category: 'aufzug' })).toBe(false);
     expect(referencedParties(item)).toEqual([{ kind: 'landlord' }]);
+    const readings: CostItem = {
+      ...item,
+      key: {
+        type: 'consumptionByParty',
+        consumptionPercent: 70,
+        readings: [{ party: { kind: 'tenancy', tenancyId: 'gone' }, value: 1 }],
+      },
+    };
+    expect(isHeatingItem(readings)).toBe(true);
+    expect(referencedParties(readings)).toEqual([{ kind: 'tenancy', tenancyId: 'gone' }]);
   });
 
   const arbItem: fc.Arbitrary<CostItem> = fc
@@ -190,7 +264,7 @@ describe('heating form (T-44)', () => {
       agreedInLease: fc.boolean(),
       labour: fc.option(fc.integer({ min: 0, max: 100_000 }), { nil: undefined }),
       note: fc.option(fc.stringMatching(/^[A-Za-z][a-z ]{0,10}[a-z]$/), { nil: undefined }),
-      fixed: fc.boolean(),
+      kind: fc.constantFrom('fixed' as const, 'manual' as const, 'interim' as const),
       parts: fc.tuple(
         fc.integer({ min: -100_000, max: 1_000_000 }),
         fc.integer({ min: 0, max: 1_000_000 }),
@@ -208,21 +282,36 @@ describe('heating form (T-44)', () => {
           ? []
           : [{ party: { kind: 'landlord' as const }, amount: cents(landlord) }]),
       ];
+      const fixed = r.kind === 'fixed';
+      const key: CostItem['key'] =
+        r.kind === 'fixed'
+          ? { type: 'fixedAmounts', amounts }
+          : r.kind === 'manual'
+            ? {
+                type: 'heatingSplit',
+                consumptionPercent: r.share ?? 50,
+                byUnit: { u1: r.weights[0], u2: r.weights[1] },
+              }
+            : {
+                type: 'consumptionByParty',
+                consumptionPercent: r.share ?? 50,
+                readings: [
+                  { party: { kind: 'tenancy', tenancyId: 't1' }, value: r.weights[0] },
+                  { party: { kind: 'tenancy', tenancyId: 't2' }, value: r.weights[1] },
+                  ...(landlord === undefined
+                    ? []
+                    : [{ party: { kind: 'landlord' as const }, value: landlord }]),
+                ],
+              };
       return {
         id: 'h1',
         category: r.category,
         label: r.label,
         agreedInLease: r.agreedInLease,
-        amount: r.fixed ? cents(a + b + (landlord ?? 0)) : cents(a),
-        key: r.fixed
-          ? { type: 'fixedAmounts', amounts }
-          : {
-              type: 'heatingSplit',
-              consumptionPercent: r.share ?? 50,
-              byUnit: { u1: r.weights[0], u2: r.weights[1] },
-            },
+        amount: fixed ? cents(a + b + (landlord ?? 0)) : cents(a),
+        key,
         ...(r.labour === undefined ? {} : { householdServicesLabour: cents(r.labour) }),
-        ...(r.fixed && r.share !== undefined ? { consumptionSharePercent: r.share } : {}),
+        ...(fixed && r.share !== undefined ? { consumptionSharePercent: r.share } : {}),
         ...(r.note === undefined ? {} : { note: r.note }),
       };
     });

@@ -4,6 +4,8 @@
  *    (key fixedAmounts, LR-07/LR-12). The parts must add up to the total.
  *  - 'manual': the user splits the total themself: x % by recorded consumption per unit, the rest by
  *    Wohnfläche (key heatingSplit, LR-07).
+ *  - 'interim': like 'manual', but the consumption is a reading per tenancy, e.g. after an interim
+ *    reading on tenant change (key consumptionByParty with consumptionPercent, LR-07/LR-12, T-44b).
  * Pure functions; the page only wires them to inputs.
  */
 import { tenancyRangeInPeriod } from '../../core/advances';
@@ -38,7 +40,7 @@ export interface HeatingParty {
   label: string;
 }
 
-export type HeatingMethod = 'provider' | 'manual';
+export type HeatingMethod = 'provider' | 'manual' | 'interim';
 
 export interface HeatingFormValues {
   id: string;
@@ -54,6 +56,8 @@ export interface HeatingFormValues {
   consumptionPercent: string;
   /** manual: unitId → recorded consumption (whole number). */
   unitValues: Record<string, string>;
+  /** interim: partyKey → reading (whole number); the landlord's may stay empty. */
+  partyReadings: Record<string, string>;
   agreedInLease: boolean;
   labour: string;
   note: string;
@@ -105,6 +109,7 @@ export function emptyHeatingForm(id: string, units: readonly Unit[]): HeatingFor
     providerSharePercent: '',
     consumptionPercent: '',
     unitValues: Object.fromEntries(units.map((u) => [u.id, ''])),
+    partyReadings: {},
     agreedInLease: true,
     labour: '',
     note: '',
@@ -117,13 +122,17 @@ const amountText = (value: Cents) => formatEuro(value, { withSymbol: false });
 export function isHeatingItem(item: CostItem): boolean {
   return (
     isHeatingCategory(item.category) &&
-    (item.key.type === 'fixedAmounts' || item.key.type === 'heatingSplit')
+    (item.key.type === 'fixedAmounts' ||
+      item.key.type === 'heatingSplit' ||
+      item.key.type === 'consumptionByParty')
   );
 }
 
 /** Parties an existing item refers to (for heatingParties' `extra`). */
 export function referencedParties(item: CostItem | undefined): PartyRef[] {
-  return item?.key.type === 'fixedAmounts' ? item.key.amounts.map((a) => a.party) : [];
+  if (item?.key.type === 'fixedAmounts') return item.key.amounts.map((a) => a.party);
+  if (item?.key.type === 'consumptionByParty') return item.key.readings.map((r) => r.party);
+  return [];
 }
 
 export function heatingItemToForm(item: CostItem, units: readonly Unit[]): HeatingFormValues {
@@ -149,6 +158,15 @@ export function heatingItemToForm(item: CostItem, units: readonly Unit[]): Heati
     values.consumptionPercent = String(key.consumptionPercent);
     for (const [unitId, weight] of Object.entries(key.byUnit)) {
       values.unitValues[unitId] = String(weight);
+    }
+  } else if (key.type === 'consumptionByParty') {
+    values.method = 'interim';
+    // Without a stored percentage (100 % by readings) the field stays empty and must be filled.
+    if (key.consumptionPercent !== undefined) {
+      values.consumptionPercent = String(key.consumptionPercent);
+    }
+    for (const reading of key.readings) {
+      values.partyReadings[partyKey(reading.party)] = String(reading.value);
     }
   }
   return values;
@@ -225,6 +243,30 @@ export function formToHeatingItem(
       }
     }
     key = { type: 'fixedAmounts', amounts };
+  } else if (values.method === 'interim') {
+    const percent = parsePercent(values.consumptionPercent);
+    if (percent === undefined) {
+      errors.consumptionPercent =
+        'Bitte den Verbrauchsanteil als ganze Zahl von 0 bis 100 angeben.';
+    }
+    const readings: { party: PartyRef; value: number }[] = [];
+    for (const p of parties) {
+      const raw = (values.partyReadings[p.key] ?? '').trim();
+      if (raw === '' && p.party.kind === 'landlord') continue; // no vacancy reading
+      const parsed = parseWholeNumber(raw);
+      if (parsed === undefined) {
+        errors[`reading.${p.key}`] =
+          raw === ''
+            ? `Bitte den Verbrauch für ${p.label} angeben (0 falls keiner).`
+            : 'Bitte eine ganze Zahl angeben (0 oder mehr, ohne Komma, z. B. 4200).';
+      } else {
+        readings.push({ party: p.party, value: parsed });
+      }
+    }
+    if (readings.length === 0 && Object.keys(errors).every((k) => !k.startsWith('reading.'))) {
+      errors.readings = 'Bitte mindestens einen Verbrauchswert angeben.';
+    }
+    key = { type: 'consumptionByParty', consumptionPercent: percent ?? 0, readings };
   } else {
     const percent = parsePercent(values.consumptionPercent);
     if (percent === undefined) {

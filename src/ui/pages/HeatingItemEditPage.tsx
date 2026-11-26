@@ -37,6 +37,10 @@ const CATEGORY_OPTIONS = HEATING_CATEGORY_KEYS.map((key) => {
 const METHOD_OPTIONS = [
   { value: 'provider', label: 'Ergebnis der Heizkostenabrechnung übernehmen (z. B. ista, Techem)' },
   { value: 'manual', label: 'Selbst aufteilen (Verbrauch und Wohnfläche)' },
+  {
+    value: 'interim',
+    label: 'Selbst aufteilen mit Zwischenablesung beim Mieterwechsel (Verbrauch je Mieter)',
+  },
 ];
 
 const SEVERITY_LABEL = { error: 'Fehler', warn: 'Hinweis', info: 'Info' } as const;
@@ -204,7 +208,13 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
           <fieldset className="card">
             <legend>Wie wird verteilt?</legend>
             <RuleWarning
-              rules={values.method === 'manual' ? ['LR-07', 'LR-06'] : ['LR-07', 'LR-12']}
+              rules={
+                values.method === 'manual'
+                  ? ['LR-07', 'LR-06']
+                  : values.method === 'interim'
+                    ? ['LR-07', 'LR-06', 'LR-12']
+                    : ['LR-07', 'LR-12']
+              }
             />
             <SelectField
               label="Verfahren"
@@ -216,7 +226,9 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
               hint={
                 values.method === 'provider'
                   ? 'Übertragen Sie den Betrag je Mieter aus der Abrechnung des Dienstleisters. Der Anteil für Leerstand oder Eigennutzung gehört in die Zeile „Vermieter“.'
-                  : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Tragen Sie den Verbrauch je Einheit ein, wie er an den Wärme- bzw. Warmwasserzählern abgelesen wurde.`
+                  : values.method === 'interim'
+                    ? `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche und Tagen. Wurde beim Mieterwechsel zwischenabgelesen, tragen Sie den Verbrauch je Mieter ein: für den Auszug bis zur Zwischenablesung, für den Einzug ab dann.`
+                    : `Heiz- und Warmwasserkosten werden zu ${RANGE} nach Verbrauch verteilt, der Rest nach Wohnfläche. Tragen Sie den Verbrauch je Einheit ein, wie er an den Wärme- bzw. Warmwasserzählern abgelesen wurde.`
               }
             />
             {values.method === 'provider' ? (
@@ -252,6 +264,40 @@ function HeatingForm({ draft, property, parties, initial, isNew }: FormProps) {
                   error={errors.providerSharePercent}
                   inputMode="numeric"
                 />
+              </>
+            ) : values.method === 'interim' ? (
+              <>
+                <TextField
+                  label="Anteil nach Verbrauch in %"
+                  hint={`Zwischen ${RANGE} (Heizkostenverordnung).`}
+                  value={values.consumptionPercent}
+                  onChange={set('consumptionPercent')}
+                  error={errors.consumptionPercent}
+                  inputMode="numeric"
+                />
+                {errors.readings && (
+                  <p className="field-error" role="alert">
+                    {errors.readings}
+                  </p>
+                )}
+                {parties.map((p) => (
+                  <TextField
+                    key={p.key}
+                    label={`Verbrauch ${p.label}`}
+                    {...(p.party.kind === 'landlord'
+                      ? { hint: 'Nur bei Leerstand oder Eigennutzung, sonst leer lassen.' }
+                      : {})}
+                    value={values.partyReadings[p.key] ?? ''}
+                    onChange={(v) => {
+                      setValues((old) => ({
+                        ...old,
+                        partyReadings: { ...old.partyReadings, [p.key]: v },
+                      }));
+                    }}
+                    error={errors[`reading.${p.key}`]}
+                    inputMode="numeric"
+                  />
+                ))}
               </>
             ) : (
               <>

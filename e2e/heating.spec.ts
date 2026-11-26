@@ -135,3 +135,47 @@ test('Ergebnis lists the blocking problems (T-49.18)', async ({ page }) => {
   await expect(alert.getByRole('listitem')).not.toHaveCount(0);
   await expect(alert.getByRole('link', { name: 'Position bearbeiten' })).toBeVisible();
 });
+
+test('interim reading on tenant change: consumption per tenant + area (T-44b)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Beispieldaten laden' }).click();
+  await expect(page).toHaveURL(/objekt$/);
+  await page.goto(page.url().replace(/objekt$/, 'heizkosten'));
+
+  await page.getByRole('link', { name: 'Heizkosten erfassen' }).click();
+  await page.getByLabel('Kostenart').selectOption({ label: 'Nr. 5: Warmwasser' });
+  await page.getByLabel('Bezeichnung').fill('Warmwasser mit Zwischenablesung');
+  await page.getByLabel('Gesamtkosten für das ganze Haus in €').fill('1.000');
+  await page.getByLabel('Verfahren').selectOption({ value: 'interim' });
+  await page.getByLabel('Anteil nach Verbrauch in %').fill('70');
+  await page.getByLabel('Verbrauch Erdgeschoss').fill('300');
+  await page.getByLabel('Verbrauch 1. Obergeschoss: Lieschen Müller').fill('120');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  // every tenancy needs a reading; the landlord's stays optional
+  await expect(
+    page.getByText('Bitte den Verbrauch für 1. Obergeschoss: Otto Normalverbraucher'),
+  ).toBeVisible();
+  await expect(page.getByText('Bitte den Verbrauch für Vermieter')).toHaveCount(0);
+
+  await page.getByLabel('Verbrauch 1. Obergeschoss: Otto Normalverbraucher').fill('60');
+  await page.getByLabel('Verbrauch Dachgeschoss').fill('120');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page).toHaveURL(/heizkosten$/);
+  await expect(
+    page.getByRole('row', { name: /Warmwasser mit Zwischenablesung.*70 %.*1\.000,00 €/ }),
+  ).toBeVisible();
+
+  // The (collapsed) Rechenweg shows the readings part and the area part.
+  await page.goto(page.url().replace(/heizkosten$/, 'ergebnis'));
+  await expect(
+    page.getByText('Verbrauchsanteil 700,00 € × 300 / 600', { exact: false }).first(),
+  ).toBeAttached();
+
+  // Re-opening the item shows the stored readings.
+  await page.goto(page.url().replace(/ergebnis$/, 'heizkosten'));
+  await page.getByRole('link', { name: 'Warmwasser mit Zwischenablesung' }).click();
+  await expect(page.getByLabel('Verfahren')).toHaveValue('interim');
+  await expect(page.getByLabel('Verbrauch Dachgeschoss')).toHaveValue('120');
+});

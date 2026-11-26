@@ -471,7 +471,10 @@ function HeatingStep({ data }: { data: WizardData }) {
                 <td>
                   {item.key.type === 'heatingSplit'
                     ? `${String(item.key.consumptionPercent)} % Verbrauch, Rest Wohnfläche`
-                    : KEY_LABELS[item.key.type]}
+                    : item.key.type === 'consumptionByParty' &&
+                        item.key.consumptionPercent !== undefined
+                      ? `${String(item.key.consumptionPercent)} % Verbrauch je Mieter (Zwischenablesung), Rest Wohnfläche`
+                      : KEY_LABELS[item.key.type]}
                 </td>
                 <td className="amount">{formatEuro(item.amount)}</td>
               </tr>

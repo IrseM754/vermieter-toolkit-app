@@ -85,9 +85,9 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [ ] T-43c Consumption/ratio values with decimals (e.g. 12,345 m³): needs a scale on the consumption key in core + Rechenweg display; today the form asks for whole numbers
   - [x] T-43d Cost item list: copy items from last year's statement (saves typing, feeds the year-over-year check)
 - [x] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
-  - [ ] T-44b Heizkosten: interim reading on tenant change (consumptionByParty key, LR-12) as a third method in the heating form
+  - [x] T-44b Heizkosten: interim reading on tenant change (consumptionByParty key, LR-12) as a third method in the heating form
     - [x] T-44b.1 Core: optional consumptionPercent on consumptionByParty (readings part + area × days part, LR-07); validation, Rechenweg, reference, golden case 14
-    - [ ] T-44b.2 Heating form: third method "Verbrauch + Fläche mit Zwischenablesung" (reading per tenancy, landlord optional) + e2e
+    - [x] T-44b.2 Heating form: third method "Verbrauch + Fläche mit Zwischenablesung" (reading per tenancy, landlord optional) + e2e
 - [x] T-44c Vorauszahlungen & Zahlungen step: scheduled advances (Soll) per tenancy with month breakdown, optional amount actually received (advancesReceived, LR-15)
 - [x] T-45 Prüfung screen showing validation results; block finalise on errors
   - [x] T-45b Correcting a finalised statement: today it is locked for good. Offer "Als Kopie neu bearbeiten" (new draft with the same data, title "… (Korrektur)"), keep the final one unchanged
