@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
+import { HeatingItemEditPage } from './pages/HeatingItemEditPage';
 import { CostItemEditPage } from './pages/CostItemEditPage';
 import { AboutPage } from './pages/AboutPage';
 import { NewStatementPage } from './pages/NewStatementPage';
@@ -39,6 +40,14 @@ export function App() {
             <Route path="abrechnung/:statementId/:step" element={<WizardPage />} />
             <Route path="abrechnung/:statementId/kosten/neu" element={<CostItemEditPage />} />
             <Route path="abrechnung/:statementId/kosten/:itemId" element={<CostItemEditPage />} />
+            <Route
+              path="abrechnung/:statementId/heizkosten/neu"
+              element={<HeatingItemEditPage />}
+            />
+            <Route
+              path="abrechnung/:statementId/heizkosten/:itemId"
+              element={<HeatingItemEditPage />}
+            />
             <Route path="sicherung" element={<PlaceholderPage title="Datensicherung" />} />
             <Route path="ueber" element={<AboutPage />} />
             <Route path="*" element={<NotFoundPage />} />

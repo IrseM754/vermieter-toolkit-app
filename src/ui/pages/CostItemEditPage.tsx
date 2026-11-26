@@ -14,10 +14,11 @@ import {
   KEY_OPTIONS,
   type CostItemFormValues,
 } from '../forms/costItemForm';
+import { isHeatingCategory } from '../forms/heatingForm';
 import type { FormErrors } from '../forms/propertyForm';
 import { errorMessage, useLoad, useRepository } from '../repository';
 
-const CATEGORY_OPTIONS = [
+const ALL_CATEGORY_OPTIONS = [
   { value: '', label: 'Bitte wählen …' },
   ...BETRKV_CATEGORIES.map((c) => ({ value: c.key, label: `Nr. ${String(c.nr)}: ${c.label}` })),
   ...NON_ALLOCATABLE_CATEGORIES.map((c) => ({
@@ -91,6 +92,11 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const back = `/abrechnung/${draft.id}/kosten`;
   const units = property.units;
+  // Heating and hot water are entered on the "Heizkosten" step; an existing heating item that uses
+  // a simple key can still be edited here.
+  const categoryOptions = ALL_CATEGORY_OPTIONS.filter(
+    (o) => !isHeatingCategory(o.value) || o.value === initial.category,
+  );
 
   const set =
     <K extends keyof CostItemFormValues>(field: K) =>
@@ -157,7 +163,7 @@ function CostItemForm({ draft, property, initial, isNew }: FormProps) {
             label="Kostenart"
             value={values.category}
             onChange={set('category')}
-            options={CATEGORY_OPTIONS}
+            options={categoryOptions}
             error={errors.category}
             hint={help}
           />

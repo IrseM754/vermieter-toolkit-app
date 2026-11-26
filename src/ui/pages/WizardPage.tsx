@@ -7,6 +7,7 @@ import { KEY_LABELS } from '../../core/lineBasis';
 import { formatEuro, sumCents } from '../../core/money';
 import type { Property, Tenancy } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
+import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
 import { useLoad, useRepository } from '../repository';
 import { stepIndex, WIZARD_STEPS } from '../wizardSteps';
 
@@ -102,6 +103,8 @@ function StepContent({ slug, data }: { slug: string; data: WizardData }) {
       return <TenanciesStep data={data} />;
     case 'kosten':
       return <CostsStep data={data} />;
+    case 'heizkosten':
+      return <HeatingStep data={data} />;
     default:
       return <p>Dieser Schritt wird gerade gebaut.</p>;
   }
@@ -206,7 +209,7 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
 
 function CostsStep({ data }: { data: WizardData }) {
   const { draft } = data;
-  const items = draft.costItems;
+  const items = draft.costItems.filter((item) => !isHeatingCategory(item.category));
   const base = `/abrechnung/${draft.id}/kosten`;
   return (
     <>
@@ -254,6 +257,63 @@ function CostsStep({ data }: { data: WizardData }) {
       <p>
         <Link className="button" to={`${base}/neu`}>
           Kostenposition hinzufügen
+        </Link>
+      </p>
+    </>
+  );
+}
+
+function HeatingStep({ data }: { data: WizardData }) {
+  const { draft } = data;
+  const items = draft.costItems.filter((item) => isHeatingCategory(item.category));
+  const base = `/abrechnung/${draft.id}`;
+  return (
+    <>
+      <p>
+        Haben Sie eine Heizkostenabrechnung von einem Dienstleister (z. B. ista, Techem, Brunata),
+        übernehmen Sie daraus den Betrag je Mieter. Ohne Dienstleister teilen Sie die Kosten selbst
+        nach Verbrauch und Wohnfläche auf.
+      </p>
+      {items.length === 0 ? (
+        <p className="muted">Noch keine Heiz- oder Warmwasserkosten erfasst.</p>
+      ) : (
+        <table className="data-table">
+          <caption>Heiz- und Warmwasserkosten</caption>
+          <thead>
+            <tr>
+              <th scope="col">Bezeichnung</th>
+              <th scope="col">Verteilung</th>
+              <th scope="col">Betrag</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <Link
+                    to={
+                      isHeatingItem(item)
+                        ? `${base}/heizkosten/${item.id}`
+                        : `${base}/kosten/${item.id}`
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                </td>
+                <td>
+                  {item.key.type === 'heatingSplit'
+                    ? `${String(item.key.consumptionPercent)} % Verbrauch, Rest Wohnfläche`
+                    : KEY_LABELS[item.key.type]}
+                </td>
+                <td className="amount">{formatEuro(item.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p>
+        <Link className="button" to={`${base}/heizkosten/neu`}>
+          Heizkosten erfassen
         </Link>
       </p>
     </>

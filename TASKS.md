@@ -84,7 +84,8 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-43b Cost items: list in the draft, add/edit/remove item (category with help text from § 2 BetrKV, label, amount, key incl. per-unit values, lease flag, § 35a labour part); live validation messages per item
   - [ ] T-43c Consumption/ratio values with decimals (e.g. 12,345 m³): needs a scale on the consumption key in core + Rechenweg display; today the form asks for whole numbers
   - [ ] T-43d Cost item list: copy items from last year's statement (saves typing, feeds the year-over-year check)
-- [ ] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
+- [x] T-44 Heizkosten-Import screen (per-unit amounts from provider, optional consumption split)
+  - [ ] T-44b Heizkosten: interim reading on tenant change (consumptionByParty key, LR-12) as a third method in the heating form
 - [ ] T-45 Prüfung screen showing validation results; block finalise on errors
 - [ ] T-46 Ergebnis screen with "Rechenweg anzeigen" per tenant
 - [ ] T-47 "Regel noch nicht geprüft" banner for VERIFY rules

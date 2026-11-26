@@ -19,7 +19,7 @@ async function createDraft(page: Page) {
   await page.getByLabel('Abrechnungszeitraum bis').fill('31.12.2025');
   await page.getByRole('button', { name: 'Abrechnung anlegen' }).click();
   await expect(page).toHaveURL(/objekt$/);
-  await page.getByRole('link', { name: 'Kosten erfassen' }).click();
+  await page.getByRole('link', { name: 'Kosten erfassen', exact: true }).click();
 }
 
 test('add, edit and delete cost items with help texts and hints', async ({ page }) => {
