@@ -8,6 +8,7 @@ import { formatEuro, sumCents } from '../../core/money';
 import type { Property, Tenancy } from '../../core/domain';
 import type { StatementDraft } from '../../storage/schema';
 import { isHeatingCategory, isHeatingItem } from '../forms/heatingForm';
+import { RuleWarning } from '../components/RuleWarning';
 import { useLoad, useRepository } from '../repository';
 import { AdvancesStep } from './AdvancesStep';
 import { ResultStep } from './ResultStep';
@@ -160,9 +161,12 @@ function TenanciesStep({ data }: { data: WizardData }) {
     <>
       <p>
         Mietverhältnisse im Zeitraum {formatGermanDate(period.start)} –{' '}
-        {formatGermanDate(period.end)}. Zeiten ohne Mietverhältnis gelten als Leerstand; diese
-        Kosten tragen Sie selbst.
+        {formatGermanDate(period.end)}. Zeiten ohne Mietverhältnis gelten als Leerstand. Bei
+        Verteilung nach Wohnfläche, Einheiten oder Miteigentumsanteilen tragen Sie den Anteil für
+        den Leerstand selbst; bei Verteilung nach Personen zählt eine leere Wohnung mit 0 Personen
+        (siehe Hinweise in der Prüfung).
       </p>
+      <RuleWarning rules={['LR-11']} />
       <table className="data-table">
         <caption>Mietverhältnisse im Zeitraum</caption>
         <thead>

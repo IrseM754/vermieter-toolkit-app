@@ -100,7 +100,7 @@ done. Split big tasks before starting them. Add discovered tasks at the end of t
   - [x] T-49.4 (M1) Cost/heating item pages and Vorauszahlungen read-only for final statements (+ e2e)
   - [x] T-49.5 (M2) "Tatsächlich erhalten" = sum for the whole period; warn on implausible values (≈ one month, <50 % / >150 % of Soll)
   - [x] T-49.6 (M3) Whole-number inputs: accept dots only as thousands groups ("12.5" must be rejected, not become 125)
-  - [ ] T-49.7 (M4) Mietverhältnisse step: conditional vacancy wording + RuleWarning LR-11
+  - [x] T-49.7 (M4) Mietverhältnisse step: conditional vacancy wording + RuleWarning LR-11
   - [ ] T-49.8 (M5, M6) Cost form: no preselected key (user confirms the lease key, LR-06); lease checkbox not pre-ticked for Nr. 15/17, default from agreedCategories
   - [ ] T-49.9 (M7, M8) Heating manual split: warn on tenant change in a unit (LR-12); drop HKV advice; warn/require separate Nr. 4 / Nr. 5 items for manual split
   - [ ] T-49.10 (M9) § 35a hint without "Ablesung" (→ HUMAN_QUEUE #14)
